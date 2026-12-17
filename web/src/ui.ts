@@ -16,6 +16,7 @@ const PATHS: Record<string, string> = {
   candles: '<path d="M8 4v3M8 17v3M16 3v4M16 15v6"/><rect x="6" y="7" width="4" height="10"/><rect x="14" y="7" width="4" height="8"/>',
   more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
   jump: '<path d="M7 6l6 6-6 6M13 6l6 6-6 6"/>',
+  fx: '<path d="M4 20c4 0 3-16 8-16M5 10h7"/><path d="M13 13l7 7M20 13l-7 7"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
 };
 

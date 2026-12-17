@@ -2,6 +2,8 @@ package id.apotheosis.app;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpsConfigurator;
+import com.sun.net.httpserver.HttpsServer;
 
 import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
@@ -11,8 +13,11 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.KeyStore;
 import java.util.HashMap;
 import java.util.Map;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
 
 /** Tes JVM untuk Gateway (aset + proxy + allowlist). Jalankan lewat tools/check-android.sh. */
 public class GatewayTest {
@@ -170,13 +175,77 @@ public class GatewayTest {
         check("query CRLF 400", req("GET", "/x/bybit/v5/market/kline", "a=1\r\nHost: x").status == 400);
         check("query terlalu panjang 400", req("GET", "/x/bybit/v5/market/kline", new String(new char[5000]).replace('\0', 'a')).status == 400);
 
+        // ---- host cadangan + detail error (kasus HP: 502 SSLHandshakeException) ----
+        HttpServer geo = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        geo.createContext("/v5/", ex -> reply(ex, 403, "text/html", "<h1>blocked</h1>"));
+        geo.start();
+        String okBase = "http://127.0.0.1:" + port;
+        String dead1 = "http://127.0.0.1:1", dead2 = "http://127.0.0.1:2";
+        Map<String, Gateway.Upstream> u2 = new HashMap<>();
+        u2.put("fb", new Gateway.Upstream(dead1, "/v5/", okBase));
+        u2.put("all", new Gateway.Upstream(dead1, "/v5/", dead2));
+        u2.put("one", new Gateway.Upstream(dead1, "/v5/"));
+        u2.put("geo", new Gateway.Upstream("http://127.0.0.1:" + geo.getAddress().getPort(), "/v5/", okBase));
+        String jsonSafe = "^\\{\"error\":\"upstream\",\"detail\":\"[^\"\\\\]*\"\\}$";
+        Gateway gw2 = new Gateway(assets, u2, 2000, 4000);
+        r = gw2.handle("GET", "https", "apotheosis.local", -1, "/x/fb/v5/market/kline", q, "UA-Test/1.0");
+        check("fallback: utama mati -> cadangan menjawab 200", r.status == 200 && text(r).contains("\"q\":\"" + q + "\""));
+        check("fallback: basis cadangan diingat (good=1)", u2.get("fb").good == 1);
+        r = gw2.handle("GET", "https", "apotheosis.local", -1, "/x/fb/v5/market/kline", q, null);
+        check("fallback: permintaan berikutnya tetap 200", r.status == 200);
+        r = gw2.handle("GET", "https", "apotheosis.local", -1, "/x/all/v5/market/kline", q, null);
+        b = text(r);
+        check("semua basis mati -> 502 upstream, JSON valid", r.status == 502 && b.matches(jsonSafe));
+        check("detail memuat kedua host + penyebab", b.contains("127.0.0.1:1 ConnectException") && b.contains("127.0.0.1:2 ConnectException"));
+        r = gw2.handle("GET", "https", "apotheosis.local", -1, "/x/one/v5/market/kline", null, null);
+        b = text(r);
+        check("satu basis mati -> detail ConnectException", r.status == 502 && b.matches(jsonSafe) && b.contains("ConnectException"));
+        r = gw2.handle("GET", "https", "apotheosis.local", -1, "/x/geo/v5/market/kline", q, null);
+        check("HTTP 403 dari utama = jawaban final (tanpa pindah host)", r.status == 403 && text(r).contains("blocked") && u2.get("geo").good == 0);
+        check("describe: kelas + pesan + akar", Gateway.describe(new java.io.IOException("a\"b", new IllegalStateException("akar"))).equals("IOException: a\"b <- IllegalStateException: akar"));
+
+        String ks = System.getProperty("test.ks");
+        check("test.ks diberikan oleh check-android.sh", ks != null);
+        if (ks != null) {
+            KeyStore k = KeyStore.getInstance("PKCS12");
+            try (InputStream in = Files.newInputStream(Path.of(ks))) {
+                k.load(in, "changeit".toCharArray());
+            }
+            KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+            kmf.init(k, "changeit".toCharArray());
+            SSLContext sc = SSLContext.getInstance("TLS");
+            sc.init(kmf.getKeyManagers(), null, null);
+            HttpsServer tls = HttpsServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            tls.setHttpsConfigurator(new HttpsConfigurator(sc));
+            tls.createContext("/v5/", ex -> reply(ex, 200, "application/json", "{\"tls\":true}"));
+            tls.start();
+            String tlsBase = "https://127.0.0.1:" + tls.getAddress().getPort();
+            Map<String, Gateway.Upstream> u3 = new HashMap<>();
+            u3.put("tls", new Gateway.Upstream(tlsBase, "/v5/"));
+            u3.put("tlsfb", new Gateway.Upstream(tlsBase, "/v5/", okBase));
+            Gateway gw3 = new Gateway(assets, u3, 2000, 4000);
+            r = gw3.handle("GET", "https", "apotheosis.local", -1, "/x/tls/v5/market/kline", q, null);
+            b = text(r);
+            check("TLS tidak tepercaya -> 502 SSLHandshakeException + akar, JSON valid",
+                    r.status == 502 && b.matches(jsonSafe) && b.contains("SSLHandshakeException") && b.contains(" <- ") && b.length() < 400);
+            r = gw3.handle("GET", "https", "apotheosis.local", -1, "/x/tlsfb/v5/market/kline", q, null);
+            check("TLS gagal di utama -> cadangan menjawab", r.status == 200 && u3.get("tlsfb").good == 1);
+            tls.stop(0);
+        }
+        geo.stop(0);
+
         // ---- allowlist produksi ----
         Map<String, Gateway.Upstream> prod = Gateway.defaultUpstreams();
         check("produksi: tepat 2 alias", prod.size() == 2);
         check("produksi: bybit", prod.get("bybit").base.equals("https://api.bybit.com") && prod.get("bybit").prefix.equals("/v5/"));
+        check("produksi: bybit punya cadangan resmi api.bytick.com", prod.get("bybit").alts.length == 1 && prod.get("bybit").alts[0].equals("https://api.bytick.com"));
+        check("produksi: bitget tanpa cadangan", prod.get("bitget").alts.length == 0);
         check("produksi: bitget", prod.get("bitget").base.equals("https://api.bitget.com") && prod.get("bitget").prefix.equals("/api/v2/"));
         boolean allHttps = true;
-        for (Gateway.Upstream u : prod.values()) allHttps &= u.base.startsWith("https://");
+        for (Gateway.Upstream u : prod.values()) {
+            allHttps &= u.base.startsWith("https://");
+            for (String a : u.alts) allHttps &= a.startsWith("https://");
+        }
         check("produksi: semua https", allHttps);
 
         srv.stop(0);

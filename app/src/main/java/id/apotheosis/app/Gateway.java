@@ -25,6 +25,7 @@ final class Gateway {
     private static final Pattern MIME_OK = Pattern.compile("^[a-z0-9][a-z0-9.+-]*/[a-z0-9][a-z0-9.+-]*$");
     private static final Pattern CHARSET_OK = Pattern.compile("^[A-Za-z0-9._-]{1,40}$");
     private static final int MAX_QUERY = 4096;
+    private static final int MAX_DETAIL = 320;
 
     interface Assets {
         /** path relatif terhadap assets/www, mis. "index.html". */
@@ -32,12 +33,23 @@ final class Gateway {
     }
 
     static final class Upstream {
-        final String base;   // mis. https://api.bybit.com
+        final String base;   // basis utama, mis. https://api.bybit.com
         final String prefix; // satu-satunya awalan path yang boleh, mis. /v5/
+        final String[] alts; // basis cadangan RESMI exchange yang sama; dipakai hanya kalau sambungan/handshake gagal
+        volatile int good;   // indeks basis yang terakhir menjawab (0 = utama)
 
-        Upstream(String base, String prefix) {
+        Upstream(String base, String prefix, String... alts) {
             this.base = base;
             this.prefix = prefix;
+            this.alts = alts;
+        }
+
+        int count() {
+            return 1 + alts.length;
+        }
+
+        String baseAt(int i) {
+            return i == 0 ? base : alts[i - 1];
         }
     }
 
@@ -75,10 +87,11 @@ final class Gateway {
         this.readMs = readMs;
     }
 
-    /** Allowlist produksi: hanya dua host, hanya satu awalan path masing-masing. */
+    /** Allowlist produksi: hanya host milik Bybit/Bitget, hanya satu awalan path masing-masing. */
     static Map<String, Upstream> defaultUpstreams() {
         Map<String, Upstream> m = new HashMap<>();
-        m.put("bybit", new Upstream("https://api.bybit.com", "/v5/"));
+        // api.bytick.com = domain global kedua yang tercantum di dokumen resmi Bybit (Integration Guidance)
+        m.put("bybit", new Upstream("https://api.bybit.com", "/v5/", "https://api.bytick.com"));
         m.put("bitget", new Upstream("https://api.bitget.com", "/api/v2/"));
         return m;
     }
@@ -176,45 +189,104 @@ final class Gateway {
         }
         if (query != null && !queryOk(query)) return error(400, "Bad Request", "bad_query", null);
 
-        HttpURLConnection c = null;
-        try {
-            String full = up.base + rest + ((query == null || query.isEmpty()) ? "" : "?" + query);
-            c = (HttpURLConnection) new URL(full).openConnection();
-            c.setInstanceFollowRedirects(false);
-            c.setUseCaches(false);
-            c.setConnectTimeout(connectMs);
-            c.setReadTimeout(readMs);
-            c.setRequestMethod("GET");
-            c.setRequestProperty("Accept", "application/json");
-            String ua = cleanHeader(userAgent);
-            if (ua != null) c.setRequestProperty("User-Agent", ua);
-
-            int code = c.getResponseCode();
-            if (code >= 300 && code < 400) {
-                c.disconnect();
-                return error(502, "Bad Gateway", "redirect_blocked", null);
+        // Basis yang terakhir berhasil dicoba dulu. Basis cadangan hanya dipakai kalau sambungan gagal sebelum ada
+        // respons HTTP (DNS, TLS/handshake, timeout). Respons HTTP apa pun (200/403/429/5xx) = jawaban final.
+        int n = up.count();
+        int start = up.good;
+        StringBuilder fails = new StringBuilder();
+        for (int k = 0; k < n; k++) {
+            int idx = (start + k) % n;
+            String base = up.baseAt(idx);
+            HttpURLConnection c = null;
+            int code;
+            try {
+                String full = base + rest + ((query == null || query.isEmpty()) ? "" : "?" + query);
+                c = (HttpURLConnection) new URL(full).openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setUseCaches(false);
+                c.setConnectTimeout(connectMs);
+                c.setReadTimeout(readMs);
+                c.setRequestMethod("GET");
+                c.setRequestProperty("Accept", "application/json");
+                String ua = cleanHeader(userAgent);
+                if (ua != null) c.setRequestProperty("User-Agent", ua);
+                code = c.getResponseCode();
+            } catch (Exception e) {
+                if (c != null) c.disconnect();
+                if (fails.length() > 0) fails.append("; ");
+                fails.append(authority(base)).append(' ').append(describe(e));
+                continue;
             }
-            if (!((code >= 200 && code < 300) || (code >= 400 && code < 600))) {
+            up.good = idx;
+            try {
+                return respond(c, code);
+            } catch (Exception e) {
                 c.disconnect();
-                return error(502, "Bad Gateway", "bad_status", null);
+                return error(502, "Bad Gateway", "upstream", clip(safe(authority(base) + " " + describe(e)), MAX_DETAIL));
             }
-            InputStream in = code < 300 ? c.getInputStream() : c.getErrorStream();
-            if (in == null) in = new ByteArrayInputStream(new byte[0]);
-            String[] ct = splitContentType(c.getContentType());
-            Map<String, String> h = new HashMap<>();
-            h.put("Cache-Control", "no-store");
-            String ra = cleanHeader(c.getHeaderField("Retry-After"));
-            if (ra != null) h.put("Retry-After", ra);
-            String reason = c.getResponseMessage();
-            if (reason == null || reason.trim().isEmpty()) reason = code < 400 ? "OK" : "Error";
-            return new Result(code, reason, ct[0], ct[1], h, in);
-        } catch (Exception e) {
-            if (c != null) c.disconnect();
-            return error(502, "Bad Gateway", "upstream", e.getClass().getSimpleName());
         }
+        return error(502, "Bad Gateway", "upstream", clip(safe(fails.toString()), MAX_DETAIL));
+    }
+
+    private static Result respond(HttpURLConnection c, int code) throws IOException {
+        if (code >= 300 && code < 400) {
+            c.disconnect();
+            return error(502, "Bad Gateway", "redirect_blocked", null);
+        }
+        if (!((code >= 200 && code < 300) || (code >= 400 && code < 600))) {
+            c.disconnect();
+            return error(502, "Bad Gateway", "bad_status", null);
+        }
+        InputStream in = code < 300 ? c.getInputStream() : c.getErrorStream();
+        if (in == null) in = new ByteArrayInputStream(new byte[0]);
+        String[] ct = splitContentType(c.getContentType());
+        Map<String, String> h = new HashMap<>();
+        h.put("Cache-Control", "no-store");
+        String ra = cleanHeader(c.getHeaderField("Retry-After"));
+        if (ra != null) h.put("Retry-After", ra);
+        String reason = c.getResponseMessage();
+        if (reason == null || reason.trim().isEmpty()) reason = code < 400 ? "OK" : "Error";
+        return new Result(code, reason, ct[0], ct[1], h, in);
     }
 
     /* ------------------------------ util ------------------------------ */
+
+    private static String authority(String base) {
+        int i = base.indexOf("//");
+        return i < 0 ? base : base.substring(i + 2);
+    }
+
+    /** "SSLHandshakeException: pesan <- AkarMasalah: pesan" (ringkas; penyebab asli ikut tampil di layar error). */
+    static String describe(Throwable t) {
+        StringBuilder sb = new StringBuilder(t.getClass().getSimpleName());
+        String m = t.getMessage();
+        if (m != null && !m.trim().isEmpty()) sb.append(": ").append(clip(m.trim(), 70));
+        Throwable root = t;
+        for (int i = 0; i < 8 && root.getCause() != null && root.getCause() != root; i++) root = root.getCause();
+        if (root != t) {
+            sb.append(" <- ").append(root.getClass().getSimpleName());
+            String rm = root.getMessage();
+            if (rm != null && !rm.trim().isEmpty()) sb.append(": ").append(clip(rm.trim(), 70));
+        }
+        return sb.toString();
+    }
+
+    /** ASCII tampak saja, tanpa " dan \\ (aman ditaruh di dalam string JSON). */
+    private static String safe(String s) {
+        StringBuilder o = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '"') o.append('\'');
+            else if (ch == '\\') o.append('/');
+            else if (ch < 0x20 || ch > 0x7e) o.append('?');
+            else o.append(ch);
+        }
+        return o.toString();
+    }
+
+    private static String clip(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max - 1) + "~";
+    }
 
     private static boolean hasDotSegment(String p) {
         for (String seg : p.split("/", -1)) {

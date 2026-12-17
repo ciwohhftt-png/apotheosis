@@ -5,10 +5,11 @@ import { Feed } from './feed';
 import type { FeedStatus } from './feed';
 import { Markets, TickerStore, catOf } from './market';
 import { DEFAULTS, loadState, saveState } from './store';
+import type { IndCfg } from './indicators';
 import { TFS, tfById } from './tf';
 import { keyOf, nameOf, parseKey, EX_NAME } from './types';
 import type { ChartType, Market } from './types';
-import { CHART_TYPES, closeTopSheet, ico, openSearch, openTfSheet, openTypeSheet, toast } from './ui';
+import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast } from './ui';
 import { autoDecimals, decimalsOf, fmtCompact, fmtNum, fmtPct, h } from './util';
 
 const VERSION = '0.1.0';
@@ -70,7 +71,7 @@ const pgChart = h(
   'section',
   { class: 'page on', id: 'pg-chart' },
   h('header', { class: 'top' }, symBtn, h('div', { class: 'pr' }, priceEl, chgEl)),
-  h('div', { class: 'toolbar' }, tfBar, typeBtn),
+  h('div', { class: 'toolbar' }, tfBar, h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('fx')), typeBtn),
   h('div', { class: 'chart-wrap' }, chartEl, legendEl, msgEl, scaleBar, jumpBtn),
 );
 
@@ -108,6 +109,7 @@ const view = new ChartView(chartEl, legendEl, {
   vol: st.vol,
   grid: st.grid,
   scale: st.scale,
+  ind: st.ind,
 });
 
 feed.onReset = cs => {
@@ -375,6 +377,57 @@ function renderSettings(): void {
       h('p', { class: 'small' }, 'Not financial advice. Market data may be delayed or incomplete.'),
     ),
   );
+}
+
+/* --------------------------- indikator --------------------------- */
+
+function openIndicators(): void {
+  const body = h('div', { class: 'settings ind' });
+  const onOff: Array<['on' | 'off', string]> = [['on', 'On'], ['off', 'Off']];
+  const apply = (patch: Partial<IndCfg>) => {
+    st.ind = { ...st.ind, ...patch };
+    save();
+    view.setIndicators(st.ind);
+    render();
+  };
+  const toggle = (label: string, key: 'ema' | 'rsi' | 'stoch') => seg(label, onOff, st.ind[key] ? 'on' : 'off', v => apply({ [key]: v === 'on' }));
+  const field = (label: string, value: string, patch: (n: number[]) => Partial<IndCfg>) =>
+    h(
+      'div',
+      { class: 'set-row' },
+      h('span', null, label),
+      h('input', {
+        class: 'num',
+        type: 'text',
+        inputmode: 'decimal',
+        'aria-label': label,
+        value,
+        onChange: (e: Event) => {
+          const n = (e.target as HTMLInputElement).value.split(/\D+/).map(Number).filter(x => x >= 1 && x <= 1000);
+          apply(n.length ? patch(n) : {});
+        },
+      }),
+    );
+  function render(): void {
+    body.replaceChildren(
+      seg('Volume', onOff, st.vol ? 'on' : 'off', v => {
+        st.vol = v === 'on';
+        save();
+        view.setVolume(st.vol);
+        render();
+      }),
+      toggle('EMA', 'ema'),
+      field('EMA lengths', st.ind.emaLens.join(', '), n => ({ emaLens: n.slice(0, 5) })),
+      toggle('RSI', 'rsi'),
+      field('RSI length', String(st.ind.rsiLen), n => ({ rsiLen: n[0] })),
+      toggle('Stochastic', 'stoch'),
+      field('%K length', String(st.ind.k), n => ({ k: n[0] })),
+      field('%K smoothing', String(st.ind.smooth), n => ({ smooth: n[0] })),
+      field('%D smoothing', String(st.ind.d), n => ({ d: n[0] })),
+    );
+  }
+  render();
+  openSheet('Indicators', body);
 }
 
 /* --------------------------- tombol Back Android --------------------------- */

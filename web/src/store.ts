@@ -1,3 +1,5 @@
+import { IND_DEFAULTS } from './indicators';
+import type { IndCfg } from './indicators';
 import type { ChartType } from './types';
 
 export interface State {
@@ -11,6 +13,7 @@ export interface State {
   grid: boolean;
   watch: string[];
   favTf: string[];
+  ind: IndCfg;
 }
 
 export const DEFAULTS: State = {
@@ -24,6 +27,7 @@ export const DEFAULTS: State = {
   grid: true,
   watch: ['BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P', 'BYBIT:SOLUSDT.P', 'BITGET:BTCUSDT.P', 'BITGET:ETHUSDT.P', 'BYBIT:BTCUSDT'],
   favTf: ['1m', '5m', '15m', '1h', '4h', '1D', '1W'],
+  ind: IND_DEFAULTS,
 };
 
 const KEY = 'apo.state.v1';

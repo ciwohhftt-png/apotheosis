@@ -390,6 +390,27 @@ a = await A();
 ok(a.st.symbol === before.st.symbol && a.st.tf === before.st.tf && a.st.theme === 'light' && a.st.tz === 'local' && a.st.vol === false && a.st.grid === false, 'L2 state tersimpan', JSON.stringify(a.st));
 ok((await page.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light', 'L3 tema tersimpan');
 
+/* ============ M. indikator ============ */
+section('M indicators');
+const ind = () => page.evaluate(() => ({ panes: window.__apo.view.chart.panes().length, txt: document.querySelector('.lg-ind').textContent }));
+await waitFor(async () => /RSI 14\d/.test((await ind()).txt));
+let x = await ind();
+ok(x.panes === 3 && /EMA 20\d/.test(x.txt) && /RSI 14\d/.test(x.txt) && /Stoch\d/.test(x.txt), 'M1 EMA+RSI+Stoch tampil', JSON.stringify(x));
+await page.click('.tool.fx');
+await sleep(300);
+await shot('s6-indicators');
+const rsiRow = page.locator('.sheet .set-row', { hasText: /^RSI(?! length)/ });
+await rsiRow.getByText('Off').click();
+ok(!!(await waitFor(async () => (await ind()).panes === 2)), 'M2 RSI off -> pane hilang');
+await rsiRow.getByText('On').click();
+await page.locator('.sheet input[aria-label="EMA lengths"]').fill('9, 21');
+await page.locator('.sheet input[aria-label="EMA lengths"]').press('Enter');
+await page.click('.sheet .x');
+ok(!!(await waitFor(async () => (await ind()).panes === 3 && /EMA 9\d/.test((await ind()).txt))), 'M3 RSI on + EMA diubah', JSON.stringify(await ind()));
+await page.evaluate(() => window.__apo.setType('line'));
+await sleep(400);
+await shot('s7-chart-ind');
+
 /* ============ selesai ============ */
 ok(errors.length === 0, 'Z tidak ada error JS/console', errors.slice(0, 5).join(' | '));
 await browser.close();

@@ -13,5 +13,7 @@ aapt2 compile --dir app/src/main/res -o "$W/res.zip"
 sed 's#<manifest #<manifest package="id.apotheosis.app" #' app/src/main/AndroidManifest.xml > "$W/AndroidManifest.xml"
 aapt2 link -I "$JAR" --manifest "$W/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 34 -o "$W/out.apk" "$W/res.zip"
 javac -d "$W/test" $SRC/Gateway.java tools/gateway-test/GatewayTest.java
-java -cp "$W/test" id.apotheosis.app.GatewayTest
+# sertifikat self-signed sementara: dipakai tes TLS gagal (meniru "SSLHandshakeException" di HP)
+keytool -genkeypair -keystore "$W/t.p12" -storetype PKCS12 -storepass changeit -keypass changeit -alias t -keyalg RSA -keysize 2048 -validity 2 -dname "CN=127.0.0.1" -ext "san=ip:127.0.0.1" >/dev/null 2>&1
+java -Dtest.ks="$W/t.p12" -cp "$W/test" id.apotheosis.app.GatewayTest
 echo "CEK ANDROID OK"

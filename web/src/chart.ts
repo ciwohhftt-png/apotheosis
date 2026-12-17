@@ -13,6 +13,8 @@ import {
   createChart,
 } from 'lightweight-charts';
 import type { IChartApi, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts';
+import type { IndCfg } from './indicators';
+import { Indicators } from './indview';
 import type { Candle, ChartType, Market, TF } from './types';
 import { EX_NAME, nameOf } from './types';
 import { decimalsOf, fmtCompact, fmtNum, fmtPct } from './util';
@@ -39,6 +41,7 @@ export interface ChartOpts {
   vol: boolean;
   grid: boolean;
   scale: 'auto' | 'log' | 'pct';
+  ind: IndCfg;
 }
 
 const toT = (ms: number): UTCTimestamp => Math.floor(ms / 1000) as UTCTimestamp;
@@ -96,6 +99,8 @@ export class ChartView {
   main: any;
   readonly vol: ISeriesApi<'Histogram'>;
   data: Candle[] = [];
+  private readonly ind: Indicators;
+  private readonly el: HTMLElement;
   type: ChartType;
   theme: ThemeName;
   tz: 'local' | 'utc';
@@ -154,6 +159,11 @@ export class ChartView {
 
     this.main = this.addMain(o.type);
     this.setScale(o.scale);
+    this.el = el;
+    this.ind = new Indicators(this.chart, o.ind, t.mut);
+    this.ind.build(o.ind);
+    this.ind.attach(this.main);
+    new ResizeObserver(() => this.layout()).observe(el);
 
     // Legenda (kiri atas, seperti TradingView)
     const mkEl = (cls: string) => {
@@ -235,6 +245,7 @@ export class ChartView {
     this.ha = [];
     this.main.setData(this.mainData());
     this.vol.setData(cs.map(volBar));
+    this.ind.setData(cs);
     this.updateBaseline();
     this.showBar(cs.length - 1);
   }
@@ -260,6 +271,7 @@ export class ChartView {
     if (this.type === 'ha') haFrom(this.data, this.ha, Math.min(i, this.ha.length));
     this.main.update(this.barAt(i));
     this.vol.update(volBar(c));
+    this.ind.update(this.data, i);
     if (i === this.data.length - 1) this.showBar(i);
   }
 
@@ -272,7 +284,20 @@ export class ChartView {
     this.main = this.addMain(t);
     this.ha = [];
     this.main.setData(this.mainData());
+    this.ind.attach(this.main);
     this.updateBaseline();
+  }
+
+  setIndicators(cfg: IndCfg): void {
+    this.ind.build(cfg);
+    this.ind.setData(this.data);
+    this.showBar(this.data.length - 1);
+    this.layout();
+  }
+
+  /** --sub = tinggi di bawah pane harga; dipakai CSS agar tombol skala tidak menutupi pane indikator. */
+  private layout(): void {
+    setTimeout(() => this.el.parentElement?.style.setProperty('--sub', `${this.el.clientHeight - this.chart.paneSize(0).height}px`), 80);
   }
 
   setScale(s: 'auto' | 'log' | 'pct'): void {
@@ -378,6 +403,7 @@ export class ChartView {
   private showBar(i: number): void {
     const c = this.data[i];
     const { ohlc: o, vol } = this.lg;
+    this.lg.ind.innerHTML = c ? this.ind.legend(i, this.dec) : '';
     if (!c) {
       o.textContent = '';
       vol.textContent = '';

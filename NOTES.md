@@ -23,6 +23,7 @@
 
 ## Fakta API (terverifikasi dokumen resmi Bybit / kode CCXT 4.5.97 / respons live Bitget)
 ### Bybit v5 (host https://api.bybit.com; WebFetch dari sini diblok, jadi tidak diuji live)
+- Host REST resmi (dokumen Integration Guidance): Global `api.bybit.com` dan `api.bytick.com` (keduanya tersedia); regional: Turki `api.bybit.tr`, Kazakhstan `api.bybit.kz`, Georgia `api.bybitgeorgia.ge`, UAE `api.bybit.ae`, EEA `api.bybit.eu`, Indonesia `api.bybit.id`, Jepang `api.manepa.jp`, Hong Kong `api.spark-fintech.com`. IP Amerika Serikat / China daratan -> 403. App memakai `api.bybit.com` lalu cadangan `api.bytick.com` (hanya saat sambungan/TLS gagal).
 - Kline: `GET /v5/market/kline?category=spot|linear|inverse&symbol=BTCUSDT&interval=...&start=ms&end=ms&limit=1..1000(default 200)`
   interval: 1 3 5 15 30 60 120 240 360 720 D W M. Respons `result.list` = array string, TERBARU DULU:
   `[startMs, open, high, low, close, volume, turnover]` semua string. Candle terakhir belum tertutup (close = harga terakhir).

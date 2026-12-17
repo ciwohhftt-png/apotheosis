@@ -10,7 +10,7 @@ export async function getJSON(path: string, tries = 2): Promise<any> {
     try {
       const r = await fetch(path, { cache: 'no-store' });
       const text = await r.text();
-      if (!r.ok) throw new Error(`HTTP ${r.status} ${text.slice(0, 160)}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status} ${text.slice(0, 360)}`);
       return JSON.parse(text);
     } catch (e) {
       err = e;
