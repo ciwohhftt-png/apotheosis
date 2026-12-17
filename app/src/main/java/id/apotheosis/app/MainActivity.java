@@ -1,0 +1,236 @@
+package id.apotheosis.app;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Satu Activity + satu WebView. Halaman dimuat dari origin palsu https://apotheosis.local/ yang dilayani
+ * shouldInterceptRequest lewat {@link Gateway}: aset dari assets/www, /x/&lt;alias&gt;/... jadi proxy native
+ * ke Bybit/Bitget (host lain diblok). WebSocket jalan langsung dari JS ke exchange.
+ */
+public class MainActivity extends Activity {
+    private static final String START_URL = "https://" + Gateway.HOST + "/";
+    private static final int BG_DARK = 0xFF131722;
+
+    private FrameLayout root;
+    private WebView web;
+    private Gateway gateway;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        gateway = new Gateway(path -> getAssets().open("www/" + path), Gateway.defaultUpstreams());
+        root = new FrameLayout(this);
+        root.setBackgroundColor(BG_DARK);
+        setContentView(root);
+        // Tanpa BuildConfig: build debug = debuggable, jadi chrome://inspect hanya aktif di APK debug.
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
+        createWebView();
+    }
+
+    @SuppressWarnings("SetJavaScriptEnabled")
+    private void createWebView() {
+        WebView w = new WebView(this);
+        w.setBackgroundColor(BG_DARK);
+        w.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        w.setVerticalScrollBarEnabled(false);
+        w.setHorizontalScrollBarEnabled(false);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setSafeBrowsingEnabled(false);
+        s.setGeolocationEnabled(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setTextZoom(100);
+        w.addJavascriptInterface(new Bridge(), "ApoAndroid");
+        w.setWebViewClient(new Client());
+        root.addView(w, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        web = w;
+        w.loadUrl(START_URL);
+    }
+
+    private void rebuildWebView() {
+        if (web != null) {
+            root.removeView(web);
+            web.destroy();
+            web = null;
+        }
+        createWebView();
+    }
+
+    /* --------------------------- siklus hidup --------------------------- */
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (web != null) {
+            web.resumeTimers();
+            web.onResume();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (web != null) {
+            web.onPause();
+            web.pauseTimers();
+        }
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            root.removeView(web);
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    /** Back: tutup sheet/halaman di web dulu (window.__apoBack() == true), lalu riwayat WebView, terakhir keluar. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (web == null) {
+            super.onBackPressed();
+            return;
+        }
+        web.evaluateJavascript(
+                "(function(){try{return typeof window.__apoBack==='function'&&window.__apoBack()===true}catch(e){return false}})()",
+                value -> {
+                    if ("true".equals(value)) return;
+                    if (web != null && web.canGoBack()) web.goBack();
+                    else finish();
+                });
+    }
+
+    /* --------------------------- bar sistem --------------------------- */
+
+    /** lightBars = true -> bar terang (tema terang) -> ikon bar gelap. */
+    @SuppressWarnings("deprecation")
+    private void applyBars(int argb, boolean lightBars) {
+        Window win = getWindow();
+        win.setStatusBarColor(argb);
+        win.setNavigationBarColor(argb);
+        root.setBackgroundColor(argb);
+        if (web != null) web.setBackgroundColor(argb);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = win.getInsetsController();
+            if (c != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance(lightBars ? mask : 0, mask);
+            }
+        } else {
+            View d = win.getDecorView();
+            int mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            int f = d.getSystemUiVisibility();
+            d.setSystemUiVisibility(lightBars ? (f | mask) : (f & ~mask));
+        }
+    }
+
+    private void launchExternal(Uri u) {
+        String sc = u.getScheme();
+        if (sc == null || !(sc.equalsIgnoreCase("https") || sc.equalsIgnoreCase("http"))) return;
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, u);
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(i);
+        } catch (ActivityNotFoundException ignored) {
+            // tidak ada browser: abaikan
+        }
+    }
+
+    private static String header(Map<String, String> h, String name) {
+        if (h == null) return null;
+        for (Map.Entry<String, String> e : h.entrySet()) {
+            if (name.equalsIgnoreCase(e.getKey())) return e.getValue();
+        }
+        return null;
+    }
+
+    /* --------------------------- WebView --------------------------- */
+
+    private final class Client extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+            try {
+                Uri u = req.getUrl();
+                Gateway.Result g = gateway.handle(req.getMethod(), u.getScheme(), u.getHost(), u.getPort(),
+                        u.getEncodedPath(), u.getEncodedQuery(), header(req.getRequestHeaders(), "User-Agent"));
+                if (g == null) return null;
+                return new WebResourceResponse(g.mime, g.charset, g.status, g.reason, g.headers, g.body);
+            } catch (Exception e) {
+                return new WebResourceResponse("application/json", "utf-8", 500, "Internal Error",
+                        new HashMap<String, String>(),
+                        new ByteArrayInputStream("{\"error\":\"internal\"}".getBytes(StandardCharsets.UTF_8)));
+            }
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+            Uri u = req.getUrl();
+            if (Gateway.isOwn(u.getScheme(), u.getHost())) return false;
+            launchExternal(u);
+            return true;
+        }
+
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            // Proses render mati (memori habis / crash): bangun WebView baru, jangan biarkan app ikut mati.
+            root.post(new Runnable() {
+                @Override
+                public void run() {
+                    rebuildWebView();
+                }
+            });
+            return true;
+        }
+    }
+
+    /** window.ApoAndroid (hanya untuk halaman kita sendiri; navigasi ke host lain dibuka di browser luar). */
+    public final class Bridge {
+        /** argb: warna bar (int ARGB bertanda dari JS); lightBars: true di tema terang (ikon bar jadi gelap). */
+        @JavascriptInterface
+        public void setBars(final int argb, final boolean lightBars) {
+            runOnUiThread(() -> applyBars(argb, lightBars));
+        }
+
+        @JavascriptInterface
+        public void openExternal(String url) {
+            if (url == null || url.length() > 2048) return;
+            final Uri u = Uri.parse(url);
+            runOnUiThread(() -> launchExternal(u));
+        }
+    }
+}

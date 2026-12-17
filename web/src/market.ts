@@ -1,0 +1,82 @@
+import { EXCHANGES } from './exchanges';
+import { cacheGet, cacheSet } from './store';
+import { keyOf } from './types';
+import type { ExId, Market, MType, Ticker } from './types';
+
+const CK = 'apo.markets.v1';
+const FRESH_MS = 6 * 3600e3;
+const POPULAR = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'ADA', 'TON', 'AVAX', 'LINK', 'SUI', 'PEPE'];
+
+/** Daftar simbol Bybit + Bitget (spot dan perpetual), di-cache 6 jam. */
+export class Markets {
+  list: Market[] = [];
+  byKey = new Map<string, Market>();
+
+  private set(list: Market[]): void {
+    this.list = list;
+    this.byKey = new Map(list.map(m => [keyOf(m), m]));
+  }
+
+  /** true bila daftar tersedia (dari cache atau jaringan). */
+  async load(onFail: (ex: ExId, e: unknown) => void): Promise<boolean> {
+    const cached = cacheGet<{ t: number; list: Market[] }>(CK);
+    const hasCache = !!(cached && Array.isArray(cached.list) && cached.list.length);
+    if (hasCache) this.set(cached!.list);
+    if (hasCache && Date.now() - cached!.t < FRESH_MS) return true;
+
+    const exs: ExId[] = ['bybit', 'bitget'];
+    const res = await Promise.allSettled(exs.map(e => EXCHANGES[e].markets()));
+    const out: Market[] = [];
+    res.forEach((r, i) => {
+      if (r.status === 'fulfilled') out.push(...r.value);
+      else {
+        onFail(exs[i], r.reason);
+        if (hasCache) out.push(...cached!.list.filter(m => m.ex === exs[i]));
+      }
+    });
+    if (!out.length) return hasCache;
+    this.set(out);
+    cacheSet(CK, { t: Date.now(), list: out });
+    return true;
+  }
+
+  search(q: string, f: { ex?: ExId; type?: MType }, limit = 80): Market[] {
+    const s = q.toUpperCase().replace(/[\s/\-_.]/g, '');
+    const pool = this.list.filter(m => (!f.ex || m.ex === f.ex) && (!f.type || m.type === f.type));
+    const quoteRank = (m: Market) => (m.quote === 'USDT' ? 0 : m.quote === 'USDC' ? 1 : 2);
+    const scored: Array<[number, Market]> = [];
+    for (const m of pool) {
+      let sc = -1;
+      if (!s) {
+        const p = POPULAR.indexOf(m.base);
+        sc = p >= 0 ? p : 100;
+      } else if (m.id === s) sc = 0;
+      else if (m.base === s) sc = 1;
+      else if (m.id.startsWith(s)) sc = 2;
+      else if (m.base.startsWith(s)) sc = 3;
+      else if (m.id.includes(s)) sc = 4;
+      if (sc < 0) continue;
+      scored.push([sc * 10 + quoteRank(m) * 2 + (m.type === 'perp' ? 0 : 1), m]);
+    }
+    scored.sort((a, b) => a[0] - b[0] || a[1].id.length - b[1].id.length || (a[1].id < b[1].id ? -1 : 1));
+    return scored.slice(0, limit).map(x => x[1]);
+  }
+}
+
+export const catOf = (m: { ex: ExId; type: MType }): string => `${m.ex}:${m.type}`;
+
+/** Harga 24 jam semua simbol per kategori (dipakai watchlist dan header). */
+export class TickerStore {
+  map = new Map<string, Ticker>();
+
+  async refresh(cats: Iterable<string>): Promise<void> {
+    const uniq = [...new Set(cats)];
+    await Promise.allSettled(
+      uniq.map(async c => {
+        const [ex, type] = c.split(':') as [ExId, MType];
+        const m = await EXCHANGES[ex].tickers(type);
+        for (const [id, t] of m) this.map.set(keyOf({ ex, type, id }), t);
+      }),
+    );
+  }
+}

@@ -1,0 +1,9 @@
+<resources>
+    <!-- Latar gelap sejak awal supaya tidak berkedip putih; warna bar diubah lewat ApoAndroid.setBars -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/apo_bg</item>
+        <item name="android:colorBackground">@color/apo_bg</item>
+        <item name="android:statusBarColor">@color/apo_bg</item>
+        <item name="android:navigationBarColor">@color/apo_bg</item>
+    </style>
+</resources>

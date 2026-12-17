@@ -1,0 +1,431 @@
+import {
+  AreaSeries,
+  BarSeries,
+  BaselineSeries,
+  CandlestickSeries,
+  ColorType,
+  CrosshairMode,
+  HistogramSeries,
+  LineSeries,
+  LineStyle,
+  PriceScaleMode,
+  TickMarkType,
+  createChart,
+} from 'lightweight-charts';
+import type { IChartApi, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts';
+import type { Candle, ChartType, Market, TF } from './types';
+import { EX_NAME, nameOf } from './types';
+import { decimalsOf, fmtCompact, fmtNum, fmtPct } from './util';
+
+export type ThemeName = 'dark' | 'light';
+
+export const THEMES = {
+  dark: { bg: '#131722', mut: '#787B86', grid: '#1E222D', border: '#2A2E39' },
+  light: { bg: '#FFFFFF', mut: '#787B86', grid: '#F0F3FA', border: '#E0E3EB' },
+} as const;
+
+export const UP = '#089981';
+export const DN = '#F23645';
+const ACC = '#2962FF';
+const UP_A = 'rgba(8,153,129,0.5)';
+const DN_A = 'rgba(242,54,69,0.5)';
+const SPACING = 7;
+const RIGHT_OFFSET = 6;
+
+export interface ChartOpts {
+  theme: ThemeName;
+  tz: 'local' | 'utc';
+  type: ChartType;
+  vol: boolean;
+  grid: boolean;
+  scale: 'auto' | 'log' | 'pct';
+}
+
+const toT = (ms: number): UTCTimestamp => Math.floor(ms / 1000) as UTCTimestamp;
+const volBar = (c: Candle) => ({ time: toT(c.time), value: c.volume, color: c.close >= c.open ? UP_A : DN_A });
+const ohlc = (c: Candle) => ({ time: toT(c.time), open: c.open, high: c.high, low: c.low, close: c.close });
+
+function mainDef(type: ChartType): [any, any] {
+  switch (type) {
+    case 'hollow':
+      return [
+        CandlestickSeries,
+        { upColor: 'rgba(0,0,0,0)', downColor: DN, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN, borderVisible: true },
+      ];
+    case 'bars':
+      return [BarSeries, { upColor: UP, downColor: DN, thinBars: false }];
+    case 'line':
+      return [LineSeries, { color: ACC, lineWidth: 2 }];
+    case 'area':
+      return [AreaSeries, { lineColor: ACC, topColor: 'rgba(41,98,255,0.28)', bottomColor: 'rgba(41,98,255,0.02)', lineWidth: 2 }];
+    case 'baseline':
+      return [
+        BaselineSeries,
+        {
+          baseValue: { type: 'price', price: 0 },
+          topLineColor: UP,
+          topFillColor1: 'rgba(8,153,129,0.28)',
+          topFillColor2: 'rgba(8,153,129,0.05)',
+          bottomLineColor: DN,
+          bottomFillColor1: 'rgba(242,54,69,0.05)',
+          bottomFillColor2: 'rgba(242,54,69,0.28)',
+          lineWidth: 2,
+        },
+      ];
+    default:
+      return [
+        CandlestickSeries,
+        { upColor: UP, downColor: DN, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN, borderVisible: true },
+      ];
+  }
+}
+
+/** Heikin Ashi dihitung berurutan dari bar `from` (ha[from-1] harus sudah ada). */
+function haFrom(data: Candle[], ha: Candle[], from: number): void {
+  for (let i = from; i < data.length; i++) {
+    const c = data[i];
+    const p = ha[i - 1];
+    const close = (c.open + c.high + c.low + c.close) / 4;
+    const open = p ? (p.open + p.close) / 2 : (c.open + c.close) / 2;
+    ha[i] = { time: c.time, open, close, high: Math.max(c.high, open, close), low: Math.min(c.low, open, close), volume: c.volume };
+  }
+}
+
+export class ChartView {
+  readonly chart: IChartApi;
+  main: any;
+  readonly vol: ISeriesApi<'Histogram'>;
+  data: Candle[] = [];
+  type: ChartType;
+  theme: ThemeName;
+  tz: 'local' | 'utc';
+  market: Market | null = null;
+  tf: TF | null = null;
+  dec = 2;
+  tick = 0.01;
+  onNeedOlder: () => void = () => {};
+  onAtEnd: (atEnd: boolean) => void = () => {};
+  /** Selama setData/prepend/refresh berjalan, perubahan rentang yang ditimbulkan app sendiri tidak boleh memicu muat-lama. */
+  private quietUntil = 0;
+  private quietT = 0;
+
+  private ha: Candle[] = [];
+  private atEnd = true;
+  private fmts = new Map<string, Intl.DateTimeFormat>();
+  private lg: { dot: HTMLElement; title: HTMLElement; ohlc: HTMLElement; vol: HTMLElement; ind: HTMLElement };
+
+  constructor(el: HTMLElement, legendEl: HTMLElement, o: ChartOpts) {
+    this.type = o.type;
+    this.theme = o.theme;
+    this.tz = o.tz;
+    const t = THEMES[o.theme];
+    const cross = { color: '#758696', width: 1 as const, style: LineStyle.LargeDashed, labelBackgroundColor: '#363A45' };
+
+    this.chart = createChart(el, {
+      autoSize: true,
+      layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.mut, fontSize: 11, attributionLogo: true },
+      grid: { vertLines: { color: t.grid, visible: o.grid }, horzLines: { color: t.grid, visible: o.grid } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: cross, horzLine: cross },
+      rightPriceScale: { borderColor: t.border, scaleMargins: { top: 0.1, bottom: 0.2 } },
+      timeScale: {
+        borderColor: t.border,
+        timeVisible: true,
+        secondsVisible: false,
+        rightOffset: RIGHT_OFFSET,
+        barSpacing: SPACING,
+        minBarSpacing: 0.3,
+        tickMarkFormatter: (time: Time, type: TickMarkType) => this.tickFmt(time, type),
+      },
+      localization: { timeFormatter: (time: Time) => this.crossFmt(time) },
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
+      kineticScroll: { touch: true, mouse: false },
+    });
+
+    // Volume: histogram di skala sendiri, menempel di dasar chart
+    this.vol = this.chart.addSeries(HistogramSeries, {
+      priceFormat: { type: 'volume' },
+      priceScaleId: '',
+      lastValueVisible: false,
+      priceLineVisible: false,
+      visible: o.vol,
+    });
+    this.chart.priceScale('').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+
+    this.main = this.addMain(o.type);
+    this.setScale(o.scale);
+
+    // Legenda (kiri atas, seperti TradingView)
+    const mkEl = (cls: string) => {
+      const d = document.createElement('div');
+      d.className = cls;
+      legendEl.append(d);
+      return d;
+    };
+    const title = mkEl('lg-title');
+    const dot = document.createElement('span');
+    dot.className = 'dot loading';
+    title.append(dot);
+    const tt = document.createElement('span');
+    title.append(tt);
+    this.lg = { dot, title: tt, ohlc: mkEl('lg-ohlc'), vol: mkEl('lg-vol'), ind: mkEl('lg-ind') };
+    this.lg.vol.style.display = o.vol ? '' : 'none';
+
+    this.chart.subscribeCrosshairMove(p => {
+      if (p.time == null || !p.point) {
+        this.showBar(this.data.length - 1);
+        return;
+      }
+      const i = this.indexOfTime((p.time as number) * 1000);
+      this.showBar(i >= 0 ? i : this.data.length - 1);
+    });
+
+    this.chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
+      if (!r || !this.data.length) return;
+      if (r.from < 40) this.needOlder();
+      const end = r.to >= this.data.length - 2;
+      if (end !== this.atEnd) {
+        this.atEnd = end;
+        this.onAtEnd(end);
+      }
+    });
+  }
+
+  /** Minta data lama; kalau sedang masa tenang (setelah setData/prepend), tunda lalu cek ulang rentang yang tampil. */
+  private needOlder(): void {
+    const wait = this.quietUntil - performance.now();
+    if (wait <= 0) {
+      this.onNeedOlder();
+      return;
+    }
+    if (this.quietT) return;
+    this.quietT = window.setTimeout(() => {
+      this.quietT = 0;
+      const r = this.chart.timeScale().getVisibleLogicalRange();
+      if (r && r.from < 40) this.onNeedOlder();
+    }, wait + 20);
+  }
+
+  /* ----------------------------- data ----------------------------- */
+
+  setMarket(m: Market, tf: TF): void {
+    this.market = m;
+    this.tf = tf;
+    this.tick = m.tick;
+    this.dec = decimalsOf(m.tick);
+    this.applyPriceFormat();
+    this.chart.timeScale().applyOptions({ timeVisible: tf.ms < 864e5 });
+    this.lg.title.textContent = ` ${nameOf(m)} · ${tf.id} · ${EX_NAME[m.ex]}`;
+  }
+
+  setStatus(s: string): void {
+    this.lg.dot.className = 'dot ' + s;
+  }
+
+  get indLegend(): HTMLElement {
+    return this.lg.ind;
+  }
+
+  setData(cs: Candle[], reset = true): void {
+    this.quietUntil = performance.now() + 250;
+    // reset dulu SEBELUM data diganti: offset lama bisa jauh di kiri, dan scrollToRealTime() beranimasi
+    // (frame-frame antara akan terlihat seperti "di ujung kiri" dan memicu muat-lama yang tak perlu).
+    if (reset) this.chart.timeScale().applyOptions({ barSpacing: SPACING, rightOffset: RIGHT_OFFSET });
+    this.data = cs;
+    this.ha = [];
+    this.main.setData(this.mainData());
+    this.vol.setData(cs.map(volBar));
+    this.updateBaseline();
+    this.showBar(cs.length - 1);
+  }
+
+  /** Data lama ditambahkan di depan: pertahankan posisi pandangan. */
+  prepend(cs: Candle[], added: number): void {
+    const r = this.chart.timeScale().getVisibleLogicalRange();
+    this.setData(cs, false);
+    if (r) this.chart.timeScale().setVisibleLogicalRange({ from: r.from + added, to: r.to + added });
+  }
+
+  /** setData ulang tanpa menggeser pandangan (dipakai saat bar lama dikoreksi). */
+  refresh(cs: Candle[]): void {
+    const r = this.chart.timeScale().getVisibleLogicalRange();
+    this.setData(cs, false);
+    if (r) this.chart.timeScale().setVisibleLogicalRange(r);
+  }
+
+  /** Perbarui bar terakhir atau tambah bar baru (c harus bar terakhir / bar yang lebih baru). */
+  update(c: Candle): void {
+    const i = this.indexOfTime(c.time);
+    if (i < 0) return;
+    if (this.type === 'ha') haFrom(this.data, this.ha, Math.min(i, this.ha.length));
+    this.main.update(this.barAt(i));
+    this.vol.update(volBar(c));
+    if (i === this.data.length - 1) this.showBar(i);
+  }
+
+  /* ----------------------------- tampilan ----------------------------- */
+
+  setType(t: ChartType): void {
+    if (t === this.type) return;
+    this.type = t;
+    this.chart.removeSeries(this.main);
+    this.main = this.addMain(t);
+    this.ha = [];
+    this.main.setData(this.mainData());
+    this.updateBaseline();
+  }
+
+  setScale(s: 'auto' | 'log' | 'pct'): void {
+    const mode = s === 'log' ? PriceScaleMode.Logarithmic : s === 'pct' ? PriceScaleMode.Percentage : PriceScaleMode.Normal;
+    this.chart.priceScale('right').applyOptions({ mode, autoScale: true });
+  }
+
+  setTheme(theme: ThemeName): void {
+    this.theme = theme;
+    const t = THEMES[theme];
+    this.chart.applyOptions({
+      layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.mut },
+      grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
+      rightPriceScale: { borderColor: t.border },
+      timeScale: { borderColor: t.border },
+    });
+  }
+
+  setGrid(on: boolean): void {
+    const t = THEMES[this.theme];
+    this.chart.applyOptions({ grid: { vertLines: { color: t.grid, visible: on }, horzLines: { color: t.grid, visible: on } } });
+  }
+
+  setVolume(on: boolean): void {
+    this.vol.applyOptions({ visible: on });
+    this.lg.vol.style.display = on ? '' : 'none';
+  }
+
+  setTz(tz: 'local' | 'utc'): void {
+    this.tz = tz;
+    this.chart.applyOptions({ localization: { timeFormatter: (time: Time) => this.crossFmt(time) } });
+    // tickMarkFormatter ada di TimeScaleOptions (runtime menerima), tapi typing ITimeScaleApi.applyOptions hanya HorzScaleOptions
+    (this.chart.timeScale() as unknown as { applyOptions(o: object): void }).applyOptions({
+      tickMarkFormatter: (time: Time, type: TickMarkType) => this.tickFmt(time, type),
+    });
+  }
+
+  scrollToEnd(): void {
+    this.chart.timeScale().scrollToRealTime();
+  }
+
+  /* ----------------------------- internal ----------------------------- */
+
+  private addMain(type: ChartType): any {
+    const [def, opts] = mainDef(type);
+    const s = this.chart.addSeries(def, opts);
+    s.applyOptions({ priceFormat: { type: 'price', precision: this.dec, minMove: this.tick } });
+    return s;
+  }
+
+  private applyPriceFormat(): void {
+    this.main.applyOptions({ priceFormat: { type: 'price', precision: this.dec, minMove: this.tick } });
+  }
+
+  private mainData(): any[] {
+    const t = this.type;
+    if (t === 'line' || t === 'area' || t === 'baseline') return this.data.map(c => ({ time: toT(c.time), value: c.close }));
+    if (t === 'ha') {
+      this.ha = [];
+      haFrom(this.data, this.ha, 0);
+      return this.ha.map(ohlc);
+    }
+    return this.data.map(ohlc);
+  }
+
+  private barAt(i: number): any {
+    const t = this.type;
+    const c = this.data[i];
+    if (t === 'line' || t === 'area' || t === 'baseline') return { time: toT(c.time), value: c.close };
+    if (t === 'ha') return ohlc(this.ha[i]);
+    return ohlc(c);
+  }
+
+  private updateBaseline(): void {
+    if (this.type !== 'baseline' || !this.data.length) return;
+    const tail = this.data.slice(-500);
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const c of tail) {
+      if (c.close < lo) lo = c.close;
+      if (c.close > hi) hi = c.close;
+    }
+    this.main.applyOptions({ baseValue: { type: 'price', price: (lo + hi) / 2 } });
+  }
+
+  indexOfTime(ms: number): number {
+    const d = this.data;
+    let lo = 0;
+    let hi = d.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const t = d[mid].time;
+      // LWC memakai detik: bandingkan pada resolusi detik
+      const a = Math.floor(t / 1000);
+      const b = Math.floor(ms / 1000);
+      if (a === b) return mid;
+      if (a < b) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    return -1;
+  }
+
+  private showBar(i: number): void {
+    const c = this.data[i];
+    const { ohlc: o, vol } = this.lg;
+    if (!c) {
+      o.textContent = '';
+      vol.textContent = '';
+      return;
+    }
+    const p = i > 0 ? this.data[i - 1] : null;
+    const col = c.close >= c.open ? UP : DN;
+    const d = (v: number) => fmtNum(v, this.dec);
+    const base = p ? p.close : c.open;
+    const chg = c.close - base;
+    const pct = base ? (chg / base) * 100 : 0;
+    const b = (v: string) => `<b style="color:${col}">${v}</b>`;
+    const pair = (k: string, v: string) => `<span class="p"><i>${k}</i>${b(v)}</span>`;
+    o.innerHTML =
+      pair('O', d(c.open)) + pair('H', d(c.high)) + pair('L', d(c.low)) + pair('C', d(c.close)) +
+      `<span class="p">${b(`${chg >= 0 ? '+' : ''}${d(chg)} (${fmtPct(pct)})`)}</span>`;
+    vol.innerHTML = `<i>Vol</i>${b(fmtCompact(c.volume))}`;
+  }
+
+  private fmt(o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+    const key = JSON.stringify(o) + this.tz;
+    let f = this.fmts.get(key);
+    if (!f) {
+      f = new Intl.DateTimeFormat('en-GB', { ...o, timeZone: this.tz === 'utc' ? 'UTC' : undefined });
+      this.fmts.set(key, f);
+    }
+    return f;
+  }
+
+  private tickFmt(time: Time, type: TickMarkType): string {
+    const d = new Date((time as number) * 1000);
+    switch (type) {
+      case TickMarkType.Year:
+        return this.fmt({ year: 'numeric' }).format(d);
+      case TickMarkType.Month:
+        return this.fmt({ month: 'short' }).format(d);
+      case TickMarkType.DayOfMonth:
+        return this.fmt({ day: 'numeric' }).format(d);
+      default:
+        return this.fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+    }
+  }
+
+  private crossFmt(time: Time): string {
+    const d = new Date((time as number) * 1000);
+    const parts = this.fmt({ weekday: 'short', day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+    const g = (t: string) => parts.find(x => x.type === t)?.value ?? '';
+    const date = `${g('weekday')} ${g('day')} ${g('month')} '${g('year')}`;
+    return this.tf && this.tf.ms >= 864e5 ? date : `${date}  ${g('hour')}:${g('minute')}`;
+  }
+}

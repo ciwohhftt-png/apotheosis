@@ -1,0 +1,34 @@
+// Bundel web app jadi aset statis yang dibaca WebView Android.
+// Hasilnya (app/src/main/assets/www) ikut dikomit, jadi GitHub Actions tidak butuh npm.
+import { build } from 'esbuild';
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const out = join(here, '..', 'app', 'src', 'main', 'assets', 'www');
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+
+await build({
+  entryPoints: [join(here, 'src', 'main.ts')],
+  bundle: true,
+  minify: true,
+  format: 'iife',
+  target: 'es2019',
+  outfile: join(out, 'app.js'),
+  legalComments: 'external', // menjaga pemberitahuan lisensi Apache-2.0 Lightweight Charts
+  logLevel: 'info',
+});
+
+cpSync(join(here, 'static'), out, { recursive: true });
+
+// Lisensi pihak ketiga (Lightweight Charts: Apache-2.0, wajib atribusi)
+const lic = join(out, 'licenses');
+mkdirSync(lic, { recursive: true });
+for (const f of ['LICENSE', 'NOTICE']) {
+  const p = join(here, 'node_modules', 'lightweight-charts', f);
+  if (existsSync(p)) cpSync(p, join(lic, `lightweight-charts-${f}.txt`));
+}
+console.log('OK ->', out);

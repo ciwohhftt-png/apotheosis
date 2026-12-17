@@ -1,0 +1,269 @@
+import { EXCHANGES } from './exchanges';
+import { barStartFor, nextStart } from './tf';
+import type { Candle, Market, TF, Tick } from './types';
+import { WS } from './ws';
+
+export type FeedStatus = 'loading' | 'live' | 'poll' | 'error';
+
+/**
+ * Sumber candle: halaman awal + halaman lama (geser ke kiri) + live.
+ * Live = tick dari WebSocket (trade) memperbarui bar berjalan, ditambah polling REST 3 bar terakhir
+ * sebagai sumber otoritatif (dan satu-satunya sumber kalau WebSocket mati).
+ */
+export class Feed {
+  candles: Candle[] = [];
+  market: Market | null = null;
+  tf: TF | null = null;
+  status: FeedStatus = 'loading';
+
+  onReset: (c: Candle[]) => void = () => {};
+  onRefresh: (c: Candle[]) => void = () => {};
+  onUpdate: (c: Candle, isNew: boolean) => void = () => {};
+  onPrepend: (c: Candle[], added: number) => void = () => {};
+  onStatus: (s: FeedStatus, msg?: string) => void = () => {};
+
+  private gen = 0;
+  private ws: WS | null = null;
+  private wsOpen = false;
+  private pollT = 0;
+  private openT = 0;
+  private older: 'idle' | 'busy' | 'done' = 'idle';
+  private olderAfter = 0;
+  private lastTickAt = 0;
+  private failing = false;
+  private notified = 0;
+  private needRefresh = false;
+  private flushQueued = false;
+  private hiddenAt = 0;
+
+  constructor() {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.hiddenAt = Date.now();
+      else this.onVisible();
+    });
+  }
+
+  async open(m: Market, tf: TF): Promise<void> {
+    this.stop();
+    const gen = ++this.gen;
+    this.market = m;
+    this.tf = tf;
+    this.candles = [];
+    this.notified = 0;
+    this.needRefresh = false;
+    this.older = 'idle';
+    this.olderAfter = 0;
+    this.failing = false;
+    this.setStatus('loading');
+    try {
+      const cs = await EXCHANGES[m.ex].candles(m, tf, {});
+      if (gen !== this.gen) return;
+      if (!cs.length) throw new Error('Tidak ada data candle');
+      this.candles = cs;
+      this.notified = cs.length;
+      this.onReset(cs);
+      this.startLive(gen);
+    } catch (e: any) {
+      if (gen !== this.gen) return;
+      this.failing = true;
+      this.setStatus('error', String(e?.message || e));
+      this.openT = window.setTimeout(() => {
+        if (gen === this.gen) void this.open(m, tf);
+      }, 4000);
+    }
+  }
+
+  stop(): void {
+    clearTimeout(this.pollT);
+    clearTimeout(this.openT);
+    if (this.ws) this.ws.stop();
+    this.ws = null;
+    this.wsOpen = false;
+  }
+
+  /** Muat halaman candle yang lebih lama (dipanggil saat pengguna menggeser mendekati ujung kiri). */
+  async loadOlder(): Promise<void> {
+    const m = this.market;
+    const tf = this.tf;
+    if (!m || !tf || !this.candles.length) return;
+    if (this.older !== 'idle' || Date.now() < this.olderAfter) return;
+    const gen = this.gen;
+    this.older = 'busy';
+    try {
+      const before = this.candles[0].time;
+      const cs = await EXCHANGES[m.ex].candles(m, tf, { before });
+      if (gen !== this.gen) return;
+      const fresh = cs.filter(c => c.time < before);
+      if (!fresh.length) {
+        this.older = 'done';
+        return;
+      }
+      this.candles = fresh.concat(this.candles);
+      this.notified = this.candles.length;
+      this.older = 'idle';
+      this.onPrepend(this.candles, fresh.length);
+    } catch {
+      if (gen === this.gen) {
+        this.older = 'idle';
+        this.olderAfter = Date.now() + 2000;
+      }
+    }
+  }
+
+  /* --------------------------- live --------------------------- */
+
+  private startLive(gen: number): void {
+    const m = this.market!;
+    const spec = EXCHANGES[m.ex].ws(m);
+    this.ws = new WS(
+      spec,
+      t => this.onTicks(t, gen),
+      s => {
+        if (gen !== this.gen) return;
+        this.wsOpen = s === 'open';
+        this.refreshStatus();
+      },
+    );
+    this.ws.start();
+    this.schedulePoll(gen, 1500);
+  }
+
+  private schedulePoll(gen: number, ms: number): void {
+    clearTimeout(this.pollT);
+    this.pollT = window.setTimeout(() => void this.doPoll(gen), ms);
+  }
+
+  private async doPoll(gen: number): Promise<void> {
+    const m = this.market;
+    const tf = this.tf;
+    if (gen !== this.gen || !m || !tf) return;
+    if (document.hidden) {
+      this.schedulePoll(gen, 3000);
+      return;
+    }
+    const t0 = Date.now();
+    try {
+      const cs = await EXCHANGES[m.ex].candles(m, tf, { limit: 3 });
+      if (gen !== this.gen) return;
+      this.failing = false;
+      this.merge(cs, t0);
+      this.refreshStatus();
+    } catch (e: any) {
+      if (gen !== this.gen) return;
+      this.failing = true;
+      this.setStatus('error', String(e?.message || e));
+    }
+    this.schedulePoll(gen, this.failing ? 5000 : this.wsOpen ? 4000 : 1800);
+  }
+
+  private onTicks(ticks: Tick[], gen: number): void {
+    if (gen !== this.gen || !this.candles.length || !this.tf) return;
+    const tf = this.tf;
+    const cs = this.candles;
+    let touched = false;
+    for (const t of ticks) {
+      const last = cs[cs.length - 1];
+      if (t.time < last.time) continue; // trade lama
+      touched = true;
+      this.lastTickAt = Date.now();
+      if (t.time >= nextStart(last.time, tf)) {
+        cs.push({ time: barStartFor(t.time, last.time, tf), open: t.price, high: t.price, low: t.price, close: t.price, volume: t.size });
+      } else {
+        last.close = t.price;
+        if (t.price > last.high) last.high = t.price;
+        if (t.price < last.low) last.low = t.price;
+        last.volume += t.size;
+      }
+    }
+    if (touched) this.queueFlush();
+  }
+
+  /** Gabungkan candle dari REST (otoritatif) ke data lokal. */
+  private merge(remote: Candle[], t0: number): void {
+    const cs = this.candles;
+    if (!cs.length) return;
+    let changed = false;
+    for (const r of remote) {
+      const lastIdx = cs.length - 1;
+      if (r.time > cs[lastIdx].time) {
+        cs.push({ ...r });
+        changed = true;
+        continue;
+      }
+      let i = lastIdx;
+      while (i >= 0 && cs[i].time > r.time) i--;
+      if (i < 0 || cs[i].time !== r.time) continue;
+      const l = cs[i];
+      if (i === lastIdx && this.lastTickAt > t0) {
+        // ada tick yang lebih baru dari permintaan ini: pertahankan close lokal, lebarkan high/low
+        const hi = Math.max(r.high, l.high);
+        const lo = Math.min(r.low, l.low);
+        const vol = Math.max(r.volume, l.volume);
+        if (l.open !== r.open || l.high !== hi || l.low !== lo || l.volume !== vol) changed = true;
+        l.open = r.open;
+        l.high = hi;
+        l.low = lo;
+        l.volume = vol;
+      } else if (l.open !== r.open || l.high !== r.high || l.low !== r.low || l.close !== r.close || l.volume !== r.volume) {
+        Object.assign(l, r);
+        changed = true;
+        if (i < lastIdx) this.needRefresh = true; // bar lama berubah: chart perlu setData ulang
+      }
+    }
+    if (changed) this.queueFlush();
+  }
+
+  private queueFlush(): void {
+    if (this.flushQueued) return;
+    this.flushQueued = true;
+    const run = () => {
+      this.flushQueued = false;
+      this.flush();
+    };
+    if (document.hidden) setTimeout(run, 250);
+    else requestAnimationFrame(run);
+  }
+
+  private flush(): void {
+    const cs = this.candles;
+    const n = cs.length;
+    if (!n) return;
+    if (this.needRefresh) {
+      this.needRefresh = false;
+      this.notified = n;
+      this.onRefresh(cs);
+      return;
+    }
+    if (n > this.notified) {
+      if (this.notified > 0) this.onUpdate(cs[this.notified - 1], false);
+      for (let i = this.notified; i < n; i++) this.onUpdate(cs[i], true);
+    } else {
+      this.onUpdate(cs[n - 1], false);
+    }
+    this.notified = n;
+  }
+
+  private onVisible(): void {
+    const tf = this.tf;
+    const m = this.market;
+    if (!tf || !m) return;
+    const away = Date.now() - this.hiddenAt;
+    if (this.hiddenAt && away > Math.max(60000, tf.ms * 2)) {
+      void this.open(m, tf); // terlalu lama di latar belakang: muat ulang supaya tidak bolong
+      return;
+    }
+    clearTimeout(this.pollT);
+    void this.doPoll(this.gen);
+    if (this.ws) this.ws.nudge();
+  }
+
+  private refreshStatus(): void {
+    this.setStatus(this.failing ? 'error' : this.wsOpen ? 'live' : 'poll');
+  }
+
+  private setStatus(s: FeedStatus, msg?: string): void {
+    if (this.status === s && !msg) return;
+    this.status = s;
+    this.onStatus(s, msg);
+  }
+}
