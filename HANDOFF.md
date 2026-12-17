@@ -1,5 +1,5 @@
 # HANDOFF — Apotheosis
-**Sesi #3 (2026-12-17):** permintaan user: indikator jangan banyak dulu, cukup yang dia pakai = **Volume, RSI, Stochastic, EMA** (indikator lain di daftar Tahap C ditunda, bukan dibatalkan). Status: SELESAI dan teruji (lihat "Tahap C inti"). Berikutnya: user push update + uji di HP. Repo GitHub masih di commit v0.1 (perbaikan SSL sesi #2 belum di-push user).
+**Sesi #3 (2026-12-17):** permintaan user: indikator jangan banyak dulu, cukup yang dia pakai = **Volume, RSI, Stochastic, EMA** (indikator lain di daftar Tahap C ditunda, bukan dibatalkan). Status: SELESAI, sudah di-push user (commit 243791b) dan **jalan di HP**: data Bybit tampil (masalah SSL beres), indikator OK. Lalu user lapor sumbu harga tidak bisa digeser atas-bawah -> diperbaiki (lihat "Geser vertikal"), menunggu push + uji.
 Diperbarui: 2026-12-17 (sesi lanjutan #2, akun baru) — LAPORAN HP: APK jalan tapi chart BYBIT BTCUSDT.P 1W tampil "Connection problem: HTTP 502 {error:upstream,detail:SSLHandshakeException}" (proxy native -> api.bybit.com gagal handshake TLS; penyebab pasti di HP belum diketahui). PERBAIKAN sudah di kode (bagian "Perbaikan pasca-uji HP"), menunggu hasil uji ulang user; setelah itu Tahap C — Tahap A (web inti, 100 cek e2e) dan Tahap B (bungkus Android v0.1, siap build) SELESAI; berikutnya Tahap C (indikator), CI build #1 (commit d45f3a1) SUKSES 1m18s di https://github.com/ciwohhftt-png/apotheosis (repo PUBLIK, bukan privat seperti rencana awal; aman, tanpa rahasia); hasil uji di HP belum dilaporkan; user minta lanjut Tahap C. Tiap akhir tahap: timpa file ini + timpa zip lama (`bash tools/pack.sh`), jangan bikin versi baru. Fakta API yang sudah diverifikasi ada di `NOTES.md`.
 
 ## Tujuan (JANGAN diubah)
@@ -38,15 +38,18 @@ Diperbarui: 2026-12-17 (sesi lanjutan #2, akun baru) — LAPORAN HP: APK jalan t
 - Indikator dihitung dari OHLC asli (juga saat tipe Heikin Ashi). CSS `--sub` menjaga tombol skala tetap di pane harga.
 - `tsc` bersih, build OK, e2e 103 ok / 0 gagal. Angka cocok dengan referensi pandas (EMA = `ta`, RSI = benih SMA ala TradingView, Stoch).
 
+### Geser vertikal (sesi #3, SELESAI, e2e 107 ok)
+- Penyebab: `handleScroll.vertTouchDrag:false` juga mematikan geser sumbu harga. Sekarang `true`: geser sumbu = skala, lalu chart bisa digeser atas-bawah; tombol Auto padam saat manual; ganti simbol/TF kembali autoskala. Mode % tidak bisa diskala manual (batasan LWC).
+
 ### Belum
-- CI build #1 sukses (d45f3a1) dan APK terpasang di HP user: UI jalan, tapi data Bybit kena 502 SSL (lihat perbaikan di atas); yang belum: uji ulang setelah perbaikan + uji di HP (origin palsu `apotheosis.local`, proxy, bridge, tombol Back, WS dari origin itu). Kalau gagal: `gh run view --log-failed | tail -40` dan kirim ke sesi berikutnya.
+- Belum diuji di HP: geser vertikal (perbaikan terakhir), tombol Back, WS live dari origin `apotheosis.local`. Build gagal: `gh run view --log-failed | tail -40`.
 - Indikator lain (MA/WMA/BB/VWAP/Supertrend, MACD/ATR/OBV/ADX/CCI/MFI/Williams%R) DITUNDA atas permintaan user; kerjakan hanya kalau diminta. Alat gambar, Phase 2/3 belum dimulai.
 - Poles kecil (nanti): ikon tiap tipe chart masih sama (candles); legend mode Heikin Ashi menampilkan OHLC asli, bukan nilai HA.
 
 ## Langkah berikutnya (urut, satu tahap = satu laporan + zip)
 1. ~~**Tahap A – web inti teruji**~~ (SELESAI): perbaiki typecheck -> `npm run build` -> tes e2e Playwright dengan mock server (`web/test/`): chart muncul, legend OHLC, ganti TF, `loadOlder` (paginasi), tick live via `page.routeWebSocket`, watchlist/search, persist setelah reload, tipe chart/skala. Cek screenshot mobile (Pixel 7 emulasi, jangan set deviceScaleFactor).
 2. ~~**Tahap B – bungkus Android (v0.1 siap build)**~~ (SELESAI; user tinggal build di Termux dan lapor. Kalau build/uji di HP bermasalah, perbaiki dulu sebelum Tahap C).
-0. **BERIKUTNYA**: user push update ini (bagian "Update berikutnya"), lalu lapor hasil di HP (error SSL Bybit + indikator). Perbaiki dulu kalau ada masalah, baru Tahap D.
+0. **BERIKUTNYA**: user push perbaikan geser vertikal (bagian "Update berikutnya") + uji. Setelah itu Tahap D kalau user minta lanjut.
 3. **Tahap C – indikator (inti SELESAI; sisanya ditunda)**: overlay MA/EMA/WMA/BB/VWAP/Supertrend; pane RSI/MACD/Stoch/ATR/OBV/ADX/CCI/MFI/Williams%R. Verifikasi angka vs referensi Python (`ta`/pandas).
 4. **Tahap D – alat gambar**: trend line, ray, garis horizontal/vertikal, rectangle, parallel channel, fib retracement/extension, measure, teks; simpan per simbol (titik = waktu+harga), magnet, undo/redo.
 5. **Phase 2**: replay, multi-chart, compare symbol, alert harga (foreground service), screenshot/export, template, i18n (UI default Inggris, toggle Indonesia). **Phase 3**: screener/heatmap dari ticker, depth, indikator JS kustom (Pine tidak bisa 1:1).

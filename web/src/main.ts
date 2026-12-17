@@ -112,6 +112,11 @@ const view = new ChartView(chartEl, legendEl, {
   ind: st.ind,
 });
 
+/* Tombol Auto padam setelah sumbu harga digeser manual; ketuk lagi untuk kembali otomatis. */
+const syncAuto = () => void setTimeout(() => scaleBtns[0].classList.toggle('on', st.scale === 'auto' && view.isAuto()), 50);
+chartEl.addEventListener('touchend', syncAuto);
+chartEl.addEventListener('pointerup', syncAuto);
+
 feed.onReset = cs => {
   view.setData(cs, true);
   msgEl.textContent = '';
@@ -181,6 +186,7 @@ function openMarket(m: Market, nextTf?: string): void {
   st.tf = tf.id;
   save();
   view.setMarket(m, tf);
+  syncAuto();
   view.setStatus('loading');
   msgEl.textContent = 'Loading…';
   renderTfBar();

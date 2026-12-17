@@ -142,7 +142,7 @@ export class ChartView {
         tickMarkFormatter: (time: Time, type: TickMarkType) => this.tickFmt(time, type),
       },
       localization: { timeFormatter: (time: Time) => this.crossFmt(time) },
-      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
       handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
       kineticScroll: { touch: true, mouse: false },
     });
@@ -220,6 +220,8 @@ export class ChartView {
 
   setMarket(m: Market, tf: TF): void {
     this.market = m;
+    // simbol/TF baru: kembali ke autoskala, rentang manual lama bisa membuat candle di luar layar
+    this.chart.priceScale('right').applyOptions({ autoScale: true });
     this.tf = tf;
     this.tick = m.tick;
     this.dec = decimalsOf(m.tick);
@@ -333,6 +335,11 @@ export class ChartView {
     (this.chart.timeScale() as unknown as { applyOptions(o: object): void }).applyOptions({
       tickMarkFormatter: (time: Time, type: TickMarkType) => this.tickFmt(time, type),
     });
+  }
+
+  /** false setelah sumbu harga digeser manual. */
+  isAuto(): boolean {
+    return this.chart.priceScale('right').options().autoScale;
   }
 
   scrollToEnd(): void {

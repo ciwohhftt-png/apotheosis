@@ -411,6 +411,44 @@ await page.evaluate(() => window.__apo.setType('line'));
 await sleep(400);
 await shot('s7-chart-ind');
 
+/* ============ N. geser vertikal ============ */
+section('N vertical drag');
+const cdp = await ctx.newCDPSession(page);
+const drag = async (x, y, dy) => {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (dy * i) / 10 }] });
+    await sleep(20);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(300);
+};
+const ps = () =>
+  page.evaluate(() => {
+    const v = window.__apo.view;
+    const top = v.main.coordinateToPrice(50);
+    return { auto: v.isAuto?.() ?? v.chart.priceScale('right').options().autoScale, top, span: top - v.main.coordinateToPrice(250), btn: document.querySelector('.sc[data-s=auto]').classList.contains('on') };
+  });
+await page.click('.sc[data-s=auto]');
+await sleep(300);
+const box = await page.locator('.chart').boundingBox();
+const p0 = await ps();
+await drag(box.x + box.width - 20, box.y + 150, 100);
+const p1 = await ps();
+ok(p0.auto && !p1.auto && Math.abs(p1.span / p0.span - 1) > 0.1 && !p1.btn, 'N1 geser sumbu harga mengubah skala', JSON.stringify([p0, p1]));
+await drag(box.x + 150, box.y + 200, 80);
+const p2 = await ps();
+ok(p2.top !== p1.top && Math.abs(p2.span / p1.span - 1) < 0.02, 'N2 chart bisa digeser atas-bawah', JSON.stringify([p1, p2]));
+await page.click('.sc[data-s=auto]');
+await sleep(300);
+const p3 = await ps();
+ok(p3.auto && p3.btn, 'N3 tombol Auto mengembalikan', JSON.stringify(p3));
+await drag(box.x + box.width - 20, box.y + 150, 100);
+await page.evaluate(() => window.__apo.setTf('4h'));
+await sleep(800);
+const p4 = await ps();
+ok(p4.auto && p4.btn, 'N4 ganti TF -> autoskala lagi', JSON.stringify(p4));
+
 /* ============ selesai ============ */
 ok(errors.length === 0, 'Z tidak ada error JS/console', errors.slice(0, 5).join(' | '));
 await browser.close();
