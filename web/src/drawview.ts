@@ -33,8 +33,10 @@ export interface DrawEnv {
 }
 
 /** Tag harga di sumbu (pil): sama dengan token --tagbg/--tagfg di style.css. */
+/** Tag harga sumbu: tema gelap (hitam ala TV) = pil putih/teks hitam; tema terang = pil hitam/teks putih. */
 export const TAG_BG = '#000000';
 export const TAG_FG = '#FFFFFF';
+export const tagColors = (theme: string): { bg: string; fg: string } => (theme === 'dark' ? { bg: '#FFFFFF', fg: '#000000' } : { bg: TAG_BG, fg: TAG_FG });
 
 /** Magnet: jarak vertikal maksimum (px) dari titik ke harga O/H/L/C supaya menempel. */
 export const SNAP_PX = 14;
@@ -251,8 +253,8 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
     this.tagViews = tags.map(t => ({
       coordinate: () => t.y,
       text: () => t.text,
-      textColor: () => TAG_FG,
-      backColor: () => TAG_BG,
+      textColor: () => tagColors(this.env.theme()).fg,
+      backColor: () => tagColors(this.env.theme()).bg,
       visible: () => t.y >= 0 && t.y <= h,
     }));
   }
@@ -486,7 +488,7 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
 
   /** Pita level fib: isi tipis antar level, garis + label "rasio (harga)" di kiri. */
   private fibDraw(ctx: Ctx, L: Lv[], x0: number, w: number): void {
-    const bg = this.env.theme() === 'dark' ? '#131722' : '#FFFFFF';
+    const bg = this.env.theme() === 'dark' ? '#000000' : '#FFFFFF';
     for (let i = 1; i < L.length; i++) {
       ctx.fillStyle = rgba(L[i].color, 0.1);
       ctx.fillRect(x0, Math.min(L[i - 1].y, L[i].y), w, Math.abs(L[i].y - L[i - 1].y));
@@ -640,7 +642,7 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
         ctx.font = TEXT_FONT;
         ctx.textBaseline = 'middle';
         ctx.lineWidth = 3;
-        ctx.strokeStyle = this.env.theme() === 'dark' ? '#131722' : '#FFFFFF';
+        ctx.strokeStyle = this.env.theme() === 'dark' ? '#000000' : '#FFFFFF';
         ctx.strokeText(t, last.x + 8, last.y);
         ctx.fillStyle = sty.color;
         ctx.fillText(t, last.x + 8, last.y);
@@ -650,7 +652,7 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
         break;
     }
     if (handles) {
-      const bg = this.env.theme() === 'dark' ? '#131722' : '#FFFFFF';
+      const bg = this.env.theme() === 'dark' ? '#000000' : '#FFFFFF';
       for (const q of NEED[kind] === 1 ? [last] : handlePts(kind, P)) dot(ctx, q, sty.color, bg);
     }
   }

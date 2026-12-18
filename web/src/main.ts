@@ -31,7 +31,7 @@ const droid: any = (window as any).ApoAndroid;
 function applyTheme(t: ThemeName): void {
   document.documentElement.setAttribute('data-theme', t);
   try {
-    if (droid && droid.setBars) droid.setBars(t === 'dark' ? 0xff131722 | 0 : 0xffffffff | 0, t === 'light');
+    if (droid && droid.setBars) droid.setBars(t === 'dark' ? 0xff000000 | 0 : 0xffffffff | 0, t === 'light');
   } catch {
     /* abaikan */
   }
@@ -78,10 +78,11 @@ const moreBtn = h('button', { class: 'tool', 'aria-label': 'More', onClick: () =
 const undoBtn = h('button', { class: 'tool', 'aria-label': 'Undo last change', disabled: true, onClick: () => draw.undo(true) }, ico('undo'));
 const redoBtn = h('button', { class: 'tool', 'aria-label': 'Redo last change', disabled: true, onClick: () => draw.redo(true) }, ico('redo'));
 const fsBtnBtm = h('button', { class: 'tool', 'aria-label': 'Toggle fullscreen', onClick: () => toggleFs() }, ico('full', 20));
-const strip = h('div', { class: 'strip' });
+const strip = h('div', { class: 'wheel strip' });
+const tfw = h('div', { class: 'wheel tfw' });
 const shareBtm = h('button', { class: 'tool', 'aria-label': 'Share chart', onClick: () => void shareChart() }, ico('share', 20));
 const sep = () => h('span', { class: 'bsep' });
-const btmBar = h('div', { class: 'btm' }, strip, drawBtn, fxBtn, moreBtn, sep(), undoBtn, redoBtn, fsBtnBtm, sep(), shareBtm);
+const btmBar = h('div', { class: 'btm' }, strip, tfw, drawBtn, fxBtn, moreBtn, sep(), undoBtn, redoBtn, fsBtnBtm, sep(), shareBtm);
 const chartEl = h('div', { class: 'chart' });
 const legendEl = h('div', { class: 'legend' });
 const msgEl = h('div', { class: 'chart-msg' });
@@ -228,43 +229,51 @@ feed.onStatus = (s: FeedStatus, msg?: string) => {
 view.onNeedOlder = () => void feed.loadOlder();
 view.onAtEnd = atEnd => jumpBtn.classList.toggle('hide', atEnd);
 
-/** Strip bawah ala TV: roda vertikal "SIMBOL  TF" (simbol aktif di tengah, tetangga redup).
- *  Geser sampai berhenti = buka simbol itu; ketuk simbol aktif = cari; ketuk TF = pilih TF. */
+/** Dua roda terpisah di toolbar bawah (ala TV): roda SIMBOL dan roda TF. Geser salah satu sampai berhenti =
+ *  hanya itu yang berganti (simbol -> buka simbol, TF tetap; TF -> ganti TF, simbol tetap).
+ *  Ketuk simbol aktif = cari simbol; ketuk TF aktif = sheet semua TF; ketuk baris lain = pilih. */
 const ROW = 22;
 let stripKeys: string[] = [];
+let tfKeys: string[] = [];
 function renderStrip(): void {
   const cur = keyOf(market);
   stripKeys = st.watch.includes(cur) ? st.watch.filter(k => parseKey(k)) : [cur, ...st.watch.filter(k => parseKey(k))];
   strip.replaceChildren(
     ...stripKeys.map(k => {
       const on = k === cur;
-      const p = parseKey(k)!;
       return h(
         'div',
-        {
-          class: 'chip-s' + (on ? ' on' : ''),
-          'data-key': k,
-          onClick: (e: Event) => {
-            if (!on) return openMarket(markets.byKey.get(k) || resolveMarket(k));
-            if ((e.target as HTMLElement).closest('.stf')) openAllTf();
-            else pickSymbol();
-          },
-        },
-        h('span', { class: 'ssym' }, p.id),
-        h('span', { class: 'stf' }, tf.id),
+        { class: 'chip-s' + (on ? ' on' : ''), 'data-key': k, onClick: () => (on ? pickSymbol() : openMarket(markets.byKey.get(k) || resolveMarket(k))) },
+        h('span', { class: 'ssym' }, parseKey(k)!.id),
       );
     }),
   );
   strip.scrollTop = Math.max(0, stripKeys.indexOf(cur)) * ROW;
+  tfKeys = TFS.filter(t => EXCHANGES[market.ex].supports(market, t)).map(t => t.id);
+  if (!tfKeys.includes(tf.id)) tfKeys.push(tf.id);
+  tfw.replaceChildren(
+    ...tfKeys.map(id => {
+      const on = id === tf.id;
+      return h('div', { class: 'chip-s' + (on ? ' on' : ''), 'data-tf': id, onClick: () => (on ? openAllTf() : setTf(id)) }, id);
+    }),
+  );
+  tfw.scrollTop = Math.max(0, tfKeys.indexOf(tf.id)) * ROW;
 }
 {
-  let t = 0;
-  strip.addEventListener('scroll', () => {
-    clearTimeout(t);
-    t = window.setTimeout(() => {
-      const k = stripKeys[Math.min(stripKeys.length - 1, Math.max(0, Math.round(strip.scrollTop / ROW)))];
-      if (k && k !== keyOf(market)) openMarket(markets.byKey.get(k) || resolveMarket(k));
-    }, 160);
+  const onSettle = (el: HTMLElement, pick: (i: number) => void): void => {
+    let t = 0;
+    el.addEventListener('scroll', () => {
+      clearTimeout(t);
+      t = window.setTimeout(() => pick(Math.round(el.scrollTop / ROW)), 160);
+    });
+  };
+  onSettle(strip, i => {
+    const k = stripKeys[Math.min(stripKeys.length - 1, Math.max(0, i))];
+    if (k && k !== keyOf(market)) openMarket(markets.byKey.get(k) || resolveMarket(k));
+  });
+  onSettle(tfw, i => {
+    const id = tfKeys[Math.min(tfKeys.length - 1, Math.max(0, i))];
+    if (id && id !== tf.id) setTf(id);
   });
 }
 

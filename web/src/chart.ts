@@ -26,7 +26,7 @@ import { decimalsOf, fmtCompact, fmtNum, fmtPct, fmtPx, getNumFmt } from './util
 export type ThemeName = 'dark' | 'light';
 
 export const THEMES = {
-  dark: { bg: '#131722', mut: '#787B86', grid: '#1E222D', border: '#2A2E39' },
+  dark: { bg: '#000000', mut: '#787B86', grid: '#131313', border: '#262626' },
   light: { bg: '#FFFFFF', mut: '#787B86', grid: '#F0F3FA', border: '#E0E3EB' },
 } as const;
 

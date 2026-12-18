@@ -189,12 +189,12 @@ section('C crosshair/legend');
 
 /* ============ D. timeframe ============ */
 section('D timeframes');
-await page.click('.strip .chip-s.on .stf');
+await page.click('.tfw .chip-s.on');
 await page.waitForSelector('.tfc');
 await page.locator('.tfc', { hasText: /^15m$/ }).click();
 ok(await waitFor(async () => (await A()).st.tf === '15m' && (await A()).n === 1000 && (await gaps(15 * 60e3, 0, 1000)) === 0), 'D1 15m dari bar TF');
 ok(mock.requests.some(u => u.includes('/kline') && u.includes('interval=15&')), 'D2 request interval=15');
-await page.click('.strip .chip-s.on .stf');
+await page.click('.tfw .chip-s.on');
 await page.waitForSelector('.tfc');
 await shot('s6-tf-sheet');
 ok((await page.locator('.tfc.off').count()) === 1, 'D3 TF tak didukung Bybit tampil redup (hanya 3D)', String(await page.locator('.tfc.off').count()));
@@ -342,7 +342,7 @@ ok(mock.requests.some(u => u.includes('/history-candles') && u.includes('endTime
 // Bitget spot: TF yang tidak didukung disembunyikan
 await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BITGET:BTCUSDT'), '1h'));
 await waitFor(async () => (await A()).st.symbol === 'BITGET:BTCUSDT' && (await A()).n > 100);
-await page.click('.strip .chip-s.on .stf');
+await page.click('.tfw .chip-s.on');
 await page.waitForSelector('.tfc');
 ok((await page.locator('.tfc.off').count()) === 2, 'H12 Bitget spot: 3m dan 2h redup', String(await page.locator('.tfc.off').count()));
 await page.evaluate(() => __apoBack());
@@ -635,19 +635,19 @@ async function fSuite() {
         const bm = await createImageBitmap(new Blob([u], { type: 'image/png' })); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
         const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0);
         const d = g.getImageData(Math.round(x0), Math.round(y0), w, hh).data; let n = 0;
-        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 10) n++;
+        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 700) n++;
         return n;
       }, [b, x0, y0, w, hh]);
     };
     let G = await geo();
     const probe = async y => black(G.x + G.pw + 4, G.y + y - 6, 46, 12);
-    ok((await probe(G.y1)) === 0, 'sumbu: tanpa gambar tidak ada pil hitam di y hline');
+    ok((await probe(G.y1)) === 0, 'sumbu: tanpa gambar tidak ada pil putih di y hline');
     await page.evaluate(() => { const v = __apo.view, c = v.data[v.data.length - 30]; v.drawStore.add({ id: 'f2h', kind: 'hline', pts: [{ t: c.time / 1000, p: 84500 }] }); v.drawStore.add({ id: 'f2t', kind: 'trend', pts: [{ t: c.time / 1000, p: 83500 }, { t: v.data[v.data.length - 5].time / 1000, p: 86000 }] }); v.drawLayer.sel = null; v.drawLayer.refresh(); });
     await sleep(400);
     G = await geo(); // skala bisa bergeser setelah gambar ditambah
     let tg = await page.evaluate(() => __apo.view.drawLayer.axisTags().map(t => t.text));
     ok(tg.length === 1 && tg[0] === (84500).toFixed(G.dec), 'tag harga: hline tanpa dipilih = 1 tag', JSON.stringify(tg));
-    { const pv = await probe(G.y1); ok(pv > 80, 'tag harga hline tergambar (pil hitam di sumbu)', pv + ' ' + JSON.stringify(G)); }
+    { const pv = await probe(G.y1); ok(pv > 80, 'tag harga hline tergambar (pil putih di sumbu)', pv + ' ' + JSON.stringify(G)); }
     await page.evaluate(() => { __apo.view.drawLayer.sel = 'f2t'; __apo.view.drawLayer.refresh(); });
     await sleep(400);
     tg = await page.evaluate(() => __apo.view.drawLayer.axisTags().map(t => t.text).sort());

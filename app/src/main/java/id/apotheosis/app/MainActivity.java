@@ -31,7 +31,7 @@ import java.util.Map;
  */
 public class MainActivity extends Activity {
     private static final String START_URL = "https://" + Gateway.HOST + "/";
-    private static final int BG_DARK = 0xFF131722;
+    private static final int BG_DARK = 0xFF000000;
 
     private FrameLayout root;
     private WebView web;
