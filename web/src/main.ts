@@ -3,6 +3,7 @@ import type { ThemeName } from './chart';
 import { DrawController } from './drawui';
 import { EXCHANGES } from './exchanges';
 import { Feed } from './feed';
+import { initLayout, layoutMode, setLayoutPref } from './layout';
 import type { FeedStatus } from './feed';
 import { Markets, TickerStore, catOf } from './market';
 import { DEFAULTS, loadState, saveState } from './store';
@@ -35,6 +36,15 @@ function applyTheme(t: ThemeName): void {
   }
 }
 applyTheme(st.theme);
+const applyOrient = (): void => {
+  try {
+    if (droid && droid.setLandscape) droid.setLandscape(st.landscape);
+  } catch {
+    /* abaikan */
+  }
+};
+applyOrient();
+initLayout(st.layout);
 
 /* --------------------------- pasar aktif --------------------------- */
 
@@ -375,6 +385,22 @@ function renderSettings(): void {
       view.setTheme(v);
       renderSettings();
     }),
+    seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => {
+      st.layout = v;
+      save();
+      setLayoutPref(st.layout);
+      renderSettings();
+    }),
+    ...(droid && droid.setLandscape
+      ? [
+          seg<'auto' | 'land'>('Orientation', [['auto', 'Auto'], ['land', 'Landscape']], st.landscape ? 'land' : 'auto', v => {
+            st.landscape = v === 'land';
+            save();
+            applyOrient();
+            renderSettings();
+          }),
+        ]
+      : []),
     seg<'local' | 'utc'>('Time zone', [['local', 'Device'], ['utc', 'UTC']], st.tz, v => {
       st.tz = v;
       save();
@@ -495,4 +521,4 @@ void markets
   });
 void refreshTickers();
 
-(window as any).__apo = { feed, view, st, draw, markets, tickers, openMarket, setTf, setType, showPage, version: VERSION };
+(window as any).__apo = { feed, view, st, draw, markets, tickers, openMarket, setTf, setType, showPage, version: VERSION, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };

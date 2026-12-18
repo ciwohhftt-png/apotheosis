@@ -70,6 +70,9 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setTextZoom(100);
+        // Wajib untuk mode Laptop (viewport lebar 1280 dari <meta viewport>); mode Phone tetap width=device-width.
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(false);
         w.addJavascriptInterface(new Bridge(), "ApoAndroid");
         w.setWebViewClient(new Client());
         root.addView(w, new FrameLayout.LayoutParams(
@@ -224,6 +227,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setBars(final int argb, final boolean lightBars) {
             runOnUiThread(() -> applyBars(argb, lightBars));
+        }
+
+        /** true = kunci landscape, false = ikuti sensor/pengaturan sistem. */
+        @JavascriptInterface
+        public void setLandscape(final boolean land) {
+            runOnUiThread(() -> setRequestedOrientation(land
+                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
         }
 
         @JavascriptInterface

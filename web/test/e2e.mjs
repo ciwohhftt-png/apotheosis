@@ -52,6 +52,12 @@ if (process.env.TEST_ONLY === 'draw') {
   finish();
 }
 
+if (process.env.TEST_ONLY === 'f') {
+  section('P Tahap F');
+  await fSuite();
+  finish();
+}
+
 /* ============ A. selaras waktu (unit, tanpa browser) ============ */
 section('A tf.ts alignment');
 await build({ entryPoints: [path.join(HERE, '../src/tf.ts')], bundle: true, format: 'esm', outfile: path.join(OUT, 'tf.mjs'), logLevel: 'silent' });
@@ -472,7 +478,126 @@ mock.close();
 /* ============ O. Tahap D ============ */
 section('O Tahap D (alat gambar)');
 await drawSuite();
+section('P Tahap F');
+await fSuite();
 finish();
+
+/* ============ P. Tahap F: layout phone/laptop ============ */
+async function fSuite() {
+  const ok = (c, n, x = '') => okAll(c, 'F ' + n, x);
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const mk = async (opts, withDroid = true) => {
+    const ctx = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'Asia/Jakarta', locale: 'en-US', ...opts });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
+    await page.addInitScript(w => { window.__land = []; if (w) window.ApoAndroid = { setBars() {}, openExternal() {}, setLandscape(b) { window.__land.push(b); } }; }, withDroid);
+    await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+    await page.goto(mock.url);
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    await sleep(500);
+    return { ctx, page, errors };
+  };
+  const info = page => page.evaluate(() => ({
+    lay: document.documentElement.getAttribute('data-layout'),
+    meta: document.querySelector('meta[name=viewport]').getAttribute('content'),
+    iw: innerWidth, zoom: document.documentElement.style.zoom,
+    cw: document.querySelector('.chart').getBoundingClientRect().width, ch: document.querySelector('.chart').getBoundingClientRect().height,
+  }));
+  const touchAcc = async (ctx, page, tag) => {
+    // buka tray, trend line dengan 2 ketukan sentuh; titik tersimpan harus kembali ke piksel ketukan
+    const cdp = await ctx.newCDPSession(page);
+    if (await page.locator('.drawbar.hide').count()) { await page.click('button[aria-label="Drawing tools"]'); await sleep(300); }
+    await page.click('.dt[data-k=trend]');
+    const box = await page.locator('.chart').boundingBox();
+    const ph = await page.evaluate(() => __apo.draw.layer.pane().h);
+    const ow = await page.evaluate(() => document.querySelector('.chart').offsetWidth);
+    const z = box.width / ow; // layar-px per CSS-px (1 kecuali mode zoom)
+    const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(150); };
+    const p1 = [box.x + z * ow * 0.3, box.y + z * ph * 0.6], p2 = [box.x + z * ow * 0.7, box.y + z * ph * 0.3];
+    await tap(...p1); await sleep(700); await tap(...p2);
+    const back = await page.evaluate(() => { const L = __apo.draw.layer; const d = __apo.draw.store.items.slice(-1)[0]; return d ? [L.toScreen(d.pts[0]), L.toScreen(d.pts[1])] : null; });
+    ok(!!back, tag + ': trend tergambar lewat sentuh');
+    const tol = 1.2 / z + 0.5;
+    if (back) ok(Math.abs(back[0].x - ow * 0.3) < tol && Math.abs(back[0].y - ph * 0.6) < tol && Math.abs(back[1].x - ow * 0.7) < tol && Math.abs(back[1].y - ph * 0.3) < tol, tag + ': titik gambar akurat', JSON.stringify(back) + ' ow=' + ow + ' ph=' + ph + ' z=' + z);
+  };
+
+  /* --- Pixel 7 portrait --- */
+  {
+    const { ctx, page, errors } = await mk({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+    let i = await info(page);
+    ok(i.lay === 'phone' && i.iw === 412 && /device-width/.test(i.meta), 'portrait auto -> phone, viewport device-width', JSON.stringify(i));
+    await page.evaluate(() => __apo.setLayout('laptop'));
+    await sleep(900);
+    i = await info(page);
+    ok(i.lay === 'laptop' && /width=1280/.test(i.meta), 'paksa laptop -> atribut + meta 1280', JSON.stringify(i));
+    ok(i.iw >= 1270 && i.iw <= 1290, 'laptop (viewport A): innerWidth ~1280', JSON.stringify(i));
+    ok(i.cw >= 1200, 'chart melebar ke 1280', JSON.stringify(i));
+    ok(i.ch > 400 && i.ch < 2900, 'tinggi chart wajar (layout 1280 x 2843 di portrait)', JSON.stringify(i));
+    ok(i.zoom === '', 'tanpa CSS zoom (cara A)', JSON.stringify(i));
+    await touchAcc(ctx, page, 'laptop A');
+    await page.screenshot({ path: OUT + '/f0-laptop-vp.png' });
+    await page.evaluate(() => __apo.setLayout('phone'));
+    await sleep(900);
+    i = await info(page);
+    ok(i.lay === 'phone' && i.iw === 412 && /device-width/.test(i.meta) && i.zoom === '', 'kembali phone: viewport pulih', JSON.stringify(i));
+    ok(await page.evaluate(() => __apo.feed.candles.length) >= 1000, 'data tetap utuh setelah ganti layout');
+    // setelan UI
+    await page.click('.nav[data-p=menu]');
+    await sleep(200);
+    ok(await page.locator('.set-row:has-text("Layout") .seg button').count() === 3, 'setelan Layout 3 pilihan');
+    await page.click('.set-row:has-text("Layout") .seg button:has-text("Laptop")');
+    await sleep(900);
+    i = await info(page);
+    ok(i.lay === 'laptop', 'tombol setelan Laptop bekerja', JSON.stringify(i));
+    ok(await page.locator('.set-row:has-text("Orientation")').count() === 1, 'baris Orientation muncul (bridge ada)');
+    await page.click('.set-row:has-text("Orientation") .seg button:has-text("Landscape")');
+    ok((await page.evaluate(() => window.__land)).slice(-1)[0] === true, 'bridge setLandscape(true) terpanggil');
+    await page.click('.nav[data-p=chart]');
+    await sleep(400);
+    // persist
+    await page.reload();
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    await sleep(500);
+    i = await info(page);
+    ok(i.lay === 'laptop' && /width=1280/.test(i.meta) && i.iw >= 1270, 'pilihan layout tersimpan setelah reload', JSON.stringify(i));
+    ok(errors.length === 0, 'tanpa error konsol (portrait)', errors.join(' | '));
+    await ctx.close();
+  }
+
+  /* --- Pixel 7 landscape: auto -> laptop (lebar fisik 915 >= 900) --- */
+  {
+    const { ctx, page, errors } = await mk({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+    await sleep(900);
+    let i = await info(page);
+    ok(i.lay === 'laptop' && i.iw >= 1270 && i.iw <= 1290, 'landscape 915 auto -> laptop, innerWidth ~1280', JSON.stringify(i));
+    await touchAcc(ctx, page, 'landscape');
+    await page.screenshot({ path: OUT + '/f0-landscape.png' });
+    await page.evaluate(() => __apo.setLayout('phone'));
+    await sleep(900);
+    i = await info(page);
+    ok(i.lay === 'phone' && i.iw === 915, 'landscape paksa phone', JSON.stringify(i));
+    ok(errors.length === 0, 'tanpa error konsol (landscape)', errors.join(' | '));
+    await ctx.close();
+  }
+
+  /* --- Desktop 1440x900 (mouse, tanpa bridge) --- */
+  {
+    const { ctx, page, errors } = await mk({ viewport: { width: 1440, height: 900 } }, false);
+    let i = await info(page);
+    ok(i.lay === 'laptop' && i.iw === 1440 && /width=1280/.test(i.meta) === true, 'desktop auto -> laptop', JSON.stringify(i));
+    ok(i.zoom === '' || i.zoom === undefined, 'desktop tanpa zoom', JSON.stringify(i));
+    await page.click('.nav[data-p=menu]');
+    await sleep(200);
+    ok(await page.locator('.set-row:has-text("Orientation")').count() === 0, 'tanpa bridge: baris Orientation tidak ada');
+    ok(errors.length === 0, 'tanpa error konsol (desktop)', errors.join(' | '));
+    await ctx.close();
+  }
+  await browser.close();
+  mock.close && mock.close();
+}
 
 /* ============ O. Tahap D: alat gambar (dulu draw-smoke.mjs, dilebur di D12) ============ */
 // Browser + mock sendiri (state localStorage bersih). Memakai ok/sleep/waitFor/OUT milik file ini.

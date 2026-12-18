@@ -16,6 +16,10 @@ export interface State {
   ind: IndCfg;
   /** Magnet alat gambar: titik menempel ke O/H/L/C bar terdekat. */
   magnet: boolean;
+  /** Tata letak: auto (lebar >= 900) | phone | laptop (HP bisa pakai laptop). */
+  layout: 'auto' | 'phone' | 'laptop';
+  /** Paksa layar landscape (hanya di app Android). */
+  landscape: boolean;
 }
 
 export const DEFAULTS: State = {
@@ -31,6 +35,8 @@ export const DEFAULTS: State = {
   favTf: ['1m', '5m', '15m', '1h', '4h', '1D', '1W'],
   ind: IND_DEFAULTS,
   magnet: false,
+  layout: 'auto',
+  landscape: false,
 };
 
 const KEY = 'apo.state.v1';
@@ -38,7 +44,10 @@ const KEY = 'apo.state.v1';
 export function loadState(): State {
   try {
     const j = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { ...DEFAULTS, ...j };
+    const o: State = { ...DEFAULTS, ...j };
+    if (!['auto', 'phone', 'laptop'].includes(o.layout)) o.layout = 'auto';
+    o.landscape = o.landscape === true;
+    return o;
   } catch {
     return { ...DEFAULTS };
   }
