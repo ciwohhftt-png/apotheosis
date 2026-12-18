@@ -69,7 +69,7 @@ CSS grid: `top` (toolbar) / `left` (rail gambar 40-46 px) / `chart` / `right` (p
 - [~] (kode selesai sesi #25, tes HP menunggu; cadangan CSS zoom dibuang karena sentuh meleset) F0 `layout.ts` + `st.layout` + setelan Layout + spike laptop-di-HP (viewport A, cadangan B) + `setUseWideViewPort(true)`. Selesai bila: HP asli bisa pindah Auto/Phone/Laptop tanpa reload rusak; sentuh gambar tetap akurat di mode laptop. Butuh build APK + tes HP sebelum lanjut F5.
 - [x] F1 Token CSS + ikon Lucide + refactor `style.css` ke token (tanpa ubah perilaku).
 - [x] F2 Tag harga sumbu, garis harga terakhir, countdown, format locale.
-- [x] F3 Mode HP: header baru, toolbar bawah, toolbar gambar melayang (seret), nav.
+- [x] F3 Mode HP: header baru, toolbar bawah, toolbar gambar melayang (seret), nav. (F3b sesi #28: header & toolbar bawah disamakan dgn foto TV asli.)
 - [ ] F4 Watchlist HP: multi daftar, baris TV-like, avatar huruf, bendera, Add Symbol.
 - [ ] F5 Mode Laptop: grid, top toolbar, rail kiri + flyout, bar bawah (jam, skala).
 - [ ] F6 Panel kanan laptop: watchlist tabel, splitter, rail kanan.

@@ -65,19 +65,23 @@ if (!EXCHANGES[market.ex].supports(market, tf)) tf = tfById('1h')!;
 
 const app = document.getElementById('app')!;
 const symBtn = h('button', { class: 'sym', onClick: () => pickSymbol() });
-const priceEl = h('div', { class: 'price' }, '–');
-const chgEl = h('div', { class: 'chg' }, '');
-const tfBar = h('div', { class: 'tfbar' });
-const typeBtn = h('button', { class: 'tool', 'aria-label': 'Chart type', onClick: () => openTypeSheet(st.type, setType) }, ico('candles'));
+const pdot = h('span', { class: 'pdot loading' });
+const pill = h('span', { class: 'pill', 'aria-hidden': 'true' }, pdot, h('span', { class: 'pill-a' }, '≈'));
+const lgN = h('span', { class: 'lg-n' }, '0');
+const lgTg = h('button', { class: 'lg-tg off', 'aria-label': 'Toggle legend', onClick: () => ((st.lgOff = !st.lgOff), save(), applyLegend()) }, ico('down', 14), lgN);
+const shareTop = h('button', { class: 'boxbtn', 'aria-label': 'Share', onClick: () => void shareChart() }, ico('arrowup', 18));
+const fsBtnTop = h('button', { class: 'boxbtn', 'aria-label': 'Fullscreen', onClick: () => toggleFs() }, ico('full', 18));
+const tvHead = h('div', { class: 'tvhead' }, h('div', { class: 'tvl' }, h('div', { class: 'tvt' }, symBtn, pill), lgTg), h('div', { class: 'tvr' }, shareTop, fsBtnTop));
 const drawBtn = h('button', { class: 'tool', 'aria-label': 'Drawing tools', onClick: () => toggleDraw() }, ico('pen'));
-const fxBtn = h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('fx'));
-const moreBtn = h('button', { class: 'tool', 'aria-label': 'More', onClick: () => openMore() }, ico('more'));
+const fxBtn = h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('spline', 22));
+const moreBtn = h('button', { class: 'tool', 'aria-label': 'More', onClick: () => openMore() }, ico('more3', 22));
 const undoBtn = h('button', { class: 'tool', 'aria-label': 'Undo last change', disabled: true, onClick: () => draw.undo(true) }, ico('undo'));
 const redoBtn = h('button', { class: 'tool', 'aria-label': 'Redo last change', disabled: true, onClick: () => draw.redo(true) }, ico('redo'));
-const fsBtnTop = h('button', { class: 'tool', 'aria-label': 'Fullscreen', onClick: () => toggleFs() }, ico('full', 20));
 const fsBtnBtm = h('button', { class: 'tool', 'aria-label': 'Toggle fullscreen', onClick: () => toggleFs() }, ico('full', 20));
 const strip = h('div', { class: 'strip' });
-const btmBar = h('div', { class: 'btm' }, strip, drawBtn, fxBtn, moreBtn, undoBtn, redoBtn, fsBtnBtm);
+const shareBtm = h('button', { class: 'tool', 'aria-label': 'Share chart', onClick: () => void shareChart() }, ico('share', 20));
+const sep = () => h('span', { class: 'bsep' });
+const btmBar = h('div', { class: 'btm' }, strip, drawBtn, fxBtn, moreBtn, sep(), undoBtn, redoBtn, fsBtnBtm, sep(), shareBtm);
 const chartEl = h('div', { class: 'chart' });
 const legendEl = h('div', { class: 'legend' });
 const msgEl = h('div', { class: 'chart-msg' });
@@ -88,12 +92,10 @@ const scaleBtns = (['auto', 'log', 'pct'] as const).map(s =>
 );
 const scaleBar = h('div', { class: 'scales' }, ...scaleBtns);
 
-const chartWrap = h('div', { class: 'chart-wrap' }, chartEl, legendEl, msgEl, scaleBar, jumpBtn);
+const chartWrap = h('div', { class: 'chart-wrap' }, chartEl, legendEl, tvHead, msgEl, scaleBar, jumpBtn);
 const pgChart = h(
   'section',
   { class: 'page on', id: 'pg-chart' },
-  h('header', { class: 'top' }, symBtn, h('div', { class: 'pr' }, priceEl, chgEl), fsBtnTop),
-  h('div', { class: 'toolbar' }, tfBar, typeBtn),
   chartWrap,
   btmBar,
 );
@@ -151,10 +153,10 @@ draw.onSync = () => {
 };
 
 /* Legend: ketuk panah di baris judul untuk melipat/membuka (mode HP). */
-const lgTg = h('button', { class: 'lg-tg', 'aria-label': 'Toggle legend', onClick: () => ((st.lgOff = !st.lgOff), save(), applyLegend()) }, ico('down', 14));
-legendEl.querySelector('.lg-title')!.append(lgTg);
 function applyLegend(): void {
   legendEl.classList.toggle('lg-off', st.lgOff);
+  lgTg.classList.toggle('off', st.lgOff);
+  lgN.textContent = String((st.ind.ema ? 1 : 0) + (st.ind.rsi ? 1 : 0) + (st.ind.stoch ? 1 : 0));
 }
 applyLegend();
 
@@ -218,6 +220,7 @@ feed.onUpdate = c => {
 };
 feed.onStatus = (s: FeedStatus, msg?: string) => {
   view.setStatus(s);
+  pdot.className = 'pdot ' + s;
   if (s === 'error') msgEl.textContent = msg ? `Connection problem: ${msg}` : 'Connection problem';
   else if (s === 'loading') msgEl.textContent = 'Loading…';
   else msgEl.textContent = '';
@@ -225,42 +228,72 @@ feed.onStatus = (s: FeedStatus, msg?: string) => {
 view.onNeedOlder = () => void feed.loadOlder();
 view.onAtEnd = atEnd => jumpBtn.classList.toggle('hide', atEnd);
 
-function renderTfBar(): void {
-  const ids = st.favTf.filter(id => tfById(id) && EXCHANGES[market.ex].supports(market, tfById(id)!));
-  if (!ids.includes(tf.id)) ids.push(tf.id);
-  ids.sort((a, b) => TFS.findIndex(t => t.id === a) - TFS.findIndex(t => t.id === b));
-  tfBar.replaceChildren(
-    ...ids.map(id => h('button', { class: 'tf' + (id === tf.id ? ' on' : ''), 'data-tf': id, onClick: () => setTf(id) }, id)),
-    h('button', { class: 'tf more', 'aria-label': 'All timeframes', onClick: openAllTf }, ico('down', 16)),
-  );
-}
-
-/** Strip simbol di toolbar bawah: simbol aktif + watchlist; ketuk = buka simbol. */
+/** Strip bawah ala TV: roda vertikal "SIMBOL  TF" (simbol aktif di tengah, tetangga redup).
+ *  Geser sampai berhenti = buka simbol itu; ketuk simbol aktif = cari; ketuk TF = pilih TF. */
+const ROW = 22;
+let stripKeys: string[] = [];
 function renderStrip(): void {
-  const keys = [keyOf(market), ...st.watch.filter(k => k !== keyOf(market))];
+  const cur = keyOf(market);
+  stripKeys = st.watch.includes(cur) ? st.watch.filter(k => parseKey(k)) : [cur, ...st.watch.filter(k => parseKey(k))];
   strip.replaceChildren(
-    ...keys.map(k => {
-      const p = parseKey(k);
-      if (!p) return h('span');
-      const t = tickers.map.get(k);
+    ...stripKeys.map(k => {
+      const on = k === cur;
+      const p = parseKey(k)!;
       return h(
-        'button',
-        { class: 'chip-s' + (k === keyOf(market) ? ' on' : ''), 'data-key': k, onClick: () => k !== keyOf(market) && openMarket(markets.byKey.get(k) || resolveMarket(k)) },
-        h('b', null, nameOf(p)),
-        t && isFinite(t.chg) ? h('i', { class: t.chg >= 0 ? 'up' : 'dn' }, fmtPct(t.chg)) : h('i'),
+        'div',
+        {
+          class: 'chip-s' + (on ? ' on' : ''),
+          'data-key': k,
+          onClick: (e: Event) => {
+            if (!on) return openMarket(markets.byKey.get(k) || resolveMarket(k));
+            if ((e.target as HTMLElement).closest('.stf')) openAllTf();
+            else pickSymbol();
+          },
+        },
+        h('span', { class: 'ssym' }, p.id),
+        h('span', { class: 'stf' }, tf.id),
       );
     }),
   );
-  const on = strip.querySelector('.on') as HTMLElement | null;
-  if (on) strip.scrollLeft = Math.max(0, on.offsetLeft - 8);
+  strip.scrollTop = Math.max(0, stripKeys.indexOf(cur)) * ROW;
+}
+{
+  let t = 0;
+  strip.addEventListener('scroll', () => {
+    clearTimeout(t);
+    t = window.setTimeout(() => {
+      const k = stripKeys[Math.min(stripKeys.length - 1, Math.max(0, Math.round(strip.scrollTop / ROW)))];
+      if (k && k !== keyOf(market)) openMarket(markets.byKey.get(k) || resolveMarket(k));
+    }, 160);
+  });
+}
+
+async function shareChart(): Promise<void> {
+  const last = feed.candles[feed.candles.length - 1];
+  const dec = markets.byKey.has(keyOf(market)) ? decimalsOf(market.tick) : last ? autoDecimals(last.close) : 2;
+  const text = `${nameOf(market)} · ${tf.id} · ${EX_NAME[market.ex]}${last ? ' · ' + fmtNum(last.close, dec) : ''}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Apotheosis', text });
+      return;
+    }
+  } catch {
+    return; /* dibatalkan */
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Copied: ' + text);
+  } catch {
+    toast(text);
+  }
 }
 
 let fs = false;
 function toggleFs(): void {
   fs = !fs;
   document.documentElement.classList.toggle('fs', fs);
-  const ic = ico(fs ? 'unfull' : 'full', 20);
-  fsBtnBtm.replaceChildren(ic);
+  fsBtnBtm.replaceChildren(ico(fs ? 'unfull' : 'full', 20));
+  fsBtnTop.replaceChildren(ico(fs ? 'unfull' : 'full', 18));
   fsBtnBtm.classList.toggle('on', fs);
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
@@ -302,26 +335,13 @@ function openAllTf(): void {
     id => {
       st.favTf = st.favTf.includes(id) ? st.favTf.filter(x => x !== id) : [...st.favTf, id];
       save();
-      renderTfBar();
     },
   );
 }
 
 function updateHeader(): void {
-  symBtn.replaceChildren(avatar(market.base || market.id, 30), h('div', { class: 'sym-t' }, h('b', null, nameOf(market)), h('small', null, `${EX_NAME[market.ex]} · ${market.type === 'perp' ? 'Perpetual' : 'Spot'}`)), ico('down', 14));
-  const last = feed.candles[feed.candles.length - 1];
-  const dec = markets.byKey.has(keyOf(market)) ? decimalsOf(market.tick) : last ? autoDecimals(last.close) : 2;
-  if (last) {
-    priceEl.textContent = fmtNum(last.close, dec);
-    priceEl.className = 'price ' + (last.close >= last.open ? 'up' : 'dn');
-  }
-  const t = tickers.map.get(keyOf(market));
-  if (t && isFinite(t.chg)) {
-    chgEl.textContent = `${fmtPct(t.chg)} · 24h`;
-    chgEl.className = 'chg ' + (t.chg >= 0 ? 'up' : 'dn');
-  } else {
-    chgEl.textContent = '';
-  }
+  const title = market.type === 'perp' ? `${market.id} Perpetual Contract` : market.quote ? `${market.base} / ${market.quote}` : market.id;
+  symBtn.replaceChildren(avatar(market.base || market.id, 18), h('span', { class: 'tvname' }, title));
 }
 
 function openMarket(m: Market, nextTf?: string): void {
@@ -336,7 +356,6 @@ function openMarket(m: Market, nextTf?: string): void {
   syncAuto();
   view.setStatus('loading');
   msgEl.textContent = 'Loading…';
-  renderTfBar();
   renderStrip();
   updateHeader();
   void feed.open(m, tf);
@@ -584,6 +603,7 @@ function openIndicators(): void {
     st.ind = { ...st.ind, ...patch };
     save();
     view.setIndicators(st.ind);
+    applyLegend();
     render();
   };
   const toggle = (label: string, key: 'ema' | 'rsi' | 'stoch') => seg(label, onOff, st.ind[key] ? 'on' : 'off', v => apply({ [key]: v === 'on' }));
@@ -651,7 +671,6 @@ function openIndicators(): void {
 /* --------------------------- mulai --------------------------- */
 
 view.setMarket(market, tf);
-renderTfBar();
 renderStrip();
 updateHeader();
 showPage('chart');

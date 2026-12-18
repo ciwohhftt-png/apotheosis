@@ -3,7 +3,7 @@
  * `sideEffects:false`). Tidak ada ikon TradingView. Lisensi disalin build ke `www/licenses/`.
  * Tambah ikon: impor di sini + satu entri di LUCIDE (F3+ menambah: Maximize, Menu, Flag, dst).
  */
-import { ChartCandlestick, ChartLine, Check, ChevronDown, ChevronsRight, Ellipsis, List, GripVertical, Magnet, Maximize, Menu, Minimize, PenLine, Pencil, Plus, Redo2, Ruler, Search, Settings, Square, Trash2, Type, Undo2, X } from 'lucide';
+import { ArrowUp, ChartCandlestick, ChartSpline, ChartLine, Check, ChevronDown, ChevronsRight, Ellipsis, List, GripVertical, Magnet, Maximize, Menu, Minimize, PenLine, Pencil, Plus, Redo2, Ruler, Search, Settings, Share, Square, Trash2, Type, Undo2, X } from 'lucide';
 import type { IconNode } from 'lucide';
 
 export const LUCIDE: Record<string, IconNode> = {
@@ -31,6 +31,11 @@ export const LUCIDE: Record<string, IconNode> = {
   full: Maximize,
   unfull: Minimize,
   menu: Menu,
+  arrowup: ArrowUp,
+  spline: ChartSpline,
+  share: Share,
+  // 3 lingkaran kosong (tombol More ala TV)
+  more3: [['circle', { cx: 5, cy: 12, r: 2 }], ['circle', { cx: 12, cy: 12, r: 2 }], ['circle', { cx: 19, cy: 12, r: 2 }]] as unknown as IconNode,
 };
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');

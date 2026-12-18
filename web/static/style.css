@@ -33,7 +33,7 @@ header.top .title{font-size:18px}
 .tool.on,.tool:active{background:var(--hover)}
 .chart-wrap{position:relative;flex:1;min-height:0}
 .chart{position:absolute;inset:0}
-.legend{position:absolute;top:6px;left:8px;right:70px;z-index:3;pointer-events:none;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.legend{position:absolute;top:66px;left:8px;right:70px;z-index:3;pointer-events:none;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
 .lg-title{font-weight:600;font-size:13px;display:flex;align-items:center;text-shadow:0 0 4px var(--bg)}
 .lg-ohlc,.lg-vol{text-shadow:0 0 4px var(--bg)}
 .lg-vol{white-space:nowrap;overflow:hidden}
@@ -127,35 +127,50 @@ nav.bottom{display:flex;border-top:1px solid var(--bd);background:var(--bg)}
 
 /* ---- F3: mode HP (toolbar bawah, toolbar gambar melayang, legend ciut, fullscreen) ---- */
 .btm{display:flex;align-items:center;border-top:1px solid var(--bd);background:var(--bg);padding:0 2px}
-.btm .tool{flex:none;width:36px;height:40px;border-radius:var(--r2)}
+.btm .tool{flex:none;width:34px;height:40px;border-radius:var(--r2)}
 .btm .tool:disabled{opacity:.3}
 .btm .tool.on{color:var(--acc);background:var(--sel)}
-.strip{display:flex;flex:1;min-width:0;overflow-x:auto;gap:4px;padding:4px 4px 4px 2px;scrollbar-width:none}
+.strip{flex:1;min-width:0;height:44px;overflow-y:auto;scroll-snap-type:y mandatory;padding:11px 0 11px 8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(rgba(0,0,0,.3),#000 30%,#000 70%,rgba(0,0,0,.3));mask-image:linear-gradient(rgba(0,0,0,.3),#000 30%,#000 70%,rgba(0,0,0,.3))}
 .strip::-webkit-scrollbar{display:none}
-.chip-s{flex:none;display:flex;flex-direction:column;align-items:flex-start;padding:3px 9px;border-radius:var(--r2);border:1px solid var(--bd);line-height:1.15}
-.chip-s b{font-size:12px;font-weight:600;white-space:nowrap}
-.chip-s i{font-style:normal;font-size:10px;color:var(--mut);min-height:12px}
-.chip-s i.up{color:var(--up)}.chip-s i.dn{color:var(--dn)}
-.chip-s.on{border-color:var(--acc);background:var(--sel)}
-.drawbar.float{position:absolute;z-index:6;left:8px;top:78px;width:max-content;max-width:calc(100% - 16px);border:1px solid var(--bd);border-radius:var(--r4);background:var(--panel);box-shadow:var(--shadow-2);overflow:hidden}
+.chip-s{height:22px;display:flex;align-items:center;gap:8px;scroll-snap-align:center;font-size:14px;line-height:22px;color:var(--mut);cursor:pointer}
+.chip-s.on{color:var(--fg)}
+.ssym{width:58px;overflow:hidden;white-space:clip;text-overflow:clip;font-weight:600}
+.stf{font-weight:500}
+.bsep{flex:none;width:1px;height:22px;background:var(--bd);margin:0 4px}
+.drawbar.float{position:absolute;z-index:6;left:8px;top:100px;width:max-content;max-width:calc(100% - 16px);border:1px solid var(--bd);border-radius:var(--r4);background:var(--panel);box-shadow:var(--shadow-2);overflow:hidden}
 .drawbar.float.hide{display:none}
 .drawbar.float .dt{width:40px;height:40px}
 .drawbar.float .dt>span:not(.ico){display:none}
 .drawbar.float .dfix .dt{width:40px}
 .dgrip{flex:none;width:26px;align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--mut);touch-action:none;cursor:grab;border-right:1px solid var(--bd)}
 .dgrip:active{cursor:grabbing;color:var(--fg)}
-.lg-tg{pointer-events:auto;margin-left:4px;width:22px;height:20px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);border-radius:var(--r1);text-shadow:none}
-.lg-tg .ico{transition:transform .15s}
-.legend.lg-off .lg-tg .ico{transform:rotate(-90deg)}
+.lg-tg{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 7px 0 5px;border:1px solid var(--bd);border-radius:var(--r2);background:var(--bg);color:var(--fg);font-size:12px}
+.lg-tg .ico{transition:transform .15s;transform:rotate(180deg)}
+.lg-tg.off .ico{transform:none}
 .legend.lg-off .lg-ohlc,.legend.lg-off .lg-vol,.legend.lg-off .lg-ind{display:none!important}
 .more-row{width:100%;text-align:left}
 .more-l{display:flex;align-items:center;gap:10px}
-html.fs #pg-chart header.top,html.fs #pg-chart .toolbar,html.fs nav.bottom{display:none}
+html.fs .tvhead,html.fs nav.bottom{display:none}
+html.fs .legend{top:6px}
 .drawbar.float .dtools{flex:0 1 auto;min-width:0}
 .drawbar.float .dfix{flex:none}
 /* tinggi bar bilangan bulat: tinggi area chart tidak pecahan (koordinat gambar presisi) */
-#pg-chart header.top{height:54px;min-height:54px;padding-top:0;padding-bottom:0}
-#pg-chart .toolbar{height:46px}
-.btm{height:52px}
+.btm{height:48px}
 nav.bottom{height:56px}
 .nav{padding:0;justify-content:center}
+
+/* ---- F3b: header + toolbar bawah ala TradingView HP ---- */
+.legend .lg-title{display:none}
+.tvhead{position:absolute;z-index:5;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.tvhead button,.tvhead .pill{pointer-events:auto}
+.tvl{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.tvt{display:flex;align-items:center;gap:8px;min-width:0}
+.sym{display:flex;align-items:center;gap:6px;min-width:0;max-width:none;font-size:13px;font-weight:500;color:var(--fg);text-shadow:0 0 4px var(--bg)}
+.tvname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{flex:none;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:10px;background:var(--panel);border:1px solid var(--bd)}
+.pdot{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+.pdot.live{background:var(--up)}.pdot.poll{background:var(--warn)}.pdot.error{background:var(--dn)}
+.pill-a{color:#ff2e93;font-weight:700;font-size:14px;line-height:1}
+.tvr{display:flex;gap:8px;flex:none}
+.boxbtn{width:32px;height:32px;border:1px solid var(--bd);border-radius:var(--r2);background:var(--bg);color:var(--fg);display:inline-flex;align-items:center;justify-content:center}
+.boxbtn:active{background:var(--hover)}

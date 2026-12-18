@@ -8,8 +8,10 @@ lightweight-charts/dist/lightweight-charts.production.mjs:
    * Licensed under Apache License 2.0 https://www.apache.org/licenses/LICENSE-2.0
    */
 
+lucide/dist/esm/icons/arrow-up.mjs:
 lucide/dist/esm/icons/chart-candlestick.mjs:
 lucide/dist/esm/icons/chart-line.mjs:
+lucide/dist/esm/icons/chart-spline.mjs:
 lucide/dist/esm/icons/check.mjs:
 lucide/dist/esm/icons/chevron-down.mjs:
 lucide/dist/esm/icons/chevrons-right.mjs:
@@ -27,6 +29,7 @@ lucide/dist/esm/icons/redo-2.mjs:
 lucide/dist/esm/icons/ruler.mjs:
 lucide/dist/esm/icons/search.mjs:
 lucide/dist/esm/icons/settings.mjs:
+lucide/dist/esm/icons/share.mjs:
 lucide/dist/esm/icons/square.mjs:
 lucide/dist/esm/icons/trash.mjs:
 lucide/dist/esm/icons/type.mjs:

@@ -48,7 +48,7 @@ export const DEFAULTS: State = {
   numfmt: 'en',
   cd: true,
   dbar: null,
-  lgOff: false,
+  lgOff: true,
 };
 
 const KEY = 'apo.state.v1';

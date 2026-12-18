@@ -161,13 +161,15 @@ ok(a.viewN === a.n, 'B4 data chart = data feed');
 ok(a.st.symbol === 'BYBIT:BTCUSDT.P' && a.st.tf === '1h', 'B5 default simbol/TF');
 ok(a.last.time === startOf(Date.now(), H1), 'B6 bar terakhir = bar jam berjalan');
 ok((await page.locator('.chart canvas').count()) >= 2, 'B7 canvas chart ada');
-const priceTxt = await page.locator('.price').innerText();
-ok(Math.abs(parseFloat(priceTxt.replace(/,/g, '')) - a.last.close) < 1e-6, 'B8 harga header = close terakhir', priceTxt + ' vs ' + a.last.close);
+ok(/BTCUSDT Perpetual Contract/.test(await page.locator('.sym').innerText()), 'B8 judul header ala TV');
+ok(!(await page.locator('.legend .lg-ohlc').isVisible()), 'B8b legend ciut di awal (ala TV)');
+await page.click('.lg-tg');
+await sleep(150);
 const legend0 = await page.locator('.legend').innerText();
 console.log('  legend:', JSON.stringify(legend0));
 ok(legend0.replace(/,/g, '').includes(a.last.close.toFixed(1)), 'B9 legend memuat close bar terakhir');
 ok(/BTCUSDT/.test(await page.locator('.sym').innerText()), 'B10 tombol simbol');
-ok(/[+\-−]?\d/.test(await page.locator('.chg').innerText()) && /24h/.test(await page.locator('.chg').innerText()), 'B11 perubahan 24h tampil', await page.locator('.chg').innerText());
+ok((await page.locator('.pill .pdot').count()) === 1, 'B11 pil status tampil');
 ok(sockets.bybit.length > 0 && (await waitFor(() => sockets.bybit.some(s => s.subs.includes('publicTrade.BTCUSDT')))), 'B12 WS subscribe publicTrade.BTCUSDT');
 ok(await waitFor(async () => (await A()).status === 'live'), 'B13 status live');
 ok(await page.evaluate(() => __bars.length > 0 && __bars[0][1] === false), 'B14 jembatan Android setBars (tema gelap)');
@@ -187,10 +189,12 @@ section('C crosshair/legend');
 
 /* ============ D. timeframe ============ */
 section('D timeframes');
-await page.click('.tfbar .tf[data-tf="15m"]');
+await page.click('.strip .chip-s.on .stf');
+await page.waitForSelector('.tfc');
+await page.locator('.tfc', { hasText: /^15m$/ }).click();
 ok(await waitFor(async () => (await A()).st.tf === '15m' && (await A()).n === 1000 && (await gaps(15 * 60e3, 0, 1000)) === 0), 'D1 15m dari bar TF');
 ok(mock.requests.some(u => u.includes('/kline') && u.includes('interval=15&')), 'D2 request interval=15');
-await page.click('.tfbar .tf.more');
+await page.click('.strip .chip-s.on .stf');
 await page.waitForSelector('.tfc');
 await shot('s6-tf-sheet');
 ok((await page.locator('.tfc.off').count()) === 1, 'D3 TF tak didukung Bybit tampil redup (hanya 3D)', String(await page.locator('.tfc.off').count()));
@@ -256,7 +260,7 @@ sock.ws.send(JSON.stringify({ topic: 'publicTrade.BTCUSDT', type: 'snapshot', ts
 ok(await waitFor(async () => (await A()).last.close === up), 'F1 tick WS menggeser close bar berjalan');
 a = await A();
 ok(a.last.high >= up && a.last.time === lastC.time && a.n === 1000, 'F2 high ikut naik, bar sama, jumlah tetap', JSON.stringify({ n: a.n, asc: a.asc, last: a.last, lastC, up }));
-ok(await waitFor(async () => parseFloat((await page.locator('.price').innerText()).replace(/,/g, '')) === up), 'F3 harga header ikut tick');
+ok(await waitFor(async () => (await page.locator('.legend').innerText()).replace(/,/g, '').includes(up.toFixed(1))), 'F3 legend ikut tick');
 // tick turun di bawah low lama
 const dn = +(lastC.low - 40).toFixed(1);
 mock.ctl.px.BTCUSDT = dn;
@@ -286,7 +290,8 @@ section('G types/scales');
 await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BYBIT:BTCUSDT.P'), '1h'));
 await waitFor(async () => (await A()).n === 1000);
 for (const [label, id] of [['Hollow candles', 'hollow'], ['Bars', 'bars'], ['Line', 'line'], ['Area', 'area'], ['Baseline', 'baseline'], ['Heikin Ashi', 'ha'], ['Candles', 'candles']]) {
-  await page.click('.toolbar .tool[aria-label="Chart type"]');
+  await page.click('.btm button[aria-label="More"]');
+  await page.locator('.more-row', { hasText: 'Chart type' }).click();
   await page.locator('.sheet .row', { hasText: label }).first().click();
   await sleep(150);
   const x = await A();
@@ -316,7 +321,7 @@ ok(await waitFor(async () => { const x = await A(); return x.st.symbol === 'BITG
 a = await A();
 ok(a.asc && (await gaps(H1, 0, 1000)) === 0, 'H3 Bitget urut naik dan tanpa celah');
 ok(a.last.time === startOf(Date.now(), H1), 'H4 bar terakhir = jam berjalan');
-ok(/SOLUSDT/.test(await page.locator('.sym').innerText()) && /BITGET/i.test(await page.locator('.sym').innerText()), 'H5 header menyebut Bitget');
+ok(/SOLUSDT Perpetual Contract/.test(await page.locator('.sym').innerText()), 'H5 header menyebut simbol Bitget');
 ok(await waitFor(async () => (await A()).status === 'poll', 10000), 'H6 WS gagal -> status poll', (await A()).status);
 {
   const target = +(a.last.close + 1.5).toFixed(3);
@@ -337,7 +342,7 @@ ok(mock.requests.some(u => u.includes('/history-candles') && u.includes('endTime
 // Bitget spot: TF yang tidak didukung disembunyikan
 await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BITGET:BTCUSDT'), '1h'));
 await waitFor(async () => (await A()).st.symbol === 'BITGET:BTCUSDT' && (await A()).n > 100);
-await page.click('.tfbar .tf.more');
+await page.click('.strip .chip-s.on .stf');
 await page.waitForSelector('.tfc');
 ok((await page.locator('.tfc.off').count()) === 2, 'H12 Bitget spot: 3m dan 2h redup', String(await page.locator('.tfc.off').count()));
 await page.evaluate(() => __apoBack());
@@ -663,8 +668,8 @@ async function fSuite() {
     await sleep(500);
     tg = await page.evaluate(() => __apo.view.drawLayer.axisTags().map(t => t.text).sort());
     ok(tg.includes('84500,0'), 'format id: tag harga pakai koma', JSON.stringify(tg));
-    const pr = await page.locator('.price').textContent();
-    ok(/^\d{2}\.\d{3},\d$/.test(pr.trim()), 'format id: harga header 86.726,5', pr);
+    const pr = await page.evaluate(() => document.querySelector('.lg-ohlc').textContent);
+    ok(/\d{2}\.\d{3},\d/.test(pr), 'format id: harga legend 86.726,5', pr);
     ok((await page.evaluate(() => __apo.st.numfmt)) === 'id', 'numfmt tersimpan di state');
 
     // countdown off lewat Setelan; hollow: warna label naik/turun
@@ -1028,6 +1033,8 @@ async function drawSuite() {
     const unsel = () => page.evaluate(() => { __apo.draw.layer.sel = null; __apo.draw.layer.refresh(); });
     // dua screenshot (dengan / tanpa gambar) dibandingkan di titik uji (koordinat halaman): besar = ada goresan gambar di sana
     const ink = async pts => {
+    await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 8000 }); await sleep(450);
+      await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 8000 }); await sleep(450);
       const a = (await page.screenshot()).toString('base64');
       await page.evaluate(() => { const s = __apo.draw.store; window.__keepItems = s.items; s.items = []; __apo.draw.layer.refresh(); });
       await sleep(250);
@@ -1128,6 +1135,7 @@ async function drawSuite() {
   const savedList = () => page.evaluate(() => (JSON.parse(localStorage.getItem('apo.draw.v1')) || {})['BYBIT:BTCUSDT.P'] || []);
   // dua screenshot (dengan / tanpa gambar) dibandingkan di titik uji (koordinat halaman): besar = ada goresan gambar di sana
   const ink = async pts => {
+    await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 8000 }); await sleep(450);
     const a = (await page.screenshot()).toString('base64');
     await page.evaluate(() => { const s = __apo.draw.store; window.__keepItems = s.items; s.items = []; __apo.draw.layer.refresh(); });
     await sleep(250);
@@ -1756,17 +1764,17 @@ async function f3Suite() {
   ok(JSON.stringify(await page.$$eval('nav.bottom .nav', b => b.map(x => x.dataset.p))) === '["watch","chart","menu"]', 'nav urut Watchlist, Chart, Menu');
   // header
   ok(await vis('.sym .avatar'), 'header: avatar simbol tampil');
-  ok(/BTCUSDT\.P/.test(await page.textContent('.sym')), 'header: nama simbol');
+  ok(/BTCUSDT Perpetual Contract/.test(await page.textContent('.sym')), 'header: nama simbol');
   ok(await vis('button[aria-label="Fullscreen"]'), 'header: tombol fullscreen');
   // toolbar bawah
   ok(await vis('.btm'), 'toolbar bawah tampil');
   const chips = await page.$$eval('.strip .chip-s', c => c.map(x => ({ k: x.dataset.key, on: x.classList.contains('on') })));
   ok(chips.length >= 2 && chips[0].on && chips[0].k === 'BYBIT:BTCUSDT.P', 'strip: simbol aktif pertama + watchlist', JSON.stringify(chips.slice(0, 3)));
-  for (const a of ['Drawing tools', 'Indicators', 'More', 'Undo last change', 'Redo last change', 'Toggle fullscreen']) ok(await vis(`.btm button[aria-label="${a}"]`), 'tombol bawah: ' + a);
+  for (const a of ['Drawing tools', 'Indicators', 'More', 'Undo last change', 'Redo last change', 'Toggle fullscreen', 'Share chart']) ok(await vis(`.btm button[aria-label="${a}"]`), 'tombol bawah: ' + a);
   await page.click('.strip .chip-s[data-key="BYBIT:ETHUSDT.P"]');
   ok(await waitFor(async () => (await page.evaluate(() => __apo.st.symbol)) === 'BYBIT:ETHUSDT.P'), 'ketuk chip strip membuka simbol');
   await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
-  ok(/ETHUSDT\.P/.test(await page.textContent('.sym')), 'header ikut simbol baru');
+  ok(/ETHUSDT Perpetual Contract/.test(await page.textContent('.sym')), 'header ikut simbol baru');
   // toolbar gambar melayang
   ok(!(await vis('.drawbar')), 'toolbar gambar tertutup di awal');
   await page.click('button[aria-label="Drawing tools"]');
@@ -1824,14 +1832,13 @@ async function f3Suite() {
   ok(Math.abs(b3.x - b2.x) < 3 && Math.abs(b3.y - b2.y) < 3, 'posisi toolbar melayang bertahan setelah reload', JSON.stringify([b2, b3]));
   await page.click('button[aria-label="Drawing tools"]');
   // legend
-  ok(await vis('.lg-ohlc'), 'legend terbuka di awal');
+  ok(!(await vis('.lg-ohlc')) && (await vis('.lg-tg')), 'legend ciut di awal, tombol v N tampil');
   await page.click('.lg-tg');
   await sleep(150);
-  ok(!(await vis('.lg-ohlc')) && (await vis('.lg-title')), 'legend dilipat: baris judul tetap, OHLC hilang');
-  ok(await page.evaluate(() => __apo.st.lgOff === true), 'lipatan legend disimpan');
+  ok((await vis('.lg-ohlc')) && (await page.evaluate(() => __apo.st.lgOff === false)), 'legend dibuka lewat tombol v N');
   await page.click('.lg-tg');
   await sleep(150);
-  ok(await vis('.lg-ohlc'), 'legend dibuka lagi');
+  ok(!(await vis('.lg-ohlc')) && (await page.evaluate(() => __apo.st.lgOff === true)), 'legend dilipat lagi dan disimpan');
   // More
   await page.click('.btm button[aria-label="More"]');
   await sleep(300);
@@ -1848,7 +1855,7 @@ async function f3Suite() {
   // fullscreen
   await page.click('button[aria-label="Fullscreen"]');
   await sleep(300);
-  ok(!(await vis('#pg-chart header.top')) && !(await vis('nav.bottom')) && !(await vis('.toolbar')) && (await vis('.btm')), 'fullscreen: header/nav/TF disembunyikan, toolbar bawah tetap');
+  ok(!(await vis('.tvhead')) && !(await vis('nav.bottom')) && (await vis('.btm')), 'fullscreen: header/nav disembunyikan, toolbar bawah tetap');
   const fh = await box('.chart');
   ok(fh.h > 600, 'fullscreen: chart lebih tinggi', JSON.stringify(fh));
   ok((await page.evaluate(() => __apoBack())) === true && (await vis('nav.bottom')), 'Back keluar dari fullscreen');
