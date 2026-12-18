@@ -44,22 +44,72 @@ export function autoDecimals(price: number): number {
   return 8;
 }
 
+/** Format angka: 'en' = 1,234.56 ; 'id' = 1.234,56 (Intl id-ID, koma desimal seperti TradingView Indonesia). */
+export type NumFmt = 'en' | 'id';
+let NF: NumFmt = 'en';
+const nfCache = new Map<string, Intl.NumberFormat>();
+export function setNumFmt(f: NumFmt): void {
+  NF = f === 'id' ? 'id' : 'en';
+  nfCache.clear();
+}
+export const getNumFmt = (): NumFmt => NF;
+/** Kode locale untuk Intl (angka + tanggal). */
+export const numLocale = (): string => (NF === 'id' ? 'id-ID' : 'en-US');
+const nf = (dec: number, group: boolean): Intl.NumberFormat => {
+  const k = `${NF}|${dec}|${group ? 1 : 0}`;
+  let f = nfCache.get(k);
+  if (!f) {
+    f = new Intl.NumberFormat(numLocale(), { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: group });
+    nfCache.set(k, f);
+  }
+  return f;
+};
+const dp = (s: string): string => (NF === 'id' ? s.replace('.', ',') : s);
+
+/** Angka dengan pemisah ribuan (legend, watchlist). */
 export function fmtNum(v: number, dec: number): string {
   if (!isFinite(v)) return '–';
-  return v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return nf(dec, true).format(v);
+}
+
+/** Angka harga TANPA pemisah ribuan (sama dengan label sumbu LWC): tag harga, format seri harga. */
+export function fmtPx(v: number, dec: number): string {
+  if (!isFinite(v)) return '–';
+  return NF === 'id' ? nf(dec, false).format(v) : v.toFixed(dec);
 }
 
 export function fmtCompact(v: number): string {
   if (!isFinite(v)) return '–';
   const a = Math.abs(v);
-  if (a >= 1e12) return (v / 1e12).toFixed(2) + 'T';
-  if (a >= 1e9) return (v / 1e9).toFixed(2) + 'B';
-  if (a >= 1e6) return (v / 1e6).toFixed(2) + 'M';
-  if (a >= 1e3) return (v / 1e3).toFixed(2) + 'K';
-  return v.toFixed(2);
+  if (a >= 1e12) return dp((v / 1e12).toFixed(2)) + 'T';
+  if (a >= 1e9) return dp((v / 1e9).toFixed(2)) + 'B';
+  if (a >= 1e6) return dp((v / 1e6).toFixed(2)) + 'M';
+  if (a >= 1e3) return dp((v / 1e3).toFixed(2)) + 'K';
+  return dp(v.toFixed(2));
 }
 
 export function fmtPct(v: number): string {
   if (!isFinite(v)) return '–';
-  return (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+  return (v >= 0 ? '+' : '') + dp(v.toFixed(2)) + '%';
+}
+
+/** Sisa waktu tutup bar: MM:SS, HH:MM:SS, atau "Nd HHh" (>= 1 hari). */
+export function fmtCountdown(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const p2 = (n: number): string => String(n).padStart(2, '0');
+  const d = Math.floor(s / 86400);
+  const hh = Math.floor((s % 86400) / 3600);
+  const mm = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${p2(hh)}h`;
+  if (hh > 0) return `${p2(hh)}:${p2(mm)}:${p2(s % 60)}`;
+  return `${p2(mm)}:${p2(s % 60)}`;
+}
+
+/** Avatar bulat: huruf pertama simbol + warna dari hash (tanpa unduh logo). */
+export function avatar(base: string, size = 28): HTMLElement {
+  let hs = 0;
+  for (let i = 0; i < base.length; i++) hs = (hs * 31 + base.charCodeAt(i)) >>> 0;
+  const el = h('span', { class: 'avatar' }, (base[0] || '?').toUpperCase());
+  el.style.cssText = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.46)}px;background:hsl(${hs % 360} 55% 42%)`;
+  return el;
 }

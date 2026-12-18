@@ -1,9 +1,10 @@
-import type { ISeriesPrimitive, Logical, Time } from 'lightweight-charts';
+import { PriceScaleMode } from 'lightweight-charts';
+import type { ISeriesPrimitive, ISeriesPrimitiveAxisView, Logical, Time } from 'lightweight-charts';
 import type { ThemeName } from './chart';
 import { NEED, logicalToTime, spanText, timeToLogical } from './draw';
 import type { DPt, DrawKind, Drawing, DrawStore } from './draw';
 import type { Candle, TF } from './types';
-import { fmtNum, fmtPct } from './util';
+import { fmtNum, fmtPct, fmtPx } from './util';
 
 export interface S {
   x: number;
@@ -30,6 +31,10 @@ export interface DrawEnv {
   snapVals(i: number): number[] | null;
   theme(): ThemeName;
 }
+
+/** Tag harga di sumbu (pil): sama dengan token --tagbg/--tagfg di style.css. */
+export const TAG_BG = '#000000';
+export const TAG_FG = '#FFFFFF';
 
 /** Magnet: jarak vertikal maksimum (px) dari titik ke harga O/H/L/C supaya menempel. */
 export const SNAP_PX = 14;
@@ -203,6 +208,56 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
   }
   refresh(): void {
     this.p?.requestUpdate();
+  }
+
+  /* ---- tag harga di sumbu ---- */
+  private tagViews: readonly ISeriesPrimitiveAxisView[] = [];
+  private tagSig = '';
+
+  /**
+   * Tag harga di sumbu: semua garis horizontal, ditambah harga tiap titik gambar yang TERPILIH atau sedang dibuat.
+   * Kosong di skala % (sumbu bukan harga) dan selama data simbol lain yang tampil.
+   */
+  axisTags(): Array<{ y: number; text: string }> {
+    const p = this.p;
+    if (!p || this.env.key() !== this.store.key) return [];
+    if (p.chart.priceScale('right').options().mode === PriceScaleMode.Percentage) return [];
+    const out: Array<{ y: number; text: string }> = [];
+    const seen = new Set<string>();
+    const add = (price: number): void => {
+      const y = p.series.priceToCoordinate(price);
+      if (y === null) return;
+      const text = fmtPx(price, this.env.dec());
+      if (seen.has(text)) return;
+      seen.add(text);
+      out.push({ y, text });
+    };
+    for (const d of this.store.items) if (d.kind === 'hline' && d.pts[0]) add(d.pts[0].p);
+    const sel = this.sel ? this.store.items.find(d => d.id === this.sel) : null;
+    if (sel && sel.kind !== 'vline') for (const q of sel.pts) add(q.p);
+    if (this.cur && this.cur.kind !== 'vline') {
+      for (const q of this.cur.pts) add(q.p);
+      if (this.cur.float) add(this.cur.float.p);
+    }
+    return out;
+  }
+
+  updateAllViews(): void {
+    const tags = this.axisTags();
+    const sig = tags.map(t => `${t.y.toFixed(1)}|${t.text}`).join(';');
+    if (sig === this.tagSig) return; // LWC menyimpan cache per referensi larik: larik baru hanya bila isinya berubah
+    this.tagSig = sig;
+    const h = this.p ? this.p.chart.paneSize(0).height : 0;
+    this.tagViews = tags.map(t => ({
+      coordinate: () => t.y,
+      text: () => t.text,
+      textColor: () => TAG_FG,
+      backColor: () => TAG_BG,
+      visible: () => t.y >= 0 && t.y <= h,
+    }));
+  }
+  priceAxisViews(): readonly ISeriesPrimitiveAxisView[] {
+    return this.tagViews;
   }
 
   /** Ukuran pane harga (px CSS); null bila belum terpasang. */

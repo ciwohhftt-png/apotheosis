@@ -31,4 +31,7 @@ for (const f of ['LICENSE', 'NOTICE']) {
   const p = join(here, 'node_modules', 'lightweight-charts', f);
   if (existsSync(p)) cpSync(p, join(lic, `lightweight-charts-${f}.txt`));
 }
+// Ikon Lucide (ISC): salin lisensi
+const lp = join(here, 'node_modules', 'lucide', 'LICENSE');
+if (existsSync(lp)) cpSync(lp, join(lic, 'lucide-LICENSE.txt'));
 console.log('OK ->', out);

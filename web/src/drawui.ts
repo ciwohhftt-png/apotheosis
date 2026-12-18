@@ -79,7 +79,11 @@ export class DrawController {
   /** Magnet: titik yang ditaruh / diseret ditarik ke O/H/L/C bar terdekat (<= SNAP_PX). Disimpan lewat onMagnet (main.ts -> st.magnet). */
   magnet = false;
   onMagnet: (on: boolean) => void = () => {};
+  /** Dipanggil tiap status tombol berubah (undo/redo tersedia, dst.): toolbar bawah ikut menyelaraskan diri. */
+  onSync: () => void = () => {};
   private magBtn!: HTMLButtonElement;
+  /** Pegangan seret toolbar melayang (disembunyikan CSS di luar mode HP). */
+  grip!: HTMLElement;
 
   constructor(readonly layer: DrawLayer, readonly store: DrawStore, private el: HTMLElement, private chart: IChartApi) {
     const cap = { capture: true, passive: false } as const;
@@ -173,7 +177,8 @@ export class DrawController {
     this.delBtn = act('Delete drawing', 'trash', 'Delete', () => this.del());
     this.clrBtn = act('Clear all drawings', 'clear', 'Clear', () => this.clearAll());
     this.magBtn = h('button', { class: 'dt', 'aria-label': 'Magnet', 'aria-pressed': 'false', onClick: () => this.setMagnet(!this.magnet, true) }, ico('magnet', 20), h('span', null, 'Magnet'));
-    return h('div', { class: 'drawbar hide' }, strip, h('div', { class: 'dfix' }, this.magBtn, this.undoBtn, this.redoBtn, this.delBtn, this.clrBtn));
+    this.grip = h('button', { class: 'dgrip', 'aria-label': 'Move toolbar' }, ico('grip', 18));
+    return h('div', { class: 'drawbar hide' }, this.grip, strip, h('div', { class: 'dfix' }, this.magBtn, this.undoBtn, this.redoBtn, this.delBtn, this.clrBtn));
   }
 
   private sync(): void {
@@ -184,6 +189,14 @@ export class DrawController {
     this.clrBtn.disabled = !this.store.items.length;
     this.magBtn.classList.toggle('on', this.magnet);
     this.magBtn.setAttribute('aria-pressed', String(this.magnet));
+    this.onSync();
+  }
+
+  get canUndo(): boolean {
+    return this.store.canUndo;
+  }
+  get canRedo(): boolean {
+    return this.store.canRedo;
   }
 
   /** Nyalakan/matikan magnet. `user` = dari ketukan tombol (simpan + toast); dari pemuat state cukup menyelaraskan tombol. */
@@ -208,13 +221,13 @@ export class DrawController {
   }
 
   /** Undo: gambar yang sedang dibuat dibuang dulu; kalau tidak ada, kembalikan satu perubahan. */
-  undo(): void {
-    if (this.hidden() || this.drop()) return;
+  undo(force = false): void {
+    if ((this.hidden() && !force) || this.drop()) return;
     if (this.store.undo()) this.after();
   }
 
-  redo(): void {
-    if (this.hidden() || this.drop()) return;
+  redo(force = false): void {
+    if ((this.hidden() && !force) || this.drop()) return;
     if (this.store.redo()) this.after();
   }
 

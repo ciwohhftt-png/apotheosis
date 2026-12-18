@@ -11,7 +11,8 @@
   "author": "",
   "license": "UNLICENSED",
   "dependencies": {
-    "lightweight-charts": "5.4.0"
+    "lightweight-charts": "5.4.0",
+    "lucide": "1.94.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

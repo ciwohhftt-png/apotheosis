@@ -20,6 +20,14 @@ export interface State {
   layout: 'auto' | 'phone' | 'laptop';
   /** Paksa layar landscape (hanya di app Android). */
   landscape: boolean;
+  /** Format angka/tanggal: en (1,234.56) | id (1.234,56). */
+  numfmt: 'en' | 'id';
+  /** Hitung mundur tutup bar di bawah label harga terakhir. */
+  cd: boolean;
+  /** Posisi toolbar gambar melayang (mode HP), pecahan 0..1 dari area chart; null = bawaan. */
+  dbar: { x: number; y: number } | null;
+  /** Legend OHLC dilipat (mode HP). */
+  lgOff: boolean;
 }
 
 export const DEFAULTS: State = {
@@ -37,6 +45,10 @@ export const DEFAULTS: State = {
   magnet: false,
   layout: 'auto',
   landscape: false,
+  numfmt: 'en',
+  cd: true,
+  dbar: null,
+  lgOff: false,
 };
 
 const KEY = 'apo.state.v1';
@@ -47,6 +59,11 @@ export function loadState(): State {
     const o: State = { ...DEFAULTS, ...j };
     if (!['auto', 'phone', 'laptop'].includes(o.layout)) o.layout = 'auto';
     o.landscape = o.landscape === true;
+    if (!['en', 'id'].includes(o.numfmt)) o.numfmt = 'en';
+    o.cd = o.cd !== false;
+    o.lgOff = o.lgOff === true;
+    const d = o.dbar as { x?: unknown; y?: unknown } | null;
+    o.dbar = d && typeof d.x === 'number' && typeof d.y === 'number' && isFinite(d.x) && isFinite(d.y) ? { x: Math.min(1, Math.max(0, d.x)), y: Math.min(1, Math.max(0, d.y)) } : null;
     return o;
   } catch {
     return { ...DEFAULTS };

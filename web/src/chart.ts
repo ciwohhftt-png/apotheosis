@@ -17,9 +17,11 @@ import type { IndCfg } from './indicators';
 import { DrawStore } from './draw';
 import { DrawLayer } from './drawview';
 import { Indicators } from './indview';
+import { LastBar } from './lastbar';
+import { nextStart } from './tf';
 import type { Candle, ChartType, Market, TF } from './types';
 import { EX_NAME, keyOf, nameOf } from './types';
-import { decimalsOf, fmtCompact, fmtNum, fmtPct } from './util';
+import { decimalsOf, fmtCompact, fmtNum, fmtPct, fmtPx, getNumFmt } from './util';
 
 export type ThemeName = 'dark' | 'light';
 
@@ -44,6 +46,8 @@ export interface ChartOpts {
   grid: boolean;
   scale: 'auto' | 'log' | 'pct';
   ind: IndCfg;
+  /** Hitung mundur tutup bar di bawah label harga terakhir. */
+  cd: boolean;
 }
 
 const toT = (ms: number): UTCTimestamp => Math.floor(ms / 1000) as UTCTimestamp;
@@ -108,6 +112,15 @@ export class ChartView {
   private dataTf: TF | null = null;
   private dataKey = '';
   readonly drawLayer = new DrawLayer(this.drawStore, { bars: () => this.data, tf: () => this.dataTf, key: () => this.dataKey, dec: () => this.dec, tick: () => this.tick, snapVals: i => this.snapAt(i), theme: () => this.theme });
+  /** Hitung mundur tutup bar (label sumbu kedua di bawah harga terakhir). */
+  readonly lastBar = new LastBar({
+    price: () => this.lastPrice(),
+    color: () => this.lastColor(),
+    remain: () => (this.data.length && this.dataTf ? nextStart(this.data[this.data.length - 1].time, this.dataTf) - Date.now() : null),
+    on: () => this.cdOn,
+  });
+  private cdOn: boolean;
+  private baseVal = 0;
   type: ChartType;
   theme: ThemeName;
   tz: 'local' | 'utc';
@@ -128,6 +141,7 @@ export class ChartView {
 
   constructor(el: HTMLElement, legendEl: HTMLElement, o: ChartOpts) {
     this.type = o.type;
+    this.cdOn = o.cd;
     this.theme = o.theme;
     this.tz = o.tz;
     const t = THEMES[o.theme];
@@ -171,6 +185,7 @@ export class ChartView {
     this.ind.build(o.ind);
     this.ind.attach(this.main);
     this.main.attachPrimitive(this.drawLayer);
+    this.main.attachPrimitive(this.lastBar);
     new ResizeObserver(() => this.layout()).observe(el);
 
     // Legenda (kiri atas, seperti TradingView)
@@ -207,6 +222,48 @@ export class ChartView {
         this.onAtEnd(end);
       }
     });
+
+    // Hitung mundur: repaint label sekali per detik (hanya bila nyala dan halaman terlihat)
+    window.setInterval(() => {
+      if (this.cdOn && !document.hidden) this.lastBar.refresh();
+    }, 1000);
+  }
+
+  setCountdown(on: boolean): void {
+    this.cdOn = on;
+    this.lastBar.refresh();
+  }
+
+  /** Format angka/tanggal berubah (st.numfmt): terapkan ulang format seri harga, sumbu waktu, legend. */
+  setNumFmt(): void {
+    this.fmts.clear();
+    this.applyPriceFormat();
+    this.setTz(this.tz);
+    this.showBar(this.data.length - 1);
+  }
+
+  /** Candle hollow: LWC memakai warna badan (transparan) untuk label/garis harga terakhir -> pil hitam; paksa warna naik/turun. */
+  private syncLast(): void {
+    if (this.type === 'hollow') this.main.applyOptions({ priceLineColor: this.lastColor() });
+  }
+
+  /** Harga label terakhir yang dipakai LWC: close bar terakhir (Heikin Ashi = close HA). */
+  private lastPrice(): number | null {
+    const i = this.data.length - 1;
+    if (i < 0) return null;
+    return this.type === 'ha' ? (this.ha[i] ? this.ha[i].close : null) : this.data[i].close;
+  }
+
+  /** Warna label harga terakhir bawaan LWC: candle/bar naik-turun, garis/area = aksen, baseline = di atas/bawah garis dasar. */
+  private lastColor(): string {
+    const i = this.data.length - 1;
+    if (i < 0) return UP;
+    const t = this.type;
+    if (t === 'line' || t === 'area') return ACC;
+    const c = this.data[i];
+    if (t === 'baseline') return c.close >= this.baseVal ? UP : DN;
+    const b = t === 'ha' && this.ha[i] ? this.ha[i] : c;
+    return b.close >= b.open ? UP : DN;
   }
 
   /** Minta data lama; kalau sedang masa tenang (setelah setData/prepend), tunda lalu cek ulang rentang yang tampil. */
@@ -259,6 +316,7 @@ export class ChartView {
     this.vol.setData(cs.map(volBar));
     this.ind.setData(cs);
     this.updateBaseline();
+    this.syncLast();
     this.showBar(cs.length - 1);
   }
 
@@ -284,7 +342,10 @@ export class ChartView {
     this.main.update(this.barAt(i));
     this.vol.update(volBar(c));
     this.ind.update(this.data, i);
-    if (i === this.data.length - 1) this.showBar(i);
+    if (i === this.data.length - 1) {
+      this.syncLast();
+      this.showBar(i);
+    }
   }
 
   /* ----------------------------- tampilan ----------------------------- */
@@ -298,7 +359,9 @@ export class ChartView {
     this.main.setData(this.mainData());
     this.ind.attach(this.main);
     this.main.attachPrimitive(this.drawLayer);
+    this.main.attachPrimitive(this.lastBar);
     this.updateBaseline();
+    this.syncLast();
   }
 
   setIndicators(cfg: IndCfg): void {
@@ -362,12 +425,19 @@ export class ChartView {
   private addMain(type: ChartType): any {
     const [def, opts] = mainDef(type);
     const s = this.chart.addSeries(def, opts);
-    s.applyOptions({ priceFormat: { type: 'price', precision: this.dec, minMove: this.tick } });
+    s.applyOptions({ priceFormat: this.priceFormat(), priceLineStyle: LineStyle.Dotted, priceLineWidth: 1 });
     return s;
   }
 
+  /** en = format harga bawaan LWC; id = formatter sendiri (koma desimal). Pembaca this.dec langsung supaya ikut ganti pasar. */
+  private priceFormat(): any {
+    return getNumFmt() === 'id'
+      ? { type: 'custom', minMove: this.tick, formatter: (p: number) => fmtPx(p, this.dec) }
+      : { type: 'price', precision: this.dec, minMove: this.tick };
+  }
+
   private applyPriceFormat(): void {
-    this.main.applyOptions({ priceFormat: { type: 'price', precision: this.dec, minMove: this.tick } });
+    this.main.applyOptions({ priceFormat: this.priceFormat() });
   }
 
   private mainData(): any[] {
@@ -408,7 +478,8 @@ export class ChartView {
       if (c.close < lo) lo = c.close;
       if (c.close > hi) hi = c.close;
     }
-    this.main.applyOptions({ baseValue: { type: 'price', price: (lo + hi) / 2 } });
+    this.baseVal = (lo + hi) / 2;
+    this.main.applyOptions({ baseValue: { type: 'price', price: this.baseVal } });
   }
 
   indexOfTime(ms: number): number {
@@ -452,13 +523,21 @@ export class ChartView {
   }
 
   private fmt(o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-    const key = JSON.stringify(o) + this.tz;
+    const loc = getNumFmt() === 'id' ? 'id-ID' : 'en-GB';
+    const key = JSON.stringify(o) + this.tz + loc;
     let f = this.fmts.get(key);
     if (!f) {
-      f = new Intl.DateTimeFormat('en-GB', { ...o, timeZone: this.tz === 'utc' ? 'UTC' : undefined });
+      f = new Intl.DateTimeFormat(loc, { ...o, timeZone: this.tz === 'utc' ? 'UTC' : undefined });
       this.fmts.set(key, f);
     }
     return f;
+  }
+
+  /** Jam:menit (24 jam) dengan titik dua di semua locale (id-ID bawaan memakai titik). */
+  private hm(d: Date): string {
+    const parts = this.fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+    const g = (t: string) => parts.find(x => x.type === t)?.value ?? '';
+    return `${g('hour')}:${g('minute')}`;
   }
 
   private tickFmt(time: Time, type: TickMarkType): string {
@@ -471,7 +550,7 @@ export class ChartView {
       case TickMarkType.DayOfMonth:
         return this.fmt({ day: 'numeric' }).format(d);
       default:
-        return this.fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+        return this.hm(d);
     }
   }
 

@@ -12,7 +12,7 @@ import { TFS, tfById } from './tf';
 import { keyOf, nameOf, parseKey, EX_NAME } from './types';
 import type { ChartType, Market } from './types';
 import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast } from './ui';
-import { autoDecimals, decimalsOf, fmtCompact, fmtNum, fmtPct, h } from './util';
+import { autoDecimals, avatar, decimalsOf, fmtCompact, fmtNum, fmtPct, h, setNumFmt } from './util';
 
 const VERSION = '0.1.0';
 const st = loadState();
@@ -20,6 +20,7 @@ if (!tfById(st.tf)) st.tf = DEFAULTS.tf;
 if (!parseKey(st.symbol)) st.symbol = DEFAULTS.symbol;
 if (!CHART_TYPES.some(t => t.id === st.type)) st.type = 'candles';
 
+setNumFmt(st.numfmt);
 const save = () => saveState(st);
 const markets = new Markets();
 const tickers = new TickerStore();
@@ -69,6 +70,14 @@ const chgEl = h('div', { class: 'chg' }, '');
 const tfBar = h('div', { class: 'tfbar' });
 const typeBtn = h('button', { class: 'tool', 'aria-label': 'Chart type', onClick: () => openTypeSheet(st.type, setType) }, ico('candles'));
 const drawBtn = h('button', { class: 'tool', 'aria-label': 'Drawing tools', onClick: () => toggleDraw() }, ico('pen'));
+const fxBtn = h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('fx'));
+const moreBtn = h('button', { class: 'tool', 'aria-label': 'More', onClick: () => openMore() }, ico('more'));
+const undoBtn = h('button', { class: 'tool', 'aria-label': 'Undo last change', disabled: true, onClick: () => draw.undo(true) }, ico('undo'));
+const redoBtn = h('button', { class: 'tool', 'aria-label': 'Redo last change', disabled: true, onClick: () => draw.redo(true) }, ico('redo'));
+const fsBtnTop = h('button', { class: 'tool', 'aria-label': 'Fullscreen', onClick: () => toggleFs() }, ico('full', 20));
+const fsBtnBtm = h('button', { class: 'tool', 'aria-label': 'Toggle fullscreen', onClick: () => toggleFs() }, ico('full', 20));
+const strip = h('div', { class: 'strip' });
+const btmBar = h('div', { class: 'btm' }, strip, drawBtn, fxBtn, moreBtn, undoBtn, redoBtn, fsBtnBtm);
 const chartEl = h('div', { class: 'chart' });
 const legendEl = h('div', { class: 'legend' });
 const msgEl = h('div', { class: 'chart-msg' });
@@ -79,12 +88,14 @@ const scaleBtns = (['auto', 'log', 'pct'] as const).map(s =>
 );
 const scaleBar = h('div', { class: 'scales' }, ...scaleBtns);
 
+const chartWrap = h('div', { class: 'chart-wrap' }, chartEl, legendEl, msgEl, scaleBar, jumpBtn);
 const pgChart = h(
   'section',
   { class: 'page on', id: 'pg-chart' },
-  h('header', { class: 'top' }, symBtn, h('div', { class: 'pr' }, priceEl, chgEl)),
-  h('div', { class: 'toolbar' }, tfBar, h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('fx')), drawBtn, typeBtn),
-  h('div', { class: 'chart-wrap' }, chartEl, legendEl, msgEl, scaleBar, jumpBtn),
+  h('header', { class: 'top' }, symBtn, h('div', { class: 'pr' }, priceEl, chgEl), fsBtnTop),
+  h('div', { class: 'toolbar' }, tfBar, typeBtn),
+  chartWrap,
+  btmBar,
 );
 
 const watchList = h('div', { class: 'list wl' });
@@ -108,7 +119,7 @@ const pgMenu = h(
 
 const navBtn = (id: 'chart' | 'watch' | 'menu', label: string, icon: string) =>
   h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => showPage(id) }, ico(icon, 22), h('span', null, label));
-const nav = h('nav', { class: 'bottom' }, navBtn('chart', 'Chart', 'chart'), navBtn('watch', 'Watchlist', 'list'), navBtn('menu', 'Menu', 'gear'));
+const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'list'), navBtn('chart', 'Chart', 'chart'), navBtn('menu', 'Menu', 'menu'));
 
 app.append(pgChart, pgWatch, pgMenu, nav);
 
@@ -122,6 +133,7 @@ const view = new ChartView(chartEl, legendEl, {
   grid: st.grid,
   scale: st.scale,
   ind: st.ind,
+  cd: st.cd,
 });
 
 const draw = new DrawController(view.drawLayer, view.drawStore, chartEl, view.chart);
@@ -131,7 +143,62 @@ draw.onMagnet = on => {
   save();
 };
 draw.setMagnet(!!st.magnet);
-pgChart.querySelector('.toolbar')!.after(draw.tray);
+chartWrap.append(draw.tray);
+draw.tray.classList.add('float');
+draw.onSync = () => {
+  undoBtn.disabled = !draw.canUndo;
+  redoBtn.disabled = !draw.canRedo;
+};
+
+/* Legend: ketuk panah di baris judul untuk melipat/membuka (mode HP). */
+const lgTg = h('button', { class: 'lg-tg', 'aria-label': 'Toggle legend', onClick: () => ((st.lgOff = !st.lgOff), save(), applyLegend()) }, ico('down', 14));
+legendEl.querySelector('.lg-title')!.append(lgTg);
+function applyLegend(): void {
+  legendEl.classList.toggle('lg-off', st.lgOff);
+}
+applyLegend();
+
+/* Toolbar gambar melayang: seret lewat pegangan; posisi disimpan sebagai pecahan area chart. */
+function placeBar(): void {
+  const bar = draw.tray;
+  if (bar.classList.contains('hide')) return;
+  const W = chartWrap.clientWidth, H = chartWrap.clientHeight, bw = bar.offsetWidth, bh = bar.offsetHeight;
+  if (!st.dbar) {
+    bar.style.left = '';
+    bar.style.top = '';
+    return;
+  }
+  bar.style.left = Math.round(st.dbar.x * Math.max(0, W - bw)) + 'px';
+  bar.style.top = Math.round(st.dbar.y * Math.max(0, H - bh)) + 'px';
+}
+{
+  let drag: { dx: number; dy: number; id: number } | null = null;
+  const g = draw.grip;
+  g.addEventListener('pointerdown', e => {
+    const r = draw.tray.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
+    g.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  g.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const w = chartWrap.getBoundingClientRect(), bar = draw.tray;
+    const W = w.width - bar.offsetWidth, H = w.height - bar.offsetHeight;
+    const x = Math.min(Math.max(0, e.clientX - drag.dx - w.left), Math.max(0, W));
+    const y = Math.min(Math.max(0, e.clientY - drag.dy - w.top), Math.max(0, H));
+    st.dbar = { x: W > 0 ? x / W : 0, y: H > 0 ? y / H : 0 };
+    bar.style.left = Math.round(x) + 'px';
+    bar.style.top = Math.round(y) + 'px';
+  });
+  const end = (e: PointerEvent): void => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    save();
+  };
+  g.addEventListener('pointerup', end);
+  g.addEventListener('pointercancel', end);
+  new ResizeObserver(placeBar).observe(chartWrap);
+}
 
 /* Tombol Auto padam setelah sumbu harga digeser manual; ketuk lagi untuk kembali otomatis. */
 const syncAuto = () => void setTimeout(() => scaleBtns[0].classList.toggle('on', st.scale === 'auto' && view.isAuto()), 50);
@@ -168,6 +235,64 @@ function renderTfBar(): void {
   );
 }
 
+/** Strip simbol di toolbar bawah: simbol aktif + watchlist; ketuk = buka simbol. */
+function renderStrip(): void {
+  const keys = [keyOf(market), ...st.watch.filter(k => k !== keyOf(market))];
+  strip.replaceChildren(
+    ...keys.map(k => {
+      const p = parseKey(k);
+      if (!p) return h('span');
+      const t = tickers.map.get(k);
+      return h(
+        'button',
+        { class: 'chip-s' + (k === keyOf(market) ? ' on' : ''), 'data-key': k, onClick: () => k !== keyOf(market) && openMarket(markets.byKey.get(k) || resolveMarket(k)) },
+        h('b', null, nameOf(p)),
+        t && isFinite(t.chg) ? h('i', { class: t.chg >= 0 ? 'up' : 'dn' }, fmtPct(t.chg)) : h('i'),
+      );
+    }),
+  );
+  const on = strip.querySelector('.on') as HTMLElement | null;
+  if (on) strip.scrollLeft = Math.max(0, on.offsetLeft - 8);
+}
+
+let fs = false;
+function toggleFs(): void {
+  fs = !fs;
+  document.documentElement.classList.toggle('fs', fs);
+  const ic = ico(fs ? 'unfull' : 'full', 20);
+  fsBtnBtm.replaceChildren(ic);
+  fsBtnBtm.classList.toggle('on', fs);
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+}
+
+function openMore(): void {
+  const body = h('div', { class: 'settings' });
+  let sh: { close: () => void } | null = null;
+  const row = (label: string, icon: string, fn: () => void) =>
+    h('button', { class: 'set-row more-row', onClick: () => { sh?.close(); fn(); } }, h('span', { class: 'more-l' }, ico(icon, 18), h('span', null, label)));
+  const onOff: Array<['on' | 'off', string]> = [['on', 'On'], ['off', 'Off']];
+  const render = (): void =>
+    body.replaceChildren(
+      row('Chart type', 'candles', () => openTypeSheet(st.type, setType)),
+      seg<'auto' | 'log' | 'pct'>('Price scale', [['auto', 'Auto'], ['log', 'Log'], ['pct', '%']], st.scale, v => (setScale(v), render())),
+      seg('Volume', onOff, st.vol ? 'on' : 'off', v => {
+        st.vol = v === 'on';
+        save();
+        view.setVolume(st.vol);
+        render();
+      }),
+      seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => {
+        st.layout = v;
+        save();
+        setLayoutPref(v);
+        render();
+      }),
+      row('Settings', 'gear', () => showPage('menu')),
+    );
+  render();
+  sh = openSheet('More', body);
+}
+
 function openAllTf(): void {
   openTfSheet(
     tf.id,
@@ -183,7 +308,7 @@ function openAllTf(): void {
 }
 
 function updateHeader(): void {
-  symBtn.replaceChildren(h('b', null, nameOf(market)), h('small', null, `${EX_NAME[market.ex]} · ${market.type === 'perp' ? 'Perpetual' : 'Spot'}`), ico('down', 14));
+  symBtn.replaceChildren(avatar(market.base || market.id, 30), h('div', { class: 'sym-t' }, h('b', null, nameOf(market)), h('small', null, `${EX_NAME[market.ex]} · ${market.type === 'perp' ? 'Perpetual' : 'Spot'}`)), ico('down', 14));
   const last = feed.candles[feed.candles.length - 1];
   const dec = markets.byKey.has(keyOf(market)) ? decimalsOf(market.tick) : last ? autoDecimals(last.close) : 2;
   if (last) {
@@ -212,6 +337,7 @@ function openMarket(m: Market, nextTf?: string): void {
   view.setStatus('loading');
   msgEl.textContent = 'Loading…';
   renderTfBar();
+  renderStrip();
   updateHeader();
   void feed.open(m, tf);
   void refreshTickers([catOf(m)]);
@@ -241,6 +367,7 @@ function toggleDraw(): void {
   draw.tray.classList.toggle('hide', !open);
   drawBtn.classList.toggle('on', open);
   if (!open) draw.reset();
+  else placeBar();
 }
 
 function pickSymbol(): void {
@@ -269,6 +396,7 @@ function addToWatch(): void {
       st.watch = st.watch.includes(k) ? st.watch.filter(x => x !== k) : [...st.watch, k];
       save();
       renderWatch();
+      renderStrip();
       void refreshTickers(st.watch.map(catFromKey));
     },
   });
@@ -303,6 +431,7 @@ function renderWatch(): void {
                 st.watch = st.watch.filter(x => x !== k);
                 save();
                 renderWatch();
+                renderStrip();
               },
             },
             ico('close', 18),
@@ -340,6 +469,7 @@ async function refreshTickers(extra: string[] = []): Promise<void> {
   if (page === 'watch') st.watch.forEach(k => cats.add(catFromKey(k)));
   await tickers.refresh(cats);
   updateHeader();
+  renderStrip();
   if (page === 'watch') renderWatch();
 }
 
@@ -419,12 +549,27 @@ function renderSettings(): void {
       view.setGrid(st.grid);
       renderSettings();
     }),
+    seg<'on' | 'off'>('Bar countdown', [['on', 'On'], ['off', 'Off']], st.cd ? 'on' : 'off', v => {
+      st.cd = v === 'on';
+      save();
+      view.setCountdown(st.cd);
+      renderSettings();
+    }),
+    seg<'en' | 'id'>('Number format', [['en', '1,234.56'], ['id', '1.234,56']], st.numfmt, v => {
+      st.numfmt = v;
+      save();
+      setNumFmt(v);
+      view.setNumFmt();
+      updateHeader();
+      renderSettings();
+    }),
     h(
       'div',
       { class: 'about' },
       h('b', null, `Apotheosis ${VERSION}`),
       h('p', null, 'Technical-analysis charts for Bybit and Bitget (spot and perpetual). Market data comes from the public APIs of both exchanges. No account, no API key, no trading.'),
       h('p', null, 'Charts powered by TradingView Lightweight Charts™ (Apache-2.0), © TradingView, Inc. Apotheosis is an independent app and is not affiliated with TradingView, Bybit or Bitget.'),
+      h('p', { class: 'small' }, 'Icons: Lucide (ISC license), lucide.dev.'),
       h('p', { class: 'small' }, 'Not financial advice. Market data may be delayed or incomplete.'),
     ),
   );
@@ -485,6 +630,10 @@ function openIndicators(): void {
 
 (window as any).__apoBack = (): boolean => {
   if (closeTopSheet()) return true;
+  if (fs) {
+    toggleFs();
+    return true;
+  }
   if (page === 'chart') {
     if (draw.cancel()) return true;
     if (!draw.tray.classList.contains('hide')) {
@@ -503,6 +652,7 @@ function openIndicators(): void {
 
 view.setMarket(market, tf);
 renderTfBar();
+renderStrip();
 updateHeader();
 showPage('chart');
 void feed.open(market, tf);
@@ -521,4 +671,4 @@ void markets
   });
 void refreshTickers();
 
-(window as any).__apo = { feed, view, st, draw, markets, tickers, openMarket, setTf, setType, showPage, version: VERSION, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };
+(window as any).__apo = { feed, view, st, draw, markets, tickers, openMarket, setTf, setType, showPage, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };

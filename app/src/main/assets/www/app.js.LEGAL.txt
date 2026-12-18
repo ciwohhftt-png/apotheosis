@@ -7,3 +7,35 @@ lightweight-charts/dist/lightweight-charts.production.mjs:
    * Copyright (c) 2026 TradingView, Inc.
    * Licensed under Apache License 2.0 https://www.apache.org/licenses/LICENSE-2.0
    */
+
+lucide/dist/esm/icons/chart-candlestick.mjs:
+lucide/dist/esm/icons/chart-line.mjs:
+lucide/dist/esm/icons/check.mjs:
+lucide/dist/esm/icons/chevron-down.mjs:
+lucide/dist/esm/icons/chevrons-right.mjs:
+lucide/dist/esm/icons/ellipsis.mjs:
+lucide/dist/esm/icons/grip-vertical.mjs:
+lucide/dist/esm/icons/list.mjs:
+lucide/dist/esm/icons/magnet.mjs:
+lucide/dist/esm/icons/maximize.mjs:
+lucide/dist/esm/icons/menu.mjs:
+lucide/dist/esm/icons/minimize.mjs:
+lucide/dist/esm/icons/pen-line.mjs:
+lucide/dist/esm/icons/pencil.mjs:
+lucide/dist/esm/icons/plus.mjs:
+lucide/dist/esm/icons/redo-2.mjs:
+lucide/dist/esm/icons/ruler.mjs:
+lucide/dist/esm/icons/search.mjs:
+lucide/dist/esm/icons/settings.mjs:
+lucide/dist/esm/icons/square.mjs:
+lucide/dist/esm/icons/trash.mjs:
+lucide/dist/esm/icons/type.mjs:
+lucide/dist/esm/icons/undo-2.mjs:
+lucide/dist/esm/icons/x.mjs:
+lucide/dist/esm/lucide.mjs:
+  /**
+   * @license lucide v1.94.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   */

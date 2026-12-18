@@ -1,0 +1,77 @@
+import type { ISeriesPrimitive, ISeriesPrimitiveAxisView, Time } from 'lightweight-charts';
+import { fmtCountdown } from './util';
+
+export interface LastEnv {
+  /** Harga penutupan bar terakhir yang tampil di seri harga (HA = nilai HA); null bila belum ada data. */
+  price(): number | null;
+  /** Warna label harga terakhir bawaan LWC (naik/turun/aksen). */
+  color(): string;
+  /** Sisa ms sampai bar terakhir tutup; null bila tidak diketahui. */
+  remain(): number | null;
+  on(): boolean;
+}
+
+/** Tinggi label sumbu LWC (px CSS) untuk fontSize 11: rumus LWC (font + 2 x 2.5/12 x font) dibulatkan ke piksel bitmap genap/ganjil mengikuti tinggi tick. */
+export function axisLabelH(fontSize = 11): number {
+  const r = window.devicePixelRatio || 1;
+  let b = Math.round((fontSize + (2 * 2.5 * fontSize) / 12) * r);
+  const tick = Math.max(1, Math.floor(r));
+  if (b % 2 !== tick % 2) b++;
+  return b / r;
+}
+
+/**
+ * Hitung mundur tutup bar: label kedua di sumbu harga, menempel tepat di bawah label harga terakhir bawaan LWC
+ * (warna sama, tanpa tick), seperti pil dua baris di TradingView. fixedCoordinate = posisi tetap (tidak digeser
+ * algoritma anti-tabrakan LWC). Repaint tiap 1 dtk lewat refresh() (ChartView mengatur timernya).
+ */
+export class LastBar implements ISeriesPrimitive<Time> {
+  private p: any = null;
+  private show = false;
+  private fy = 0;
+  private txt = '';
+  private col = '#787B86';
+  text(): string {
+    return this.show ? this.txt : '';
+  }
+  private readonly v: ISeriesPrimitiveAxisView = {
+    coordinate: () => -1e6,
+    fixedCoordinate: () => this.fy,
+    text: () => this.txt,
+    textColor: () => '#FFFFFF',
+    backColor: () => this.col,
+    visible: () => this.show,
+    tickVisible: () => false,
+  };
+  private readonly vs: readonly ISeriesPrimitiveAxisView[] = [this.v];
+
+  constructor(private env: LastEnv) {}
+
+  attached(p: any): void {
+    this.p = p;
+  }
+  detached(): void {
+    this.p = null;
+  }
+  priceAxisViews(): readonly ISeriesPrimitiveAxisView[] {
+    return this.vs;
+  }
+  updateAllViews(): void {
+    this.show = false;
+    const p = this.p;
+    const e = this.env;
+    if (!p || !e.on()) return;
+    const pr = e.price();
+    const rem = e.remain();
+    if (pr === null || rem === null || rem < 0) return;
+    const y = p.series.priceToCoordinate(pr);
+    if (y === null || y < 0 || y > p.chart.paneSize(0).height) return;
+    this.fy = y + axisLabelH();
+    this.txt = fmtCountdown(rem);
+    this.col = e.color();
+    this.show = true;
+  }
+  refresh(): void {
+    this.p?.requestUpdate();
+  }
+}
