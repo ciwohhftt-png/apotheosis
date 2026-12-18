@@ -14,9 +14,11 @@ import {
 } from 'lightweight-charts';
 import type { IChartApi, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts';
 import type { IndCfg } from './indicators';
+import { DrawStore } from './draw';
+import { DrawLayer } from './drawview';
 import { Indicators } from './indview';
 import type { Candle, ChartType, Market, TF } from './types';
-import { EX_NAME, nameOf } from './types';
+import { EX_NAME, keyOf, nameOf } from './types';
 import { decimalsOf, fmtCompact, fmtNum, fmtPct } from './util';
 
 export type ThemeName = 'dark' | 'light';
@@ -101,6 +103,11 @@ export class ChartView {
   data: Candle[] = [];
   private readonly ind: Indicators;
   private readonly el: HTMLElement;
+  readonly drawStore = new DrawStore();
+  /** TF + simbol milik `data` yang sedang tampil: gambar memakai ini supaya tidak meleset saat data baru belum tiba. */
+  private dataTf: TF | null = null;
+  private dataKey = '';
+  readonly drawLayer = new DrawLayer(this.drawStore, { bars: () => this.data, tf: () => this.dataTf, key: () => this.dataKey, dec: () => this.dec, tick: () => this.tick, snapVals: i => this.snapAt(i), theme: () => this.theme });
   type: ChartType;
   theme: ThemeName;
   tz: 'local' | 'utc';
@@ -163,6 +170,7 @@ export class ChartView {
     this.ind = new Indicators(this.chart, o.ind, t.mut);
     this.ind.build(o.ind);
     this.ind.attach(this.main);
+    this.main.attachPrimitive(this.drawLayer);
     new ResizeObserver(() => this.layout()).observe(el);
 
     // Legenda (kiri atas, seperti TradingView)
@@ -244,6 +252,8 @@ export class ChartView {
     // (frame-frame antara akan terlihat seperti "di ujung kiri" dan memicu muat-lama yang tak perlu).
     if (reset) this.chart.timeScale().applyOptions({ barSpacing: SPACING, rightOffset: RIGHT_OFFSET });
     this.data = cs;
+    this.dataTf = this.tf;
+    this.dataKey = this.market ? keyOf(this.market) : '';
     this.ha = [];
     this.main.setData(this.mainData());
     this.vol.setData(cs.map(volBar));
@@ -287,6 +297,7 @@ export class ChartView {
     this.ha = [];
     this.main.setData(this.mainData());
     this.ind.attach(this.main);
+    this.main.attachPrimitive(this.drawLayer);
     this.updateBaseline();
   }
 
@@ -376,6 +387,16 @@ export class ChartView {
     if (t === 'line' || t === 'area' || t === 'baseline') return { time: toT(c.time), value: c.close };
     if (t === 'ha') return ohlc(this.ha[i]);
     return ohlc(c);
+  }
+
+  /** Harga yang bisa ditempeli magnet pada bar i, sesuai tipe chart yang tampil: garis/area/baseline = close, Heikin Ashi = OHLC HA, lainnya = OHLC asli. */
+  private snapAt(i: number): number[] | null {
+    const c = this.data[i];
+    if (!c) return null;
+    const t = this.type;
+    if (t === 'line' || t === 'area' || t === 'baseline') return [c.close];
+    const b = t === 'ha' ? this.ha[i] : c;
+    return b ? [b.open, b.high, b.low, b.close] : null;
   }
 
   private updateBaseline(): void {

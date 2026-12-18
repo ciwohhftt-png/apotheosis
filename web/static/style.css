@@ -103,3 +103,20 @@ nav.bottom{display:flex;border-top:1px solid var(--bd);background:var(--bg)}
 .lg-ind b{font-weight:500;margin-right:7px}
 .sheet .settings{overflow-y:auto;min-height:0}
 .num{width:120px;text-align:right;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:5px 8px}
+.drawbar{display:flex;align-items:center;border-bottom:1px solid var(--bd);background:var(--bg)}
+.drawbar.hide{display:none}
+.dtools{display:flex;flex:1;min-width:0;overflow-x:auto;gap:2px;padding:2px 4px;scrollbar-width:none}
+.dtools::-webkit-scrollbar{display:none}
+.dfix{display:flex;align-items:center;padding:0 2px;border-left:1px solid var(--bd)}
+.dfix:empty{display:none}
+.dt{flex:none;width:52px;height:44px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--mut);font-size:9px;line-height:1.1}
+.dfix .dt{width:40px}
+.dt.on{color:var(--acc);background:var(--sel)}
+.dt:disabled{opacity:.3}
+.dt:active{background:var(--hover)}
+.txt{padding:4px 14px 16px}
+.txt-in{width:100%;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);padding:11px 12px;font-size:16px;outline:0}
+.txt-in:focus{border-color:var(--acc)}
+.txt-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+.btn{padding:9px 20px;border-radius:8px;border:1px solid var(--bd);color:var(--fg)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}

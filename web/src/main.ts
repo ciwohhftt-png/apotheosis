@@ -1,5 +1,6 @@
 import { ChartView } from './chart';
 import type { ThemeName } from './chart';
+import { DrawController } from './drawui';
 import { EXCHANGES } from './exchanges';
 import { Feed } from './feed';
 import type { FeedStatus } from './feed';
@@ -57,6 +58,7 @@ const priceEl = h('div', { class: 'price' }, '–');
 const chgEl = h('div', { class: 'chg' }, '');
 const tfBar = h('div', { class: 'tfbar' });
 const typeBtn = h('button', { class: 'tool', 'aria-label': 'Chart type', onClick: () => openTypeSheet(st.type, setType) }, ico('candles'));
+const drawBtn = h('button', { class: 'tool', 'aria-label': 'Drawing tools', onClick: () => toggleDraw() }, ico('pen'));
 const chartEl = h('div', { class: 'chart' });
 const legendEl = h('div', { class: 'legend' });
 const msgEl = h('div', { class: 'chart-msg' });
@@ -71,7 +73,7 @@ const pgChart = h(
   'section',
   { class: 'page on', id: 'pg-chart' },
   h('header', { class: 'top' }, symBtn, h('div', { class: 'pr' }, priceEl, chgEl)),
-  h('div', { class: 'toolbar' }, tfBar, h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('fx')), typeBtn),
+  h('div', { class: 'toolbar' }, tfBar, h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('fx')), drawBtn, typeBtn),
   h('div', { class: 'chart-wrap' }, chartEl, legendEl, msgEl, scaleBar, jumpBtn),
 );
 
@@ -111,6 +113,15 @@ const view = new ChartView(chartEl, legendEl, {
   scale: st.scale,
   ind: st.ind,
 });
+
+const draw = new DrawController(view.drawLayer, view.drawStore, chartEl, view.chart);
+draw.setSymbol(st.symbol);
+draw.onMagnet = on => {
+  st.magnet = on;
+  save();
+};
+draw.setMagnet(!!st.magnet);
+pgChart.querySelector('.toolbar')!.after(draw.tray);
 
 /* Tombol Auto padam setelah sumbu harga digeser manual; ketuk lagi untuk kembali otomatis. */
 const syncAuto = () => void setTimeout(() => scaleBtns[0].classList.toggle('on', st.scale === 'auto' && view.isAuto()), 50);
@@ -185,6 +196,7 @@ function openMarket(m: Market, nextTf?: string): void {
   st.symbol = keyOf(m);
   st.tf = tf.id;
   save();
+  draw.setSymbol(st.symbol);
   view.setMarket(m, tf);
   syncAuto();
   view.setStatus('loading');
@@ -212,6 +224,13 @@ function setScale(s: 'auto' | 'log' | 'pct'): void {
   save();
   view.setScale(s);
   scaleBtns.forEach(b => b.classList.toggle('on', b.getAttribute('data-s') === s));
+}
+
+function toggleDraw(): void {
+  const open = draw.tray.classList.contains('hide');
+  draw.tray.classList.toggle('hide', !open);
+  drawBtn.classList.toggle('on', open);
+  if (!open) draw.reset();
 }
 
 function pickSymbol(): void {
@@ -440,6 +459,13 @@ function openIndicators(): void {
 
 (window as any).__apoBack = (): boolean => {
   if (closeTopSheet()) return true;
+  if (page === 'chart') {
+    if (draw.cancel()) return true;
+    if (!draw.tray.classList.contains('hide')) {
+      toggleDraw();
+      return true;
+    }
+  }
   if (page !== 'chart') {
     showPage('chart');
     return true;
@@ -469,4 +495,4 @@ void markets
   });
 void refreshTickers();
 
-(window as any).__apo = { feed, view, st, markets, tickers, openMarket, setTf, setType, showPage, version: VERSION };
+(window as any).__apo = { feed, view, st, draw, markets, tickers, openMarket, setTf, setType, showPage, version: VERSION };

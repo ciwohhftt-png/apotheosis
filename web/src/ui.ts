@@ -18,6 +18,22 @@ const PATHS: Record<string, string> = {
   jump: '<path d="M7 6l6 6-6 6M13 6l6 6-6 6"/>',
   fx: '<path d="M4 20c4 0 3-16 8-16M5 10h7"/><path d="M13 13l7 7M20 13l-7 7"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+  trend: '<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.7"/><circle cx="20" cy="5" r="1.7"/>',
+  ray: '<path d="M4 18L22 6"/><circle cx="4" cy="18" r="1.7"/><circle cx="13" cy="12" r="1.4"/>',
+  hline: '<path d="M3 12h18"/><circle cx="12" cy="12" r="1.7"/>',
+  vline: '<path d="M12 3v18"/><circle cx="12" cy="12" r="1.7"/>',
+  rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>',
+  channel: '<path d="M3 14L17 4M7 20L21 10"/><path d="M3 14l4 6M17 4l4 6" stroke-dasharray="2 2"/>',
+  fib: '<path d="M3 4h18M3 9h18M3 15h18M3 20h18"/><path d="M6 20L18 4" stroke-dasharray="2 2"/>',
+  fibext: '<path d="M3 5h18M3 11h18M3 17h18"/><path d="M4 19l5-8 4 5 6-11"/>',
+  measure: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  magnet: '<path d="M6 4v8a6 6 0 0012 0V4"/><path d="M6 8h4M14 8h4"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-4"/>',
+  redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h4"/>',
+  clear: '<path d="M4 7h16M10 4h4M6 7l1 13h10l1-13"/><path d="M10 11l4 4M14 11l-4 4"/>',
+  trash: '<path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
 };
 
 export function ico(name: keyof typeof PATHS | string, size = 20): HTMLElement {
@@ -76,6 +92,45 @@ export function closeTopSheet(): boolean {
   if (!f) return false;
   f();
   return true;
+}
+
+/** Sheet satu kolom teks (alat Teks). onOk hanya bila isi tidak kosong; Cancel / ditutup / kosong = onCancel. */
+export function askText(title: string, init: string, onOk: (t: string) => void, onCancel: () => void): void {
+  const input = h('input', { class: 'txt-in', type: 'text', maxlength: 200, placeholder: 'Type text', autocomplete: 'off', spellcheck: 'false', value: init }) as HTMLInputElement;
+  let fin = false;
+  const done = (yes: boolean): void => {
+    if (fin) return;
+    fin = true;
+    const v = input.value.trim();
+    sheet.close();
+    if (yes && v) onOk(v);
+    else onCancel();
+  };
+  const sheet = openSheet(
+    title,
+    h(
+      'div',
+      { class: 'txt' },
+      input,
+      h('div', { class: 'txt-btns' }, h('button', { class: 'btn', onClick: () => done(false) }, 'Cancel'), h('button', { class: 'btn pri', onClick: () => done(true) }, 'Done')),
+    ),
+    {
+      onClose: () => {
+        if (fin) return;
+        fin = true;
+        onCancel();
+      },
+    },
+  );
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') done(true);
+    else if (e.key === 'Escape') {
+      e.stopPropagation();
+      done(false);
+    }
+  });
+  input.focus();
+  setTimeout(() => input.focus(), 120);
 }
 
 /* ------------------------------ pencarian simbol ------------------------------ */

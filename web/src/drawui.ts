@@ -1,0 +1,559 @@
+import type { IChartApi } from 'lightweight-charts';
+import { MAX_DRAW, NEED, newId } from './draw';
+import type { DPt, DrawKind, Drawing, DrawStore } from './draw';
+import type { Cur, DrawLayer, S } from './drawview';
+import { askText, ico, toast } from './ui';
+import { h } from './util';
+
+/** Alat yang tampil di tray (tiap item Tahap D menambah satu entri). */
+export const TOOLS: Array<{ kind: DrawKind; icon: string; label: string; hint: string }> = [
+  { kind: 'trend', icon: 'trend', label: 'Trend', hint: 'Trend line: tap two points, or drag' },
+  { kind: 'ray', icon: 'ray', label: 'Ray', hint: 'Ray: tap two points, or drag' },
+  { kind: 'hline', icon: 'hline', label: 'H-line', hint: 'Horizontal line: tap or drag, release to place' },
+  { kind: 'vline', icon: 'vline', label: 'V-line', hint: 'Vertical line: tap or drag, release to place' },
+  { kind: 'rect', icon: 'rect', label: 'Rect', hint: 'Rectangle: tap two corners, or drag' },
+  { kind: 'channel', icon: 'channel', label: 'Channel', hint: 'Parallel channel: tap 3 points (2 for the base line, 1 for the width)' },
+  { kind: 'fib', icon: 'fib', label: 'Fib', hint: 'Fib retracement: tap two points, or drag' },
+  { kind: 'fibext', icon: 'fibext', label: 'Fib ext', hint: 'Fib extension: tap 3 points (start, end of the move, end of the pullback)' },
+  { kind: 'measure', icon: 'measure', label: 'Measure', hint: 'Measure: tap two points, or drag' },
+  { kind: 'text', icon: 'text', label: 'Text', hint: 'Text: tap where it goes, then type. Tap the selected text again to edit it' },
+];
+
+/** Seretan gambar terpilih: idx >= 0 = satu titik, -1 = seluruh gambar (S0 = posisi layar awal semua titik). */
+interface Edit {
+  d: Drawing;
+  idx: number;
+  S0: S[];
+  /** Titik data awal (untuk mengunci sumbu: hline hanya harga, vline hanya waktu). */
+  P0: DPt[];
+}
+
+interface Gest {
+  x0: number;
+  y0: number;
+  moved: boolean;
+  first: boolean;
+  edit?: Edit;
+}
+
+/** Calon ketukan: gestur yang tidak diambil alih (LWC tetap menerimanya); jadi ketukan kalau dilepas dekat + cepat. */
+interface Tap {
+  x: number;
+  y: number;
+  t: number;
+}
+
+const MOVE_PX = 10;
+/** Toleransi (px): pegangan titik, badan gambar terpilih, pilih lewat ketukan; geser <= DRAG_PX masih ketukan. */
+const GRAB_PT = 18;
+const GRAB_BODY = 12;
+const PICK_PX = 10;
+const DRAG_PX = 3;
+/** Ketukan = bergeser <= TAP_PX dan dilepas dalam TAP_MS. Dideteksi sendiri: LWC membuang ketukan kedua yang <500 ms dan >= 5 px (mouse) / 30 px (sentuh) dari yang pertama, jadi subscribeClick tidak andal. */
+const TAP_PX = 8;
+const TAP_MS = 600;
+/** Mouse sintetis yang datang tepat setelah sentuhan diabaikan. */
+const MOUSE_GUARD = 450;
+
+/** Garis horizontal hanya bergeser di sumbu harga, garis vertikal hanya di sumbu waktu. */
+const lock = (k: DrawKind, old: DPt, q: DPt): DPt => (k === 'hline' ? { t: old.t, p: q.p } : k === 'vline' ? { t: q.t, p: old.p } : q);
+
+/**
+ * Input gambar. Listener CAPTURE touch+mouse di chartEl (LWC memakai touch/mouse, bukan pointer):
+ * event diambil alih hanya saat alat aktif (atau menyentuh pegangan/badan gambar terpilih), sisanya
+ * lolos ke LWC. Sentuhan 2 jari selalu lolos (cubit-zoom).
+ */
+export class DrawController {
+  tool: DrawKind | null = null;
+  readonly tray: HTMLElement;
+  private g: Gest | null = null;
+  private lastTouch = -1e9;
+  private btn = new Map<DrawKind, HTMLElement>();
+  private delBtn!: HTMLButtonElement;
+  private undoBtn!: HTMLButtonElement;
+  private redoBtn!: HTMLButtonElement;
+  private clrBtn!: HTMLButtonElement;
+  private tap: Tap | null = null;
+  /** true selama sheet isi teks terbuka (modal): pratinjau tidak boleh bergerak, Escape ditangani sheet. */
+  private busy = false;
+  /** Magnet: titik yang ditaruh / diseret ditarik ke O/H/L/C bar terdekat (<= SNAP_PX). Disimpan lewat onMagnet (main.ts -> st.magnet). */
+  magnet = false;
+  onMagnet: (on: boolean) => void = () => {};
+  private magBtn!: HTMLButtonElement;
+
+  constructor(readonly layer: DrawLayer, readonly store: DrawStore, private el: HTMLElement, private chart: IChartApi) {
+    const cap = { capture: true, passive: false } as const;
+    el.addEventListener('touchstart', this.onTs, cap);
+    el.addEventListener('touchmove', this.onTm, cap);
+    el.addEventListener('touchend', this.onTe, cap);
+    el.addEventListener('touchcancel', this.onTc, cap);
+    el.addEventListener('mousedown', this.onMd, true);
+    window.addEventListener('mousemove', this.onMm, true);
+    window.addEventListener('mouseup', this.onMu, true);
+    window.addEventListener('keydown', e => {
+      if (this.busy) return;
+      if (e.key === 'Escape') this.cancel();
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && !(e.target instanceof HTMLInputElement)) this.del();
+      else if ((e.ctrlKey || e.metaKey) && !(e.target instanceof HTMLInputElement)) {
+        const k = e.key.toLowerCase();
+        if (k === 'z' || k === 'y') {
+          e.preventDefault();
+          if (k === 'y' || e.shiftKey) this.redo();
+          else this.undo();
+        }
+      }
+    });
+    store.onChange = () => {
+      layer.refresh();
+      this.sync();
+    };
+    this.tray = this.build();
+  }
+
+  /* ---------------- status ---------------- */
+
+  setSymbol(key: string): void {
+    if (key === this.store.key) return;
+    this.reset();
+    this.store.setSymbol(key);
+  }
+
+  pick(kind: DrawKind): void {
+    this.layer.cur = null;
+    this.g = null;
+    this.layer.sel = null;
+    if (this.tool === kind) this.tool = null;
+    else {
+      this.tool = kind;
+      toast(TOOLS.find(t => t.kind === kind)?.hint ?? '');
+    }
+    this.layer.refresh();
+    this.sync();
+  }
+
+  /** Back/Escape: batalkan gambar yang sedang dibuat, lalu alat aktif, lalu pilihan. true bila ada yang dibatalkan. */
+  cancel(): boolean {
+    if (this.layer.cur) {
+      this.layer.cur = null;
+      this.g = null;
+    } else if (this.tool) this.tool = null;
+    else if (this.layer.sel) this.layer.sel = null;
+    else return false;
+    this.layer.refresh();
+    this.sync();
+    return true;
+  }
+
+  /** Tray ditutup / simbol ganti: batalkan semuanya. */
+  reset(): void {
+    this.layer.cur = null;
+    this.g = null;
+    this.tool = null;
+    this.layer.sel = null;
+    this.layer.refresh();
+    this.sync();
+  }
+
+  /* ---------------- tray ---------------- */
+
+  private build(): HTMLElement {
+    const strip = h(
+      'div',
+      { class: 'dtools' },
+      ...TOOLS.map(t => {
+        const b = h('button', { class: 'dt', 'data-k': t.kind, 'aria-label': t.hint, onClick: () => this.pick(t.kind) }, ico(t.icon, 20), h('span', null, t.label));
+        this.btn.set(t.kind, b);
+        return b;
+      }),
+    );
+    const act = (label: string, icon: string, text: string, fn: () => void) =>
+      h('button', { class: 'dt', 'aria-label': label, disabled: true, onClick: fn }, ico(icon, 20), h('span', null, text));
+    this.undoBtn = act('Undo', 'undo', 'Undo', () => this.undo());
+    this.redoBtn = act('Redo', 'redo', 'Redo', () => this.redo());
+    this.delBtn = act('Delete drawing', 'trash', 'Delete', () => this.del());
+    this.clrBtn = act('Clear all drawings', 'clear', 'Clear', () => this.clearAll());
+    this.magBtn = h('button', { class: 'dt', 'aria-label': 'Magnet', 'aria-pressed': 'false', onClick: () => this.setMagnet(!this.magnet, true) }, ico('magnet', 20), h('span', null, 'Magnet'));
+    return h('div', { class: 'drawbar hide' }, strip, h('div', { class: 'dfix' }, this.magBtn, this.undoBtn, this.redoBtn, this.delBtn, this.clrBtn));
+  }
+
+  private sync(): void {
+    for (const [k, b] of this.btn) b.classList.toggle('on', this.tool === k);
+    this.delBtn.disabled = !this.layer.sel;
+    this.undoBtn.disabled = !this.store.canUndo;
+    this.redoBtn.disabled = !this.store.canRedo;
+    this.clrBtn.disabled = !this.store.items.length;
+    this.magBtn.classList.toggle('on', this.magnet);
+    this.magBtn.setAttribute('aria-pressed', String(this.magnet));
+  }
+
+  /** Nyalakan/matikan magnet. `user` = dari ketukan tombol (simpan + toast); dari pemuat state cukup menyelaraskan tombol. */
+  setMagnet(on: boolean, user = false): void {
+    this.magnet = on;
+    this.sync();
+    if (!user) return;
+    this.onMagnet(on);
+    toast(on ? 'Magnet on: points snap to open, high, low, close' : 'Magnet off');
+  }
+
+  private hidden(): boolean {
+    return this.tray.classList.contains('hide');
+  }
+
+  /** Hapus gambar terpilih. */
+  private del(): void {
+    const id = this.layer.sel;
+    if (!id || this.hidden()) return;
+    this.layer.sel = null;
+    this.store.remove(id);
+  }
+
+  /** Undo: gambar yang sedang dibuat dibuang dulu; kalau tidak ada, kembalikan satu perubahan. */
+  undo(): void {
+    if (this.hidden() || this.drop()) return;
+    if (this.store.undo()) this.after();
+  }
+
+  redo(): void {
+    if (this.hidden() || this.drop()) return;
+    if (this.store.redo()) this.after();
+  }
+
+  /** Hapus semua gambar simbol aktif (bisa di-undo, tanpa konfirmasi). */
+  clearAll(): void {
+    if (this.hidden()) return;
+    this.drop();
+    if (this.store.clear()) {
+      this.after();
+      toast('All drawings removed');
+    }
+  }
+
+  /** Buang gambar yang sedang dibuat; true bila ada. */
+  private drop(): boolean {
+    if (!this.layer.cur) return false;
+    this.layer.cur = null;
+    this.g = null;
+    this.layer.refresh();
+    this.sync();
+    return true;
+  }
+
+  /** Setelah undo/redo/clear: lepas pilihan yang gambarnya sudah tidak ada. */
+  private after(): void {
+    const L = this.layer;
+    if (L.sel && !this.store.items.some(d => d.id === L.sel)) L.sel = null;
+    L.refresh();
+    this.sync();
+  }
+
+  /* ---------------- koordinat ---------------- */
+
+  private local(cx: number, cy: number): S {
+    const r = this.el.getBoundingClientRect();
+    return { x: cx - r.left, y: cy - r.top };
+  }
+
+  /** Titik hanya boleh di pane harga (bukan sumbu / pane indikator). */
+  private inPane(x: number, y: number): boolean {
+    const p = this.layer.pane();
+    return !!p && x >= 0 && y >= 0 && x <= p.w && y <= p.h;
+  }
+
+  private pt(x: number, y: number): DPt | null {
+    return this.layer.fromScreen(x, y);
+  }
+
+  /** Titik data untuk menaruh/menyeret SATU titik: dengan magnet menyala ditarik ke O/H/L/C. (Menggeser seluruh gambar memakai pt() mentah: bentuk harus tetap.) */
+  private spt(x: number, y: number, kind: DrawKind): DPt | null {
+    return this.magnet ? this.layer.snap(x, y, kind) : this.pt(x, y);
+  }
+
+  /* ---------------- gestur ---------------- */
+
+  /** true = gestur ini diambil alih (jangan sampai ke LWC). */
+  private begin(x: number, y: number): boolean {
+    if (!this.inPane(x, y)) return false;
+    if (!this.tool) return this.grab(x, y);
+    const pt = this.spt(x, y, this.tool);
+    if (!pt) return false;
+    const layer = this.layer;
+    const first = !layer.cur;
+    if (!layer.cur) layer.cur = { kind: this.tool, pts: [pt], float: pt };
+    else layer.cur.float = pt;
+    this.g = { x0: x, y0: y, moved: false, first };
+    layer.refresh();
+    return true;
+  }
+
+  /** Tanpa alat: sentuh pegangan / badan gambar terpilih = mulai seret (selain itu lolos ke LWC). */
+  private grab(x: number, y: number): boolean {
+    const L = this.layer;
+    const d = L.sel && !this.hidden() ? this.store.items.find(i => i.id === L.sel) : undefined;
+    if (!d) return false;
+    const q = { x, y };
+    const idx = L.hitPoint(d, q, GRAB_PT);
+    if (idx < 0 && L.dist(d, q) > GRAB_BODY) return false;
+    const S0 = L.screenPts(d.pts);
+    if (!S0) return false;
+    this.g = { x0: x, y0: y, moved: false, first: false, edit: { d, idx, S0, P0: d.pts.map(p => ({ ...p })) } };
+    return true;
+  }
+
+  /** Seret titik/badan; checkpoint undo diambil sekali, saat geseran pertama. Posisi dijepit ke pane harga. */
+  private drag(g: Gest, e: Edit, x: number, y: number): void {
+    const p = this.layer.pane();
+    if (!p) return;
+    if (!g.moved) {
+      if (Math.hypot(x - g.x0, y - g.y0) <= DRAG_PX) return;
+      g.moved = true;
+      this.store.checkpoint();
+    }
+    const cx = Math.max(0, Math.min(p.w, x));
+    const cy = Math.max(0, Math.min(p.h, y));
+    if (e.idx >= NEED[e.d.kind]) {
+      // sudut maya persegi: idx 2 = (x titik 1, y titik 2), idx 3 = (x titik 2, y titik 1)
+      const pt = this.spt(cx, cy, e.d.kind);
+      if (!pt) return;
+      const [a, b] = e.P0;
+      e.d.pts = e.idx === 2 ? [{ t: pt.t, p: a.p }, { t: b.t, p: pt.p }] : [{ t: a.t, p: pt.p }, { t: pt.t, p: b.p }];
+    } else if (e.idx >= 0) {
+      const pt = this.spt(cx, cy, e.d.kind);
+      if (!pt) return;
+      e.d.pts[e.idx] = lock(e.d.kind, e.P0[e.idx], pt);
+    } else {
+      const out: DPt[] = [];
+      for (const s of e.S0) {
+        const q = this.pt(s.x + cx - g.x0, s.y + cy - g.y0);
+        if (!q) return;
+        out.push(lock(e.d.kind, e.P0[out.length], q));
+      }
+      e.d.pts = out;
+    }
+    this.layer.refresh();
+  }
+
+  private move(x: number, y: number): void {
+    const g = this.g;
+    if (g?.edit) return this.drag(g, g.edit, x, y);
+    const cur = this.layer.cur;
+    if (!g || !cur) return;
+    if (Math.hypot(x - g.x0, y - g.y0) > MOVE_PX) g.moved = true;
+    const pt = this.spt(x, y, cur.kind);
+    if (pt) {
+      cur.float = pt;
+      this.layer.refresh();
+    }
+  }
+
+  private end(x: number, y: number): void {
+    const g = this.g;
+    if (g?.edit) {
+      this.drag(g, g.edit, x, y);
+      this.g = null;
+      if (g.moved) this.store.commit();
+      else if (g.edit.d.kind === 'text') this.editText(g.edit.d);
+      return;
+    }
+    const cur = this.layer.cur;
+    this.g = null;
+    if (!g || !cur) return;
+    const need = NEED[cur.kind];
+    const up = this.spt(x, y, cur.kind);
+    if (g.first) {
+      // ketuk: titik 1 di posisi sentuh; seret: titik 1 di awal, titik 2 di akhir seretan
+      if (need === 1) {
+        if (up) cur.pts[0] = up;
+      } else if (g.moved && up) cur.pts.push(up);
+    } else if (up) cur.pts.push(up);
+    cur.float = null;
+    if (cur.pts.length < need) this.layer.refresh();
+    else if (cur.kind === 'text') this.askNew(cur);
+    else this.finish(cur);
+  }
+
+  /** Gestur dibatalkan (sentuhan 2 jari / touchcancel): gambar yang baru mulai dibuang. */
+  private abort(): void {
+    const g = this.g;
+    this.g = null;
+    if (g?.edit) {
+      if (g.moved) this.store.commit();
+      return;
+    }
+    const cur = this.layer.cur;
+    if (!g || !cur) return;
+    if (g.first) this.layer.cur = null;
+    else cur.float = null;
+    this.layer.refresh();
+  }
+
+  /** Alat Teks: titik sudah ditaruh -> tanya isinya; Cancel / kosong = tidak jadi, alat kembali ke kursor. */
+  private askNew(cur: Cur): void {
+    this.busy = true;
+    this.layer.refresh();
+    askText(
+      'Text',
+      '',
+      t => {
+        this.busy = false;
+        this.finish(cur, t);
+      },
+      () => {
+        this.busy = false;
+        this.layer.cur = null;
+        this.tool = null;
+        this.layer.refresh();
+        this.sync();
+      },
+    );
+  }
+
+  /** Ketuk teks yang sudah terpilih = ubah isinya (bisa di-undo). */
+  private editText(d: Drawing): void {
+    this.busy = true;
+    askText(
+      'Edit text',
+      d.txt ?? '',
+      t => {
+        this.busy = false;
+        if (t === d.txt || !this.store.items.includes(d)) return;
+        this.store.checkpoint();
+        d.txt = t;
+        this.store.commit();
+      },
+      () => {
+        this.busy = false;
+      },
+    );
+  }
+
+  private finish(cur: Cur, txt?: string): void {
+    const d: Drawing = { id: newId(), kind: cur.kind, pts: cur.pts.slice(0, NEED[cur.kind]) };
+    if (txt !== undefined) d.txt = txt;
+    this.layer.cur = null;
+    this.tool = null;
+    if (!this.store.add(d)) toast(`Limit reached: ${MAX_DRAW} drawings per symbol`);
+    else this.layer.sel = d.id;
+    this.layer.refresh();
+    this.sync();
+  }
+
+  private hover(x: number, y: number): void {
+    const cur = this.layer.cur;
+    if (!cur || !cur.pts.length || this.g || this.busy || !this.inPane(x, y)) return;
+    const pt = this.spt(x, y, cur.kind);
+    if (!pt) return;
+    cur.float = pt;
+    this.layer.refresh();
+  }
+
+  /* ---------------- event ---------------- */
+
+  private far(cx: number, cy: number, tp: Tap): boolean {
+    const q = this.local(cx, cy);
+    return Math.hypot(q.x - tp.x, q.y - tp.y) > TAP_PX;
+  }
+
+  /** Jari/kursor dilepas: dekat + cepat = ketukan. */
+  private endTap(cx: number, cy: number): void {
+    const tp = this.tap;
+    this.tap = null;
+    if (!tp || !isFinite(cx) || performance.now() - tp.t > TAP_MS || this.far(cx, cy, tp)) return;
+    this.pickAt(tp.x, tp.y);
+  }
+
+  /** Ketukan tanpa alat: pilih gambar di bawah jari (<= PICK_PX), ketuk ruang kosong melepas pilihan. Hanya saat tray terbuka dan di pane harga. */
+  private pickAt(x: number, y: number): void {
+    if (this.tool || this.hidden() || !this.inPane(x, y)) return;
+    const hit = this.layer.hitBody({ x, y }, PICK_PX);
+    const id = hit ? hit.id : null;
+    if (id === this.layer.sel) return;
+    this.layer.sel = id;
+    this.layer.refresh();
+    this.sync();
+  }
+
+  private onTs = (e: TouchEvent): void => {
+    this.lastTouch = performance.now();
+    this.tap = null;
+    if (e.touches.length > 1) {
+      this.abort();
+      return; // 2 jari: lolos ke LWC
+    }
+    const t = e.touches[0];
+    if (!t) return;
+    const q = this.local(t.clientX, t.clientY);
+    if (!this.begin(q.x, q.y)) {
+      this.tap = { x: q.x, y: q.y, t: performance.now() };
+      return;
+    }
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+  };
+
+  private onTm = (e: TouchEvent): void => {
+    this.lastTouch = performance.now();
+    const t = e.touches[0];
+    if (this.tap && (e.touches.length > 1 || !t || this.far(t.clientX, t.clientY, this.tap))) this.tap = null;
+    if (!this.g) return;
+    if (t) {
+      const q = this.local(t.clientX, t.clientY);
+      this.move(q.x, q.y);
+    }
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+  };
+
+  private onTe = (e: TouchEvent): void => {
+    this.lastTouch = performance.now();
+    const t = e.changedTouches[0];
+    this.endTap(t ? t.clientX : NaN, t ? t.clientY : NaN);
+    if (!this.g) return;
+    if (t) {
+      const q = this.local(t.clientX, t.clientY);
+      this.end(q.x, q.y);
+    } else this.abort();
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+  };
+
+  private onTc = (e: TouchEvent): void => {
+    this.lastTouch = performance.now();
+    this.tap = null;
+    if (!this.g) return;
+    this.abort();
+    e.stopPropagation();
+  };
+
+  private onMd = (e: MouseEvent): void => {
+    if (e.button !== 0 || performance.now() - this.lastTouch < MOUSE_GUARD) return;
+    const q = this.local(e.clientX, e.clientY);
+    this.tap = null;
+    if (!this.begin(q.x, q.y)) {
+      this.tap = { x: q.x, y: q.y, t: performance.now() };
+      return;
+    }
+    e.stopPropagation();
+    e.preventDefault();
+  };
+
+  private onMm = (e: MouseEvent): void => {
+    if (performance.now() - this.lastTouch < MOUSE_GUARD) return;
+    const q = this.local(e.clientX, e.clientY);
+    if (this.tap && Math.hypot(q.x - this.tap.x, q.y - this.tap.y) > TAP_PX) this.tap = null;
+    if (this.g) {
+      this.move(q.x, q.y);
+      e.stopPropagation();
+      e.preventDefault();
+    } else this.hover(q.x, q.y);
+  };
+
+  private onMu = (e: MouseEvent): void => {
+    if (performance.now() - this.lastTouch < MOUSE_GUARD) return;
+    this.endTap(e.clientX, e.clientY);
+    if (!this.g) return;
+    const q = this.local(e.clientX, e.clientY);
+    this.end(q.x, q.y);
+    e.stopPropagation();
+    e.preventDefault();
+  };
+}

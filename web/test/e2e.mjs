@@ -21,6 +21,7 @@ const ok = (cond, name, extra = '') => {
     console.log('  FAIL ' + name + (extra ? ' -> ' + extra : ''));
   }
 };
+const okAll = ok;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const waitFor = async (fn, ms = 8000) => {
   const t0 = Date.now();
@@ -36,6 +37,20 @@ const waitFor = async (fn, ms = 8000) => {
   }
 };
 const section = s => console.log('# ' + s);
+const finish = () => {
+  console.log(`\n${pass} ok, ${failures.length} gagal`);
+  if (failures.length) {
+    console.log(failures.map(f => ' - ' + f).join('\n'));
+    process.exit(1);
+  }
+  process.exit(0);
+};
+// TEST_ONLY=draw node test/e2e.mjs  -> hanya suite Tahap D (alat gambar)
+if (process.env.TEST_ONLY === 'draw') {
+  section('O Tahap D (alat gambar)');
+  await drawSuite();
+  finish();
+}
 
 /* ============ A. selaras waktu (unit, tanpa browser) ============ */
 section('A tf.ts alignment');
@@ -449,13 +464,1051 @@ await sleep(800);
 const p4 = await ps();
 ok(p4.auto && p4.btn, 'N4 ganti TF -> autoskala lagi', JSON.stringify(p4));
 
-/* ============ selesai ============ */
+/* ============ selesai (A-N) ============ */
 ok(errors.length === 0, 'Z tidak ada error JS/console', errors.slice(0, 5).join(' | '));
 await browser.close();
 mock.close();
-console.log(`\n${pass} ok, ${failures.length} gagal`);
-if (failures.length) {
-  console.log(failures.map(f => ' - ' + f).join('\n'));
-  process.exit(1);
+
+/* ============ O. Tahap D ============ */
+section('O Tahap D (alat gambar)');
+await drawSuite();
+finish();
+
+/* ============ O. Tahap D: alat gambar (dulu draw-smoke.mjs, dilebur di D12) ============ */
+// Browser + mock sendiri (state localStorage bersih). Memakai ok/sleep/waitFor/OUT milik file ini.
+async function drawSuite() {
+  const ok = (c, n, x = '') => okAll(c, 'D ' + n, x);
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: 'Asia/Jakarta', locale: 'en-US' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
+  await page.addInitScript(() => { window.ApoAndroid = { setBars() {}, openExternal() {} }; });
+  await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+  await page.goto(mock.url);
+  await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+  await sleep(600);
+  const cdp = await ctx.newCDPSession(page);
+  let box = await page.locator('.chart').boundingBox();
+  const items = () => page.evaluate(() => JSON.parse(JSON.stringify(__apo.draw.store.items)));
+  const range = () => page.evaluate(() => { const r = __apo.view.chart.timeScale().getVisibleLogicalRange(); return [r.from, r.to]; });
+  let paneH = 0;
+  const geo = async () => { await sleep(150); box = await page.locator('.chart').boundingBox(); paneH = await page.evaluate(() => __apo.draw.layer.pane().h); };
+  await geo();
+  const X = f => box.x + box.width * f, Y = f => box.y + paneH * f;
+  const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(120); };
+  const tdrag = async (x, y, x2, y2) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (x2 - x) * i / 8, y: y + (y2 - y) * i / 8 }] }); await sleep(16); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(150); };
+
+  console.log('# D1');
+  ok(await page.locator('.drawbar.hide').count() === 1, 'tray tersembunyi awalnya');
+  await page.click('button[aria-label="Drawing tools"]');
+  await geo();
+  ok(await page.locator('.drawbar:not(.hide)').count() === 1, 'tray terbuka setelah tombol pensil');
+  ok(await page.locator('.dt[data-k=trend]').count() === 1, 'tombol trend ada');
+
+  // 1) tanpa alat: geser chart tetap jalan (lolos ke LWC)
+  const r0 = await range();
+  await page.mouse.move(X(0.5), Y(0.5)); await page.mouse.down(); await page.mouse.move(X(0.5) + 80, Y(0.5), { steps: 6 }); await page.mouse.up();
+  const r1 = await range();
+  ok(Math.abs(r1[0] - r0[0]) > 3, 'mouse drag tanpa alat menggeser chart', JSON.stringify([r0, r1]));
+  ok((await items()).length === 0, 'tidak ada gambar tercipta tanpa alat');
+
+  // 2) mouse: ketuk-ketuk
+  await page.click('.dt[data-k=trend]');
+  ok(await page.locator('.dt.on[data-k=trend]').count() === 1, 'trend aktif (tombol menyala)');
+  const ra = await range();
+  await page.mouse.click(X(0.3), Y(0.6));
+  let it = await items();
+  ok(it.length === 0, 'setelah 1 ketukan belum jadi');
+  ok(await page.evaluate(() => __apo.draw.layer.cur && __apo.draw.layer.cur.pts.length === 1), 'titik 1 tertanam');
+  await page.mouse.move(X(0.5), Y(0.4), { steps: 4 });
+  ok(await page.evaluate(() => !!__apo.draw.layer.cur.float), 'hover mouse -> titik mengambang');
+  await page.mouse.click(X(0.7), Y(0.3));
+  it = await items();
+  ok(it.length === 1 && it[0].kind === 'trend' && it[0].pts.length === 2, 'ketuk-ketuk membuat 1 trend', JSON.stringify(it));
+  ok(await page.evaluate(() => __apo.draw.tool === null && __apo.draw.layer.cur === null), 'alat kembali ke kursor');
+  const rb = await range();
+  ok(Math.abs(rb[0] - ra[0]) < 0.01, 'chart tidak bergeser saat menggambar', JSON.stringify([ra, rb]));
+  // posisi layar balik sama dengan klik
+  const back = await page.evaluate(([x1, y1, x2, y2]) => { const L = __apo.draw.layer; const d = __apo.draw.store.items[0]; return [L.toScreen(d.pts[0]), L.toScreen(d.pts[1])]; }, [0, 0, 0, 0]);
+  ok(Math.abs(back[0].x - box.width * 0.3) < 0.8 && Math.abs(back[0].y - paneH * 0.6) < 0.8 && Math.abs(back[1].x - box.width * 0.7) < 0.8 && Math.abs(back[1].y - paneH * 0.3) < 0.8, 'titik tersimpan kembali ke piksel yang sama', JSON.stringify(back));
+  ok(it[0].pts[1].t > it[0].pts[0].t && Number.isInteger(it[0].pts[0].t), 't naik dan bulat (detik)');
+  await page.screenshot({ path: OUT + '/d1-trend.png' });
+
+  // 3) seret (mouse): titik 1 di awal, titik 2 di akhir
+  await page.click('.dt[data-k=trend]');
+  await page.mouse.move(X(0.2), Y(0.8)); await page.mouse.down(); await page.mouse.move(X(0.45), Y(0.7), { steps: 8 }); await page.mouse.up();
+  it = await items();
+  ok(it.length === 2, 'seret mouse membuat trend ke-2', String(it.length));
+  const back2 = await page.evaluate(() => { const L = __apo.draw.layer; const d = __apo.draw.store.items[1]; return [L.toScreen(d.pts[0]), L.toScreen(d.pts[1])]; });
+  ok(Math.abs(back2[0].x - box.width * 0.2) < 0.8 && Math.abs(back2[1].x - box.width * 0.45) < 0.8, 'seret: titik awal/akhir benar', JSON.stringify(back2));
+
+  // 4) sentuh: ketuk-ketuk (CDP touch)
+  await page.click('.dt[data-k=trend]');
+  const rt0 = await range();
+  await tap(X(0.25), Y(0.35)); await tap(X(0.6), Y(0.55));
+  it = await items();
+  ok(it.length === 3, 'ketuk sentuh membuat trend ke-3', String(it.length));
+  ok(Math.abs((await range())[0] - rt0[0]) < 0.01, 'chart tidak bergeser oleh ketukan sentuh');
+  // sentuh: seret
+  await page.click('.dt[data-k=trend]');
+  await tdrag(X(0.15), Y(0.15), X(0.4), Y(0.25));
+  it = await items();
+  ok(it.length === 4, 'seret sentuh membuat trend ke-4', String(it.length));
+  ok(Math.abs((await range())[0] - rt0[0]) < 0.01, 'chart tidak bergeser oleh seretan menggambar');
+  // sentuh tanpa alat: geser chart
+  const rs0 = await range();
+  await tdrag(X(0.3), Y(0.9), X(0.6), Y(0.9));
+  const rs1 = await range();
+  ok(Math.abs(rs1[0] - rs0[0]) > 3, 'sentuh geser tanpa alat menggeser chart (LWC)', JSON.stringify([rs0, rs1]));
+  await page.screenshot({ path: OUT + '/d1-four.png' });
+
+  // 5) persist + simbol + TF
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('apo.draw.v1')));
+  ok(saved['BYBIT:BTCUSDT.P'] && saved['BYBIT:BTCUSDT.P'].length === 4, 'tersimpan di apo.draw.v1 per simbol', JSON.stringify(Object.keys(saved)));
+  await page.evaluate(() => __apo.setTf('15m'));
+  await waitFor(async () => (await page.evaluate(() => __apo.st.tf)) === '15m' && (await page.evaluate(() => __apo.feed.candles.length)) === 1000);
+  await sleep(500);
+  ok((await items()).length === 4, 'gambar tetap ada setelah ganti TF');
+  const onScreen15 = await page.evaluate(() => { const L = __apo.draw.layer; return __apo.draw.store.items.map(d => L.toScreen(d.pts[0])); });
+  ok(onScreen15.every(s => s && isFinite(s.x) && isFinite(s.y)), 'gambar terkonversi di TF 15m');
+  await page.screenshot({ path: OUT + '/d1-15m.png' });
+  await page.evaluate(() => __apo.setTf('1h'));
+  await waitFor(async () => (await page.evaluate(() => __apo.st.tf)) === '1h' && (await page.evaluate(() => __apo.feed.candles.length)) === 1000);
+  await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BYBIT:ETHUSDT.P'), '1h'));
+  await waitFor(async () => (await page.evaluate(() => __apo.st.symbol)) === 'BYBIT:ETHUSDT.P' && (await page.evaluate(() => __apo.feed.candles.length)) === 1000);
+  ok((await items()).length === 0, 'simbol lain: daftar kosong');
+  await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BYBIT:BTCUSDT.P'), '1h'));
+  await waitFor(async () => (await page.evaluate(() => __apo.st.symbol)) === 'BYBIT:BTCUSDT.P' && (await page.evaluate(() => __apo.feed.candles.length)) === 1000);
+  ok((await items()).length === 4, 'kembali ke simbol awal: 4 gambar kembali');
+  await page.reload();
+  await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+  ok((await items()).length === 4, 'setelah reload: 4 gambar');
+
+  // 6) batal: Back/Escape
+  await page.click('button[aria-label="Drawing tools"]');
+  await geo();
+  await page.click('.dt[data-k=trend]');
+  await page.mouse.click(X(0.3), Y(0.5));
+  ok(await page.evaluate(() => !!__apo.draw.layer.cur), 'cur ada');
+  ok(await page.evaluate(() => __apoBack()), '__apoBack membatalkan gambar yang sedang dibuat');
+  ok(await page.evaluate(() => __apo.draw.layer.cur === null && __apo.draw.tool === 'trend'), 'alat masih aktif');
+  ok(await page.evaluate(() => __apoBack()), '__apoBack kedua melepas alat');
+  ok(await page.evaluate(() => __apo.draw.tool === null), 'alat lepas');
+  ok(await page.evaluate(() => __apoBack()), '__apoBack ketiga menutup tray');
+  ok(await page.locator('.drawbar.hide').count() === 1, 'tray tertutup');
+  ok(await page.evaluate(() => __apoBack()) === false, '__apoBack keempat: tidak ditangani');
+
+  // ================= D2: pilih, geser, hapus =================
+  console.log('# D2');
+  {
+    await page.click('button[aria-label="Drawing tools"]');
+    await geo();
+    await page.evaluate(() => { const s = __apo.draw.store; s.items.length = 0; s.commit(); });
+    const del = page.locator('button[aria-label="Delete drawing"]');
+    const sel = () => page.evaluate(() => __apo.draw.layer.sel);
+    const undoN = () => page.evaluate(() => __apo.draw.store.un.length);
+    const pts = async () => (await page.evaluate(() => __apo.draw.layer.screenPts(__apo.draw.store.items[0].pts))).map(s => ({ x: box.x + s.x, y: box.y + s.y }));
+    const near = (a, x, y, tol = 1) => Math.abs(a.x - x) < tol && Math.abs(a.y - y) < tol;
+    const midOf = P => ({ x: (P[0].x + P[1].x) / 2, y: (P[0].y + P[1].y) / 2 });
+    ok(await del.isDisabled(), 'Delete mati tanpa pilihan');
+    await page.click('.dt[data-k=trend]');
+    await page.mouse.click(X(0.2), Y(0.7)); await page.mouse.click(X(0.6), Y(0.3));
+    it = await items();
+    ok(it.length === 1 && (await sel()) === it[0].id, 'gambar baru otomatis terpilih', JSON.stringify([it.length, await sel()]));
+    ok(await del.isEnabled(), 'Delete menyala saat ada pilihan');
+    await page.screenshot({ path: OUT + '/d2-selected.png' });
+    ok((await page.evaluate(() => __apoBack())) && (await sel()) === null && (await del.isDisabled()), 'Back melepas pilihan');
+    let P = await pts();
+    let m = midOf(P);
+    // (jangan klik di pojok kiri-bawah pane: logo atribusi TradingView; jeda >= 700 ms agar LWC tidak menganggap double-click)
+    await page.mouse.click(m.x, m.y); await sleep(700);
+    ok((await sel()) === it[0].id, 'ketuk badan garis memilih (mouse)');
+    await page.mouse.click(X(0.55), Y(0.85)); await sleep(700);
+    ok((await sel()) === null, 'ketuk ruang kosong melepas pilihan');
+    await page.mouse.click(m.x + 25, m.y); await sleep(700);
+    ok((await sel()) === null, 'ketukan 25 px dari garis tidak memilih');
+    await page.mouse.click(m.x + 5, m.y); await sleep(700);
+    ok((await sel()) === it[0].id, 'ketukan 5 px dari garis memilih');
+    await page.mouse.click(X(0.55), Y(0.85)); await sleep(80);
+    await page.mouse.click(m.x, m.y); await sleep(150);
+    ok((await sel()) === it[0].id, 'ketukan kedua yang cepat (dblclick LWC) tetap memilih');
+    // seret pegangan 2 (mouse)
+    const r2 = await range();
+    const u0 = await undoN();
+    await page.mouse.move(P[1].x, P[1].y); await page.mouse.down(); await page.mouse.move(P[1].x + 60, P[1].y + 40, { steps: 6 }); await page.mouse.up(); await sleep(120);
+    let Q = await pts();
+    ok(near(Q[1], P[1].x + 60, P[1].y + 40), 'seret pegangan 2 memindahkan titik 2 (mouse)', JSON.stringify([P[1], Q[1]]));
+    ok(near(Q[0], P[0].x, P[0].y), 'titik 1 tidak berubah');
+    ok(Math.abs((await range())[0] - r2[0]) < 0.01, 'chart tidak bergeser saat seret pegangan');
+    ok((await undoN()) === u0 + 1, 'satu seretan = satu checkpoint undo', String(await undoN()) + ' vs ' + u0);
+    // seret badan (mouse)
+    P = Q; m = midOf(P);
+    await page.mouse.move(m.x, m.y); await page.mouse.down(); await page.mouse.move(m.x + 50, m.y - 30, { steps: 6 }); await page.mouse.up(); await sleep(120);
+    Q = await pts();
+    ok(near(Q[0], P[0].x + 50, P[0].y - 30) && near(Q[1], P[1].x + 50, P[1].y - 30), 'seret badan menggeser kedua titik', JSON.stringify([P, Q]));
+    ok((await undoN()) === u0 + 2, 'seret badan = checkpoint ke-2');
+    // ketukan tanpa geser pada gambar terpilih: tidak mengubah apa pun
+    m = midOf(Q);
+    await page.mouse.click(m.x, m.y); await sleep(120);
+    ok((await undoN()) === u0 + 2 && (await sel()) === it[0].id, 'ketukan di gambar terpilih tidak membuat checkpoint');
+    const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('apo.draw.v1'))['BYBIT:BTCUSDT.P']);
+    it = await items();
+    ok(sv && sv.length === 1 && sv[0].pts[0].t === it[0].pts[0].t && sv[0].pts[1].p === it[0].pts[1].p, 'hasil seret tersimpan di localStorage');
+    // sentuh: ketuk memilih + seret pegangan
+    await page.evaluate(() => __apoBack());
+    P = await pts(); m = midOf(P);
+    await tap(m.x, m.y);
+    ok((await sel()) === it[0].id, 'ketuk sentuh memilih (LWC click)');
+    const r3 = await range();
+    await tdrag(P[0].x, P[0].y, P[0].x - 20, P[0].y + 30);
+    Q = await pts();
+    ok(near(Q[0], P[0].x - 20, P[0].y + 30, 1.5) && near(Q[1], P[1].x, P[1].y), 'seret sentuh pegangan 1', JSON.stringify([P, Q]));
+    ok(Math.abs((await range())[0] - r3[0]) < 0.01, 'chart tidak bergeser saat seret sentuh pegangan');
+    const r4 = await range();
+    await tdrag(X(0.7), Y(0.92), X(0.4), Y(0.92));
+    ok(Math.abs((await range())[0] - r4[0]) > 3, 'sentuh di luar gambar tetap menggeser chart (LWC)');
+    ok((await sel()) === it[0].id, 'menggeser chart tidak melepas pilihan');
+    // hapus lewat tombol
+    const n0 = await undoN();
+    await del.click();
+    ok((await items()).length === 0 && (await sel()) === null && (await del.isDisabled()), 'tombol Delete menghapus yang terpilih');
+    ok((await undoN()) === n0 + 1, 'hapus masuk undo');
+    ok(!(await page.evaluate(() => JSON.parse(localStorage.getItem('apo.draw.v1'))['BYBIT:BTCUSDT.P'])), 'hapus tersimpan (daftar kosong, kunci hilang)');
+    // hapus lewat keyboard (jeda: mouse sesudah sentuhan diabaikan 450 ms oleh MOUSE_GUARD)
+    await sleep(500);
+    await page.click('.dt[data-k=trend]');
+    await page.mouse.click(X(0.3), Y(0.5)); await page.mouse.click(X(0.7), Y(0.6));
+    ok((await items()).length === 1 && (await sel()) !== null, 'trend baru terpilih');
+    await page.keyboard.press('Delete'); await sleep(100);
+    ok((await items()).length === 0 && (await sel()) === null, 'tombol keyboard Delete menghapus');
+    // tray tertutup: gambar tidak bisa dipilih, seret di atas garis menggeser chart
+    await page.click('.dt[data-k=trend]');
+    await page.mouse.click(X(0.3), Y(0.5)); await page.mouse.click(X(0.7), Y(0.6));
+    await page.click('button[aria-label="Drawing tools"]');
+    await geo();
+    ok((await sel()) === null && (await page.locator('.drawbar.hide').count()) === 1, 'menutup tray melepas pilihan');
+    P = await pts(); m = midOf(P);
+    await page.mouse.click(m.x, m.y); await sleep(120);
+    ok((await sel()) === null, 'tray tertutup: ketukan tidak memilih');
+    const r5 = await range();
+    await page.mouse.move(m.x, m.y); await page.mouse.down(); await page.mouse.move(m.x + 60, m.y, { steps: 6 }); await page.mouse.up(); await sleep(150);
+    ok(Math.abs((await range())[0] - r5[0]) > 3, 'tray tertutup: seret di atas garis menggeser chart');
+    await page.screenshot({ path: OUT + '/d2-closed.png' });
+  }
+
+  // ================= D3: undo/redo + hapus semua =================
+  console.log('# D3');
+  {
+    await page.click('button[aria-label="Drawing tools"]');
+    await geo();
+    await sleep(500);
+    await page.evaluate(() => { const s = __apo.draw.store; s.items.length = 0; s.un = []; s.re = []; s.commit(); });
+    const btn = l => page.locator(`button[aria-label="${l}"]`);
+    const UNDO = btn('Undo'), REDO = btn('Redo'), CLR = btn('Clear all drawings'), DEL = btn('Delete drawing');
+    const sel = () => page.evaluate(() => __apo.draw.layer.sel);
+    const stk = () => page.evaluate(() => ({ n: __apo.draw.store.items.length, un: __apo.draw.store.un.length, re: __apo.draw.store.re.length }));
+    const saved = () => page.evaluate(() => (JSON.parse(localStorage.getItem('apo.draw.v1')) || {})['BYBIT:BTCUSDT.P']);
+    const mk = async (a, b) => { await page.click('.dt[data-k=trend]'); await page.mouse.click(X(a[0]), Y(a[1])); await page.mouse.click(X(b[0]), Y(b[1])); };
+    const ids = async () => (await items()).map(d => d.id).join();
+    const scr = async i => (await page.evaluate(n => __apo.draw.layer.screenPts(__apo.draw.store.items[n].pts), i)).map(s => ({ x: box.x + s.x, y: box.y + s.y }));
+    ok(await UNDO.isDisabled() && await REDO.isDisabled() && await CLR.isDisabled() && await DEL.isDisabled(), 'Undo/Redo/Clear/Delete mati saat kosong');
+    await mk([0.2, 0.7], [0.5, 0.3]);
+    const TA = (await items())[0];
+    ok(await UNDO.isEnabled() && await REDO.isDisabled() && await CLR.isEnabled(), 'gambar 1: Undo + Clear menyala, Redo mati');
+    await mk([0.3, 0.85], [0.8, 0.5]);
+    const TB = (await items())[1];
+    ok((await items()).length === 2 && (await sel()) === TB.id, '2 gambar, yang baru terpilih');
+    await page.screenshot({ path: OUT + '/d3-tray.png' });
+    await UNDO.click();
+    let cur3 = await items();
+    ok(cur3.length === 1 && cur3[0].id === TA.id, 'Undo membuang gambar ke-2', JSON.stringify(cur3.map(d => d.id)));
+    ok((await sel()) === null && await DEL.isDisabled(), 'pilihan lepas saat gambarnya hilang karena undo');
+    ok(await REDO.isEnabled(), 'Redo menyala setelah undo');
+    ok(JSON.stringify(await saved()) === JSON.stringify([TA]), 'hasil undo tersimpan di localStorage');
+    await REDO.click();
+    cur3 = await items();
+    ok(cur3.length === 2 && JSON.stringify(cur3[1]) === JSON.stringify(TB), 'Redo mengembalikan gambar ke-2 persis sama');
+    ok(await REDO.isDisabled(), 'Redo mati setelah semua di-redo');
+    await UNDO.click(); await UNDO.click();
+    ok((await items()).length === 0 && await UNDO.isDisabled(), 'Undo 2x: kosong, Undo mati');
+    ok(!(await saved()), 'kosong: kunci localStorage hilang');
+    await REDO.click(); await REDO.click();
+    ok((await items()).length === 2 && JSON.stringify(await saved()) === JSON.stringify([TA, TB]), 'Redo 2x: 2 gambar, tersimpan');
+    // aksi baru membuang tumpukan redo
+    await UNDO.click();
+    await mk([0.25, 0.25], [0.45, 0.35]);
+    ok((await items()).length === 2 && await REDO.isDisabled(), 'gambar baru setelah undo: Redo dikosongkan');
+    // undo/redo seretan
+    const TC = (await items())[1];
+    const P3 = await scr(1);
+    await page.mouse.move(P3[1].x, P3[1].y); await page.mouse.down(); await page.mouse.move(P3[1].x + 50, P3[1].y + 30, { steps: 6 }); await page.mouse.up(); await sleep(120);
+    const moved = JSON.stringify((await items())[1]);
+    ok(moved !== JSON.stringify(TC), 'seret pegangan mengubah titik');
+    await UNDO.click();
+    ok(JSON.stringify((await items())[1]) === JSON.stringify(TC), 'Undo membatalkan seretan (titik kembali persis)');
+    await REDO.click();
+    ok(JSON.stringify((await items())[1]) === moved, 'Redo mengulang seretan');
+    // undo hapus
+    const before3 = await ids();
+    await DEL.click();
+    ok((await items()).length === 1, 'Delete menghapus yang terpilih');
+    await UNDO.click();
+    ok((await ids()) === before3, 'Undo mengembalikan gambar yang dihapus (urutan sama)');
+    // hapus semua
+    await CLR.click();
+    ok((await items()).length === 0 && !(await saved()), 'Clear menghapus semua dan tersimpan');
+    ok(await CLR.isDisabled() && (await sel()) === null && await DEL.isDisabled(), 'Clear mati saat kosong, pilihan lepas');
+    await UNDO.click();
+    ok((await ids()) === before3, 'Undo setelah Clear mengembalikan semuanya');
+    await REDO.click();
+    ok((await items()).length === 0, 'Redo mengulang Clear');
+    await UNDO.click();
+    // Undo saat menggambar = buang gambar yang sedang dibuat
+    await page.click('.dt[data-k=trend]');
+    await page.mouse.click(X(0.3), Y(0.5));
+    ok(await page.evaluate(() => !!__apo.draw.layer.cur), 'titik 1 tertanam');
+    const s9 = await stk();
+    await UNDO.click();
+    ok(await page.evaluate(() => __apo.draw.layer.cur === null && __apo.draw.tool === 'trend'), 'Undo saat menggambar membuang gambar yang sedang dibuat (alat tetap)');
+    ok(JSON.stringify(await stk()) === JSON.stringify(s9), 'Undo itu tidak menyentuh gambar yang sudah jadi');
+    await page.evaluate(() => __apoBack());
+    // keyboard
+    const k0 = await stk();
+    await page.keyboard.press('Control+z'); await sleep(80);
+    const k1 = await stk();
+    ok(k1.un === k0.un - 1 && k1.re === k0.re + 1, 'Ctrl+Z = undo', JSON.stringify([k0, k1]));
+    await page.keyboard.press('Control+y'); await sleep(80);
+    ok(JSON.stringify(await stk()) === JSON.stringify(k0), 'Ctrl+Y = redo');
+    await page.keyboard.press('Control+z'); await sleep(80);
+    await page.keyboard.press('Control+Shift+z'); await sleep(80);
+    ok(JSON.stringify(await stk()) === JSON.stringify(k0), 'Ctrl+Shift+Z = redo');
+    // tray tertutup: pintasan diabaikan
+    await page.click('button[aria-label="Drawing tools"]');
+    await geo();
+    await page.keyboard.press('Control+z'); await sleep(80);
+    ok(JSON.stringify(await stk()) === JSON.stringify(k0), 'tray tertutup: Ctrl+Z diabaikan');
+    // tumpukan undo maks 50
+    await page.evaluate(() => { const s = __apo.draw.store; for (let i = 0; i < 55; i++) s.add({ id: 'cap' + i, kind: 'trend', pts: [{ t: 1e9 + i, p: 1 }, { t: 1e9 + i + 99, p: 2 }] }); });
+    ok((await stk()).un === 50, 'tumpukan undo maks 50', JSON.stringify(await stk()));
+    await page.evaluate(() => { const s = __apo.draw.store; s.items.length = 0; s.un = []; s.re = []; s.commit(); });
+  }
+
+  // ================= D4: ray, garis horizontal, garis vertikal =================
+  console.log('# D4');
+  {
+    await page.click('button[aria-label="Drawing tools"]');
+    await geo();
+    await sleep(500);
+    const pw = await page.evaluate(() => __apo.draw.layer.pane().w);
+    const sel = () => page.evaluate(() => __apo.draw.layer.sel);
+    const loc = i => page.evaluate(n => __apo.draw.layer.screenPts(__apo.draw.store.items[n].pts), i);
+    const pg = p => ({ x: box.x + p.x, y: box.y + p.y });
+    const dist = (n, p) => page.evaluate(([n, p]) => __apo.draw.layer.dist(__apo.draw.store.items[n], p), [n, p]);
+    const unsel = () => page.evaluate(() => { __apo.draw.layer.sel = null; __apo.draw.layer.refresh(); });
+    // dua screenshot (dengan / tanpa gambar) dibandingkan di titik uji (koordinat halaman): besar = ada goresan gambar di sana
+    const ink = async pts => {
+      const a = (await page.screenshot()).toString('base64');
+      await page.evaluate(() => { const s = __apo.draw.store; window.__keepItems = s.items; s.items = []; __apo.draw.layer.refresh(); });
+      await sleep(250);
+      const b = (await page.screenshot()).toString('base64');
+      await page.evaluate(() => { __apo.draw.store.items = window.__keepItems; __apo.draw.layer.refresh(); });
+      await sleep(250);
+      return page.evaluate(async ([a, b, pts]) => {
+        const dec = async s => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const bm = await createImageBitmap(new Blob([u], { type: 'image/png' })); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0); return g; };
+        const ga = await dec(a), gb = await dec(b);
+        return pts.map(p => { const x = Math.max(0, Math.round(p.x) - 2), y = Math.max(0, Math.round(p.y) - 2); const A = ga.getImageData(x, y, 5, 5).data, B = gb.getImageData(x, y, 5, 5).data; let m = 0; for (let i = 0; i < A.length; i += 4) m = Math.max(m, Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2])); return m; });
+      }, [a, b, pts]);
+    };
+    for (const k of ['ray', 'hline', 'vline']) ok((await page.locator(`.dt[data-k=${k}]`).count()) === 1, `tombol ${k} ada`);
+
+    // --- ray: ketuk-ketuk
+    await page.click('.dt[data-k=ray]');
+    await page.mouse.click(X(0.2), Y(0.7)); await page.mouse.click(X(0.4), Y(0.6));
+    let a4 = await items();
+    ok(a4.length === 1 && a4[0].kind === 'ray' && a4[0].pts.length === 2, 'ketuk-ketuk membuat ray', JSON.stringify(a4));
+    const R = await loc(0);
+    const at = k => ({ x: R[0].x + (R[1].x - R[0].x) * k, y: R[0].y + (R[1].y - R[0].y) * k });
+    ok((await dist(0, at(2.5))) < 1 && (await dist(0, at(0.5))) < 1 && (await dist(0, at(-0.5))) > 15, 'ray: hit-test kena melewati titik 2, tidak kena sebelum titik 1');
+    await unsel();
+    const rk = await ink([at(2.5), at(1.5), at(0.5), at(-0.5)].map(pg));
+    ok(rk[0] > 60 && rk[1] > 60 && rk[2] > 60 && rk[3] < 25, 'ray: tergambar melewati titik 2, tidak ke belakang titik 1', JSON.stringify(rk));
+
+    // --- hline: satu ketukan
+    await page.click('.dt[data-k=hline]');
+    await page.mouse.click(X(0.5), Y(0.85));
+    a4 = await items();
+    ok(a4.length === 2 && a4[1].kind === 'hline' && a4[1].pts.length === 1, 'satu ketukan membuat garis horizontal', JSON.stringify(a4[1]));
+    ok(await page.evaluate(() => __apo.draw.tool === null && __apo.draw.layer.cur === null), 'alat kembali ke kursor');
+    const H = await loc(1);
+    ok(Math.abs(H[0].y - paneH * 0.85) < 0.8 && Math.abs(H[0].x - box.width * 0.5) < 0.8, 'hline: titik di posisi ketukan', JSON.stringify(H));
+    ok((await dist(1, { x: 5, y: H[0].y })) < 1 && (await dist(1, { x: pw - 5, y: H[0].y })) < 1 && (await dist(1, { x: H[0].x, y: H[0].y - 30 })) > 25, 'hline: hit-test sepanjang lebar pane');
+    await unsel();
+    const hk = await ink([{ x: 6, y: H[0].y }, { x: pw - 8, y: H[0].y }, { x: H[0].x, y: H[0].y - 25 }].map(pg));
+    ok(hk[0] > 60 && hk[1] > 60 && hk[2] < 25, 'hline: tergambar dari tepi kiri sampai tepi kanan pane', JSON.stringify(hk));
+
+    // --- vline: satu ketukan
+    await page.click('.dt[data-k=vline]');
+    await page.mouse.click(X(0.62), Y(0.5));
+    a4 = await items();
+    ok(a4.length === 3 && a4[2].kind === 'vline' && a4[2].pts.length === 1, 'satu ketukan membuat garis vertikal', JSON.stringify(a4[2]));
+    const V = await loc(2);
+    ok(Math.abs(V[0].x - box.width * 0.62) < 0.8, 'vline: titik di posisi ketukan', JSON.stringify(V));
+    ok((await dist(2, { x: V[0].x, y: 6 })) < 1 && (await dist(2, { x: V[0].x, y: paneH - 6 })) < 1 && (await dist(2, { x: V[0].x + 30, y: V[0].y })) > 25, 'vline: hit-test sepanjang tinggi pane');
+    await unsel();
+    const vk = await ink([{ x: V[0].x, y: paneH * 0.35 }, { x: V[0].x, y: paneH * 0.8 }, { x: V[0].x + 25, y: paneH * 0.35 }].map(pg));
+    ok(vk[0] > 60 && vk[1] > 60 && vk[2] < 25, 'vline: tergambar dari atas ke bawah pane', JSON.stringify(vk));
+    await page.screenshot({ path: OUT + '/d4-lines.png' });
+
+    // --- pilih + seret: hline hanya harga, vline hanya waktu
+    await sleep(700);
+    await page.mouse.click(box.x + 40, pg(H[0]).y); await sleep(200);
+    ok((await sel()) === a4[1].id, 'ketuk di sepanjang garis memilih hline');
+    let g0 = (await items())[1].pts[0];
+    await page.mouse.move(box.x + 40, pg(H[0]).y); await page.mouse.down(); await page.mouse.move(box.x + 80, pg(H[0]).y - 40, { steps: 6 }); await page.mouse.up(); await sleep(120);
+    let g1 = (await items())[1].pts[0];
+    ok(g1.t === g0.t && g1.p !== g0.p, 'seret badan hline: waktu tetap, harga berubah', JSON.stringify([g0, g1]));
+    const H2 = await loc(1);
+    await page.mouse.move(pg(H2[0]).x, pg(H2[0]).y); await page.mouse.down(); await page.mouse.move(pg(H2[0]).x + 50, pg(H2[0]).y + 30, { steps: 6 }); await page.mouse.up(); await sleep(120);
+    const g2 = (await items())[1].pts[0];
+    ok(g2.t === g1.t && g2.p !== g1.p, 'seret pegangan hline: waktu tetap, harga berubah', JSON.stringify([g1, g2]));
+    await page.mouse.click(box.x + 10, box.y + paneH * 0.45); await sleep(200);
+    ok((await sel()) === null, 'ketuk ruang kosong melepas pilihan');
+    await page.mouse.click(V[0].x + box.x, box.y + paneH * 0.35); await sleep(200);
+    ok((await sel()) === a4[2].id, 'ketuk di sepanjang garis memilih vline');
+    const v0 = (await items())[2].pts[0];
+    await page.mouse.move(V[0].x + box.x, box.y + paneH * 0.35); await page.mouse.down(); await page.mouse.move(V[0].x + box.x + 60, box.y + paneH * 0.35 + 25, { steps: 6 }); await page.mouse.up(); await sleep(120);
+    const v1 = (await items())[2].pts[0];
+    ok(v1.p === v0.p && v1.t !== v0.t, 'seret badan vline: harga tetap, waktu berubah', JSON.stringify([v0, v1]));
+
+    // --- sentuh: seret lalu lepas = garis di posisi lepas (pratinjau mengikuti jari), chart tidak bergeser
+    await sleep(500);
+    const rr = await range();
+    await page.click('.dt[data-k=hline]');
+    await tdrag(X(0.3), Y(0.2), X(0.35), Y(0.3));
+    a4 = await items();
+    ok(a4.length === 4 && a4[3].kind === 'hline', 'sentuh: seret menaruh hline', String(a4.length));
+    const H3 = await loc(3);
+    ok(Math.abs(H3[0].y - paneH * 0.3) < 1.5, 'sentuh: hline di posisi lepas jari', JSON.stringify(H3));
+    ok(Math.abs((await range())[0] - rr[0]) < 0.01, 'chart tidak bergeser oleh seretan menaruh hline');
+    await page.evaluate(() => { const s = __apo.draw.store; s.items.length = 0; s.un = []; s.re = []; s.commit(); });
+  }
+
+  // ================= pembantu bersama D5+ =================
+  const sel = () => page.evaluate(() => __apo.draw.layer.sel);
+  const loc = i => page.evaluate(n => __apo.draw.layer.screenPts(__apo.draw.store.items[n].pts), i);
+  const pg = p => ({ x: box.x + p.x, y: box.y + p.y });
+  const dist = (n, p) => page.evaluate(([n, p]) => __apo.draw.layer.dist(__apo.draw.store.items[n], p), [n, p]);
+  const unsel = () => page.evaluate(() => { __apo.draw.layer.sel = null; __apo.draw.layer.refresh(); });
+  const openTray = async () => { if (await page.locator('.drawbar.hide').count()) await page.click('button[aria-label="Drawing tools"]'); await geo(); await sleep(300); };
+  const wipe = () => page.evaluate(() => { const s = __apo.draw.store; s.items.length = 0; s.un = []; s.re = []; s.commit(); });
+  const near2 = (a, b, tol = 1) => Math.abs(a.x - b.x) < tol && Math.abs(a.y - b.y) < tol;
+  const hpt = (n, p) => page.evaluate(([n, p]) => __apo.draw.layer.hitPoint(__apo.draw.store.items[n], p, 18), [n, p]);
+  const mdrag = async (a, b) => { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 6 }); await page.mouse.up(); await sleep(150); };
+  const savedList = () => page.evaluate(() => (JSON.parse(localStorage.getItem('apo.draw.v1')) || {})['BYBIT:BTCUSDT.P'] || []);
+  // dua screenshot (dengan / tanpa gambar) dibandingkan di titik uji (koordinat halaman): besar = ada goresan gambar di sana
+  const ink = async pts => {
+    const a = (await page.screenshot()).toString('base64');
+    await page.evaluate(() => { const s = __apo.draw.store; window.__keepItems = s.items; s.items = []; __apo.draw.layer.refresh(); });
+    await sleep(250);
+    const b = (await page.screenshot()).toString('base64');
+    await page.evaluate(() => { __apo.draw.store.items = window.__keepItems; __apo.draw.layer.refresh(); });
+    await sleep(250);
+    return page.evaluate(async ([a, b, pts]) => {
+      const dec = async s => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const bm = await createImageBitmap(new Blob([u], { type: 'image/png' })); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0); return g; };
+      const ga = await dec(a), gb = await dec(b);
+      return pts.map(p => { const x = Math.max(0, Math.round(p.x) - 2), y = Math.max(0, Math.round(p.y) - 2); const A = ga.getImageData(x, y, 5, 5).data, B = gb.getImageData(x, y, 5, 5).data; let m = 0; for (let i = 0; i < A.length; i += 4) m = Math.max(m, Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2])); return m; });
+    }, [a, b, pts]);
+  };
+
+  // ================= D5: rectangle =================
+  console.log('# D5');
+  {
+    await sleep(500);
+    await openTray();
+    await wipe();
+    ok((await page.locator('.dt[data-k=rect]').count()) === 1, 'tombol rect ada');
+    await page.click('.dt[data-k=rect]');
+    await page.mouse.click(X(0.25), Y(0.3));
+    ok(await page.evaluate(() => !!__apo.draw.layer.cur && __apo.draw.layer.cur.pts.length === 1), 'rect: titik 1 tertanam');
+    await page.mouse.click(X(0.55), Y(0.55));
+    const a5 = await items();
+    ok(a5.length === 1 && a5[0].kind === 'rect' && a5[0].pts.length === 2, 'ketuk-ketuk membuat rectangle', JSON.stringify(a5));
+    ok(await page.evaluate(() => __apo.draw.tool === null && __apo.draw.layer.cur === null), 'rect: alat kembali ke kursor');
+    const RC = await loc(0);
+    ok(Math.abs(RC[0].x - box.width * 0.25) < 0.8 && Math.abs(RC[0].y - paneH * 0.3) < 0.8 && Math.abs(RC[1].x - box.width * 0.55) < 0.8 && Math.abs(RC[1].y - paneH * 0.55) < 0.8, 'rect: sudut di posisi ketukan', JSON.stringify(RC));
+    const ctr = { x: (RC[0].x + RC[1].x) / 2, y: (RC[0].y + RC[1].y) / 2 };
+    ok((await dist(0, ctr)) === 0 && (await dist(0, { x: RC[0].x, y: ctr.y })) < 1 && (await dist(0, { x: RC[1].x + 30, y: ctr.y })) > 25, 'rect: hit-test 0 di dalam, ~0 di tepi, jauh di luar');
+    await unsel();
+    const rk = await ink([{ x: ctr.x, y: RC[0].y }, { x: ctr.x, y: RC[1].y }, { x: RC[0].x, y: ctr.y }, { x: RC[1].x, y: ctr.y }, ctr, { x: RC[1].x + 25, y: ctr.y }, { x: ctr.x, y: RC[0].y - 25 }].map(pg));
+    ok(rk[0] > 60 && rk[1] > 60 && rk[2] > 60 && rk[3] > 60, 'rect: keempat sisi tergambar', JSON.stringify(rk));
+    ok(rk[4] > 12 && rk[4] < 60, 'rect: isi transparan berwarna', JSON.stringify(rk));
+    ok(rk[5] < 8 && rk[6] < 8, 'rect: tidak ada goresan di luar sisi', JSON.stringify(rk));
+    await page.screenshot({ path: OUT + '/d5-rect.png' });
+    // pilih lewat ketukan di dalam; 4 pegangan sudut
+    await sleep(700);
+    await page.mouse.click(pg(ctr).x, pg(ctr).y); await sleep(200);
+    ok((await sel()) === a5[0].id, 'ketuk di dalam rect memilih');
+    ok((await hpt(0, RC[0])) === 0 && (await hpt(0, RC[1])) === 1 && (await hpt(0, { x: RC[0].x, y: RC[1].y })) === 2 && (await hpt(0, { x: RC[1].x, y: RC[0].y })) === 3, 'rect: 4 pegangan sudut (2 titik asli + 2 sudut maya)');
+    // seret sudut maya 2 (kiri-bawah, mouse): hanya t titik 1 dan p titik 2 berubah
+    let b0 = (await items())[0].pts;
+    const c2 = pg({ x: RC[0].x, y: RC[1].y });
+    await mdrag(c2, { x: c2.x + 40, y: c2.y - 30 });
+    let b1 = (await items())[0].pts;
+    ok(b1[0].p === b0[0].p && b1[1].t === b0[1].t && b1[0].t !== b0[0].t && b1[1].p !== b0[1].p, 'seret sudut maya 2: hanya t titik 1 dan p titik 2 berubah', JSON.stringify([b0, b1]));
+    // seret sudut maya 3 (kanan-atas, sentuh): hanya t titik 2 dan p titik 1 berubah
+    const R2 = await loc(0);
+    const c3 = pg({ x: R2[1].x, y: R2[0].y });
+    b0 = b1;
+    await tdrag(c3.x, c3.y, c3.x - 25, c3.y + 20);
+    b1 = (await items())[0].pts;
+    ok(b1[1].t !== b0[1].t && b1[0].p !== b0[0].p && b1[0].t === b0[0].t && b1[1].p === b0[1].p, 'seret sudut maya 3 (sentuh): hanya t titik 2 dan p titik 1 berubah', JSON.stringify([b0, b1]));
+    // seret dari dalam menggeser kedua titik
+    await sleep(500);
+    const R3 = await loc(0);
+    const cc = pg({ x: (R3[0].x + R3[1].x) / 2, y: (R3[0].y + R3[1].y) / 2 });
+    await mdrag(cc, { x: cc.x + 30, y: cc.y + 20 });
+    const R4 = await loc(0);
+    ok(near2(R4[0], { x: R3[0].x + 30, y: R3[0].y + 20 }) && near2(R4[1], { x: R3[1].x + 30, y: R3[1].y + 20 }), 'seret dari dalam menggeser kedua titik', JSON.stringify([R3, R4]));
+    const sv5 = await savedList();
+    ok(sv5.length === 1 && sv5[0].kind === 'rect' && sv5[0].pts[1].p === (await items())[0].pts[1].p, 'rect tersimpan per simbol');
+    // sentuh: seret membuat rect ke-2, chart tidak bergeser
+    await sleep(500);
+    const rr5 = await range();
+    await page.click('.dt[data-k=rect]');
+    await tdrag(X(0.6), Y(0.12), X(0.85), Y(0.3));
+    const a5b = await items();
+    ok(a5b.length === 2 && a5b[1].kind === 'rect', 'sentuh: seret membuat rectangle ke-2', String(a5b.length));
+    ok(Math.abs((await range())[0] - rr5[0]) < 0.01, 'chart tidak bergeser oleh seretan menggambar rect');
+    await wipe();
+  }
+
+  // ================= D6: parallel channel =================
+  console.log('# D6');
+  {
+    await sleep(500);
+    await openTray();
+    await wipe();
+    ok((await page.locator('.dt[data-k=channel]').count()) === 1, 'tombol channel ada');
+    await page.click('.dt[data-k=channel]');
+    await page.mouse.click(X(0.2), Y(0.7));
+    await page.mouse.click(X(0.5), Y(0.5));
+    ok((await items()).length === 0 && (await page.evaluate(() => __apo.draw.layer.cur && __apo.draw.layer.cur.pts.length === 2)), 'channel: 2 titik belum jadi (butuh 3)');
+    await page.mouse.move(X(0.5), Y(0.35), { steps: 3 });
+    ok(await page.evaluate(() => !!__apo.draw.layer.cur.float), 'channel: pratinjau titik 3 mengikuti kursor');
+    await page.mouse.click(X(0.5), Y(0.3));
+    const a6 = await items();
+    ok(a6.length === 1 && a6[0].kind === 'channel' && a6[0].pts.length === 3, 'tiga ketukan membuat channel', JSON.stringify(a6));
+    ok(await page.evaluate(() => __apo.draw.tool === null && __apo.draw.layer.cur === null), 'channel: alat kembali ke kursor');
+    const [A, B, C] = await loc(0);
+    const off = C.y - (A.y + ((C.x - A.x) * (B.y - A.y)) / (B.x - A.x));
+    const at = (k, o = 0) => ({ x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k + o });
+    ok(Math.abs(C.x - box.width * 0.5) < 0.8 && Math.abs(C.y - paneH * 0.3) < 0.8 && off < -50, 'channel: titik 3 di posisi ketukan, garis sejajar di atas dasar', JSON.stringify({ C, off }));
+    ok((await dist(0, at(0.5))) < 1 && (await dist(0, at(0.5, off))) < 1 && (await dist(0, at(0.5, off / 2))) === 0, 'channel: hit-test kena kedua garis, 0 di dalam');
+    ok((await dist(0, at(0.5, off - 60))) > 25 && (await dist(0, at(0.5, 60))) > 25, 'channel: hit-test jauh di luar kedua garis');
+    await unsel();
+    const ck = await ink([at(0.5), at(0.5, off), at(0.3, off / 2), at(0.5, off * 0.25), at(0.5, off - 60), at(0.5, 60), at(-0.4), at(1.4, off)].map(pg));
+    ok(ck[0] > 60 && ck[1] > 60, 'channel: garis dasar + garis sejajar tergambar', JSON.stringify(ck));
+    ok(ck[2] > 40, 'channel: garis tengah putus-putus tergambar', JSON.stringify(ck));
+    ok(ck[3] > 10 && ck[3] < 60, 'channel: isi transparan di antara garis', JSON.stringify(ck));
+    ok(ck[4] < 8 && ck[5] < 8 && ck[6] < 8 && ck[7] < 8, 'channel: tidak ada goresan di luar (di atas, di bawah, ujung ruas)', JSON.stringify(ck));
+    await page.screenshot({ path: OUT + '/d6-channel.png' });
+    // pilih lewat ketukan pada garis sejajar, pegangan titik 3 digeser (mouse)
+    await sleep(700);
+    await page.mouse.click(pg(at(0.3, off)).x, pg(at(0.3, off)).y); await sleep(200);
+    ok((await sel()) === a6[0].id, 'ketuk garis sejajar memilih channel');
+    ok((await hpt(0, A)) === 0 && (await hpt(0, B)) === 1 && (await hpt(0, C)) === 2, 'channel: 3 pegangan');
+    const q0 = (await items())[0].pts;
+    await mdrag(pg(C), { x: pg(C).x, y: pg(C).y - 40 });
+    const q1 = (await items())[0].pts;
+    ok(JSON.stringify(q1[0]) === JSON.stringify(q0[0]) && JSON.stringify(q1[1]) === JSON.stringify(q0[1]) && q1[2].p !== q0[2].p && Math.abs(q1[2].t - q0[2].t) < 1500, 'seret pegangan 3: hanya titik 3 berubah (t bergeser <= ~2 px: lebar sumbu harga LWC berubah mengikuti label crosshair)', JSON.stringify([q0, q1]));
+    // seret dari dalam menggeser ketiga titik; sentuh: seret pegangan 1
+    await sleep(500);
+    const L1 = await loc(0);
+    const inside = pg({ x: (L1[0].x + L1[1].x) / 2, y: (L1[0].y + L1[1].y) / 2 + (L1[2].y - L1[1].y) / 2 });
+    await mdrag(inside, { x: inside.x + 25, y: inside.y + 15 });
+    const L2 = await loc(0);
+    ok(L2.every((p, i) => near2(p, { x: L1[i].x + 25, y: L1[i].y + 15 })), 'seret dari dalam menggeser ketiga titik', JSON.stringify([L1, L2]));
+    await sleep(500);
+    await tdrag(pg(L2[0]).x, pg(L2[0]).y, pg(L2[0]).x - 15, pg(L2[0]).y + 25);
+    const L3 = await loc(0);
+    ok(near2(L3[0], { x: L2[0].x - 15, y: L2[0].y + 25 }, 1.5) && near2(L3[1], L2[1]) && near2(L3[2], L2[2]), 'sentuh: seret pegangan 1 hanya memindahkan titik 1', JSON.stringify([L2, L3]));
+    const sv6 = await savedList();
+    ok(sv6.length === 1 && sv6[0].kind === 'channel' && sv6[0].pts.length === 3, 'channel tersimpan per simbol (3 titik)');
+    // sentuh: tiga ketukan; lalu seret (titik 1+2) + ketuk (titik 3); chart tidak bergeser
+    await sleep(500);
+    const rr6 = await range();
+    await page.click('.dt[data-k=channel]');
+    await tap(X(0.15), Y(0.85)); await tap(X(0.4), Y(0.7)); await tap(X(0.4), Y(0.55));
+    ok((await items()).length === 2, 'sentuh: tiga ketukan membuat channel ke-2', String((await items()).length));
+    await page.click('.dt[data-k=channel]');
+    await tdrag(X(0.55), Y(0.2), X(0.8), Y(0.12));
+    ok((await items()).length === 2 && (await page.evaluate(() => __apo.draw.layer.cur.pts.length)) === 2, 'sentuh: seret = titik 1 dan 2');
+    await tap(X(0.8), Y(0.3));
+    ok((await items()).length === 3 && (await items())[2].pts.length === 3, 'sentuh: ketukan ke-3 melengkapi channel ke-3');
+    ok(Math.abs((await range())[0] - rr6[0]) < 0.01, 'chart tidak bergeser oleh menggambar channel');
+    await wipe();
+  }
+
+  // ================= D7: fib retracement =================
+  console.log('# D7');
+  {
+    await sleep(500);
+    await openTray();
+    await wipe();
+    ok((await page.locator('.dt[data-k=fib]').count()) === 1, 'tombol fib ada');
+    await page.click('.dt[data-k=fib]');
+    await page.mouse.click(X(0.3), Y(0.75));
+    ok((await items()).length === 0 && (await page.evaluate(() => __apo.draw.layer.cur && __apo.draw.layer.cur.pts.length === 1)), 'fib: satu ketukan belum jadi');
+    await page.mouse.click(X(0.7), Y(0.25));
+    const a7 = await items();
+    ok(a7.length === 1 && a7[0].kind === 'fib' && a7[0].pts.length === 2, 'dua ketukan membuat fib', JSON.stringify(a7));
+    ok(await page.evaluate(() => __apo.draw.tool === null && __apo.draw.layer.cur === null), 'fib: alat kembali ke kursor');
+    const lv = await page.evaluate(() => __apo.draw.layer.fibLines(__apo.draw.store.items[0].pts));
+    const [A7, B7] = await loc(0);
+    const p7 = a7[0].pts;
+    ok(lv && lv.length === 7 && lv[0].r === 0 && lv[6].r === 1 && lv[4].r === 0.618, 'fib: 7 level 0 .. 1 (termasuk 0.618)');
+    ok(Math.abs(lv[0].price - p7[1].p) < 1e-9 && Math.abs(lv[6].price - p7[0].p) < 1e-9, 'fib: level 0 = harga titik 2, level 1 = harga titik 1');
+    ok(Math.abs(lv[4].price - (p7[1].p + (p7[0].p - p7[1].p) * 0.618)) < 1e-6, 'fib: harga level 0.618 linear');
+    ok(Math.abs(lv[0].y - B7.y) < 0.8 && Math.abs(lv[6].y - A7.y) < 0.8, 'fib: level 0/1 jatuh di titik 2/1 di layar', JSON.stringify({ lv0: lv[0].y, B7, lv6: lv[6].y, A7 }));
+    const x0 = Math.min(A7.x, B7.x), x1 = Math.max(A7.x, B7.x), xm = (x0 + x1) / 2, xr = x1 - 12;
+    const yTop = Math.min(lv[0].y, lv[6].y);
+    ok((await dist(0, { x: xm, y: lv[4].y })) < 1 && (await dist(0, { x: xm, y: lv[2].y })) < 1, 'fib: hit-test kena garis level');
+    ok((await dist(0, { x: xm, y: (lv[1].y + lv[2].y) / 2 })) === 0, 'fib: bagian dalam (antar level) = 0');
+    ok((await dist(0, { x: xm, y: yTop - 60 })) > 25 && (await dist(0, { x: x1 + 60, y: lv[3].y })) > 25, 'fib: hit-test jauh di luar');
+    await unsel();
+    const ck = await ink([{ x: xr, y: lv[1].y }, { x: xr, y: lv[2].y }, { x: xr, y: lv[5].y }, { x: xr, y: (lv[1].y + lv[2].y) / 2 }, { x: xr, y: yTop - 40 }, { x: x1 + 40, y: lv[3].y }].map(pg));
+    ok(ck[0] > 50 && ck[1] > 50 && ck[2] > 50, 'fib: garis level tergambar', JSON.stringify(ck));
+    ok(ck[3] > 8 && ck[3] < 90, 'fib: isi tipis antar level', JSON.stringify(ck));
+    ok(ck[4] < 8 && ck[5] < 8, 'fib: tidak ada goresan di luar kotak', JSON.stringify(ck));
+    await page.screenshot({ path: OUT + '/d7-fib.png' });
+    // pilih lewat ketukan pada garis level; 2 pegangan; seret pegangan 2 (mouse)
+    await sleep(700);
+    await page.mouse.click(pg({ x: xm, y: lv[2].y }).x, pg({ x: xm, y: lv[2].y }).y); await sleep(200);
+    ok((await sel()) === a7[0].id, 'ketuk garis level memilih fib');
+    ok((await hpt(0, A7)) === 0 && (await hpt(0, B7)) === 1, 'fib: 2 pegangan');
+    const q0 = (await items())[0].pts;
+    await mdrag(pg(B7), { x: pg(B7).x, y: pg(B7).y + 40 });
+    const q1 = (await items())[0].pts;
+    ok(JSON.stringify(q1[0]) === JSON.stringify(q0[0]) && q1[1].p !== q0[1].p && Math.abs(q1[1].t - q0[1].t) < 1500, 'seret pegangan 2: hanya titik 2 berubah (t <= ~2 px: lebar sumbu harga LWC)', JSON.stringify([q0, q1]));
+    // seret dari dalam menggeser kedua titik; sentuh: seret pegangan 1
+    await sleep(500);
+    const L1 = await loc(0);
+    const lv1 = await page.evaluate(() => __apo.draw.layer.fibLines(__apo.draw.store.items[0].pts));
+    const inside = pg({ x: (L1[0].x + L1[1].x) / 2, y: (lv1[1].y + lv1[2].y) / 2 });
+    await mdrag(inside, { x: inside.x + 25, y: inside.y + 15 });
+    const L2 = await loc(0);
+    ok(L2.every((p, i) => near2(p, { x: L1[i].x + 25, y: L1[i].y + 15 })), 'seret dari dalam menggeser kedua titik', JSON.stringify([L1, L2]));
+    await sleep(500);
+    await tdrag(pg(L2[0]).x, pg(L2[0]).y, pg(L2[0]).x - 15, pg(L2[0]).y + 25);
+    const L3 = await loc(0);
+    ok(near2(L3[0], { x: L2[0].x - 15, y: L2[0].y + 25 }, 1.5) && near2(L3[1], L2[1]), 'sentuh: seret pegangan 1 hanya memindahkan titik 1', JSON.stringify([L2, L3]));
+    const sv7 = await savedList();
+    ok(sv7.length === 1 && sv7[0].kind === 'fib' && sv7[0].pts.length === 2, 'fib tersimpan per simbol (2 titik)');
+    // sentuh: dua ketukan, lalu seret; chart tidak bergeser
+    await sleep(500);
+    const rr7 = await range();
+    await page.click('.dt[data-k=fib]');
+    await tap(X(0.2), Y(0.8)); await tap(X(0.45), Y(0.4));
+    ok((await items()).length === 2 && (await items())[1].kind === 'fib', 'sentuh: dua ketukan membuat fib ke-2', String((await items()).length));
+    await page.click('.dt[data-k=fib]');
+    await tdrag(X(0.55), Y(0.2), X(0.85), Y(0.7));
+    ok((await items()).length === 3 && (await items())[2].pts.length === 2, 'sentuh: seret membuat fib ke-3');
+    ok(Math.abs((await range())[0] - rr7[0]) < 0.01, 'chart tidak bergeser oleh menggambar fib');
+    await wipe();
+  }
+
+  // ================= D8: fib extension =================
+  console.log('# D8');
+  {
+    await sleep(500);
+    await openTray();
+    await wipe();
+    ok((await page.locator('.dt[data-k=fibext]').count()) === 1, 'tombol fib ext ada');
+    await page.click('.dt[data-k=fibext]');
+    await page.mouse.click(X(0.15), Y(0.8));
+    await page.mouse.click(X(0.4), Y(0.35));
+    ok((await items()).length === 0 && (await page.evaluate(() => __apo.draw.layer.cur && __apo.draw.layer.cur.pts.length === 2)), 'fibext: 2 titik belum jadi (butuh 3)');
+    await page.mouse.move(X(0.55), Y(0.6), { steps: 3 });
+    ok(await page.evaluate(() => !!__apo.draw.layer.cur.float), 'fibext: pratinjau titik 3 mengikuti kursor');
+    await page.mouse.click(X(0.55), Y(0.55));
+    const a8 = await items();
+    ok(a8.length === 1 && a8[0].kind === 'fibext' && a8[0].pts.length === 3, 'tiga ketukan membuat fib extension', JSON.stringify(a8));
+    ok(await page.evaluate(() => __apo.draw.tool === null && __apo.draw.layer.cur === null), 'fibext: alat kembali ke kursor');
+    const lv = await page.evaluate(() => __apo.draw.layer.fibExtLines(__apo.draw.store.items[0].pts));
+    const [A8, B8, C8] = await loc(0);
+    const p8 = a8[0].pts, mv = p8[1].p - p8[0].p;
+    ok(lv && lv.length === 9 && lv[0].r === 0 && lv[6].r === 1 && lv[7].r === 1.618 && lv[8].r === 2.618, 'fibext: 9 level (0 .. 2.618)');
+    ok(Math.abs(lv[0].price - p8[2].p) < 1e-9 && Math.abs(lv[6].price - (p8[2].p + mv)) < 1e-6 && Math.abs(lv[7].price - (p8[2].p + mv * 1.618)) < 1e-6, 'fibext: harga level = titik 3 + (titik 2 - titik 1) x rasio');
+    ok(Math.abs(lv[0].y - C8.y) < 0.8 && Math.abs(lv[6].y - (C8.y + B8.y - A8.y)) < 1.5, 'fibext: level 0 di titik 3, level 1 = titik 3 + panjang gerak', JSON.stringify({ lv0: lv[0].y, C8, lv6: lv[6].y, B8, A8 }));
+    const xs8 = [A8.x, B8.x, C8.x], x0 = Math.min(...xs8), x1 = Math.max(...xs8), xm = (x0 + x1) / 2, xr = x1 - 12;
+    const yBot = Math.max(...lv.slice(0, 7).map(l => l.y));
+    ok((await dist(0, { x: xm, y: lv[3].y })) < 1 && (await dist(0, { x: xm, y: lv[2].y })) < 1, 'fibext: hit-test kena garis level');
+    ok((await dist(0, { x: xm, y: (lv[1].y + lv[2].y) / 2 })) === 0, 'fibext: bagian dalam (antar level) = 0');
+    ok((await dist(0, { x: x1 + 60, y: lv[3].y })) > 25 && (await dist(0, { x: xm, y: yBot + 60 })) > 25, 'fibext: hit-test jauh di luar');
+    await unsel();
+    const ck = await ink([{ x: xr, y: lv[1].y }, { x: xr, y: lv[2].y }, { x: xr, y: lv[5].y }, { x: xr, y: (lv[1].y + lv[2].y) / 2 }, { x: xr, y: yBot + 40 }, { x: x1 + 40, y: lv[3].y }].map(pg));
+    ok(ck[0] > 50 && ck[1] > 50 && ck[2] > 50, 'fibext: garis level tergambar', JSON.stringify(ck));
+    ok(ck[3] > 8 && ck[3] < 90, 'fibext: isi tipis antar level', JSON.stringify(ck));
+    ok(ck[4] < 8 && ck[5] < 8, 'fibext: tidak ada goresan di luar', JSON.stringify(ck));
+    await page.screenshot({ path: OUT + '/d8-fibext.png' });
+    // pilih lewat ketukan pada garis level; 3 pegangan; seret pegangan 3 (mouse)
+    await sleep(700);
+    await page.mouse.click(pg({ x: xm, y: lv[3].y }).x, pg({ x: xm, y: lv[3].y }).y); await sleep(200);
+    ok((await sel()) === a8[0].id, 'ketuk garis level memilih fib extension');
+    ok((await hpt(0, A8)) === 0 && (await hpt(0, B8)) === 1 && (await hpt(0, C8)) === 2, 'fibext: 3 pegangan');
+    const q0 = (await items())[0].pts;
+    await mdrag(pg(C8), { x: pg(C8).x, y: pg(C8).y + 40 });
+    const q1 = (await items())[0].pts;
+    ok(JSON.stringify(q1[0]) === JSON.stringify(q0[0]) && JSON.stringify(q1[1]) === JSON.stringify(q0[1]) && q1[2].p !== q0[2].p && Math.abs(q1[2].t - q0[2].t) < 1500, 'seret pegangan 3: hanya titik 3 berubah (t <= ~2 px: lebar sumbu harga LWC)', JSON.stringify([q0, q1]));
+    // seret dari dalam menggeser ketiga titik; sentuh: seret pegangan 1
+    await sleep(500);
+    const L1 = await loc(0);
+    const lv1 = await page.evaluate(() => __apo.draw.layer.fibExtLines(__apo.draw.store.items[0].pts));
+    const inside = pg({ x: (L1[0].x + L1[2].x) / 2, y: (lv1[1].y + lv1[2].y) / 2 });
+    await mdrag(inside, { x: inside.x + 25, y: inside.y + 15 });
+    const L2 = await loc(0);
+    ok(L2.every((p, i) => near2(p, { x: L1[i].x + 25, y: L1[i].y + 15 })), 'seret dari dalam menggeser ketiga titik', JSON.stringify([L1, L2]));
+    await sleep(500);
+    await tdrag(pg(L2[0]).x, pg(L2[0]).y, pg(L2[0]).x - 15, pg(L2[0]).y + 25);
+    const L3 = await loc(0);
+    ok(near2(L3[0], { x: L2[0].x - 15, y: L2[0].y + 25 }, 1.5) && near2(L3[1], L2[1]) && near2(L3[2], L2[2]), 'sentuh: seret pegangan 1 hanya memindahkan titik 1', JSON.stringify([L2, L3]));
+    const sv8 = await savedList();
+    ok(sv8.length === 1 && sv8[0].kind === 'fibext' && sv8[0].pts.length === 3, 'fib extension tersimpan per simbol (3 titik)');
+    // sentuh: tiga ketukan; lalu seret (titik 1+2) + ketuk (titik 3); chart tidak bergeser
+    await sleep(500);
+    const rr8 = await range();
+    await page.click('.dt[data-k=fibext]');
+    await tap(X(0.15), Y(0.85)); await tap(X(0.4), Y(0.4)); await tap(X(0.55), Y(0.6));
+    ok((await items()).length === 2 && (await items())[1].kind === 'fibext', 'sentuh: tiga ketukan membuat fib extension ke-2', String((await items()).length));
+    await page.click('.dt[data-k=fibext]');
+    await tdrag(X(0.55), Y(0.2), X(0.8), Y(0.12));
+    ok((await items()).length === 2 && (await page.evaluate(() => __apo.draw.layer.cur.pts.length)) === 2, 'sentuh: seret = titik 1 dan 2');
+    await tap(X(0.8), Y(0.3));
+    ok((await items()).length === 3 && (await items())[2].pts.length === 3, 'sentuh: ketukan ke-3 melengkapi fib extension ke-3');
+    ok(Math.abs((await range())[0] - rr8[0]) < 0.01, 'chart tidak bergeser oleh menggambar fib extension');
+    await wipe();
+  }
+
+  // ================= D9: measure =================
+  console.log('# D9');
+  {
+    // unit: spanText (modul murni, di-bundle esbuild)
+    const { build } = await import('esbuild');
+    await build({ entryPoints: [path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/draw.ts')], bundle: true, format: 'esm', outfile: OUT + '/draw.mjs', logLevel: 'silent' });
+    const { spanText } = await import(pathToFileURL(OUT + '/draw.mjs').href + '?' + Date.now());
+    ok(spanText(0) === '0m' && spanText(60) === '1m' && spanText(3600) === '1h' && spanText(90000) === '1d 1h' && spanText(2 * 86400 + 5 * 3600 + 30 * 60) === '2d 5h 30m' && spanText(-7200) === '2h' && spanText(59) === '0m' && spanText(61) === '1m', 'spanText: format d/h/m');
+
+    await sleep(500);
+    await openTray();
+    await wipe();
+    ok((await page.locator('.dt[data-k=measure]').count()) === 1, 'tombol measure ada');
+    await page.click('.dt[data-k=measure]');
+    await page.mouse.click(X(0.2), Y(0.7));
+    ok((await items()).length === 0 && (await page.evaluate(() => __apo.draw.layer.cur && __apo.draw.layer.cur.pts.length === 1)), 'measure: 1 titik belum jadi (butuh 2)');
+    await page.mouse.move(X(0.5), Y(0.3), { steps: 3 });
+    ok(await page.evaluate(() => !!__apo.draw.layer.cur.float && !!__apo.draw.layer.measureText([...__apo.draw.layer.cur.pts, __apo.draw.layer.cur.float])), 'measure: pratinjau + teks mengikuti kursor');
+    await page.mouse.click(X(0.5), Y(0.3));
+    const a9 = await items();
+    ok(a9.length === 1 && a9[0].kind === 'measure' && a9[0].pts.length === 2, 'dua ketukan membuat measure', JSON.stringify(a9));
+    ok(await page.evaluate(() => __apo.draw.tool === null && __apo.draw.layer.cur === null), 'measure: alat kembali ke kursor');
+    ok(a9[0].pts[1].p > a9[0].pts[0].p, 'measure naik: titik 2 lebih tinggi dari titik 1');
+
+    // teks: selisih, persen, tick, jumlah bar, rentang waktu (dihitung dari data bar nyata)
+    const M = await page.evaluate(() => {
+      const v = __apo.view, d = v.data, n = d.length, L = __apo.draw.layer;
+      const t0 = d[n - 60].time / 1000, t1 = d[n - 20].time / 1000;
+      return {
+        up: L.measureText([{ t: t0, p: 50000 }, { t: t1, p: 51000 }]),
+        dn: L.measureText([{ t: t1, p: 51000 }, { t: t0, p: 50000 }]),
+        one: L.measureText([{ t: d[n - 5].time / 1000, p: 100 }, { t: d[n - 4].time / 1000, p: 100 }]),
+        dec: v.dec, tick: v.tick,
+      };
+    });
+    const f = x => x.toLocaleString('en-US', { minimumFractionDigits: M.dec, maximumFractionDigits: M.dec });
+    const tk = Math.round(1000 / M.tick);
+    ok(M.up && M.up[0] === `+${f(1000)} (+2.00%) ${tk}` && M.up[1] === '40 bars, 1d 16h', 'measure: teks naik (selisih, %, tick, bar, waktu)', JSON.stringify(M.up));
+    ok(M.dn && M.dn[0] === `-${f(1000)} (-1.96%) ${tk}` && M.dn[1] === '40 bars, 1d 16h', 'measure: teks turun (tanda minus, % dari titik 1)', JSON.stringify(M.dn));
+    ok(M.one && M.one[0] === `+${f(0)} (+0.00%) 0` && M.one[1] === '1 bar, 1h', 'measure: 1 bar = "1 bar, 1h"', JSON.stringify(M.one));
+
+    // tergambar: isi tipis, panah, label di atas kotak (naik), tidak ada goresan di luar
+    const [A9, B9] = await loc(0);
+    const x0 = Math.min(A9.x, B9.x), x1 = Math.max(A9.x, B9.x), y0 = Math.min(A9.y, B9.y), y1 = Math.max(A9.y, B9.y);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    await unsel();
+    const ck = await ink([{ x: x0 + (x1 - x0) * 0.2, y: y0 + (y1 - y0) * 0.85 }, { x: cx, y: y0 + (y1 - y0) * 0.25 }, { x: x0 + (x1 - x0) * 0.25, y: cy }, { x: cx, y: y0 - 26 }, { x: x1 + 60, y: cy }, { x: cx, y: y1 + 40 }].map(pg));
+    ok(ck[0] > 8 && ck[0] < 140, 'measure: isi tipis tergambar', JSON.stringify(ck));
+    ok(ck[1] > 40 && ck[2] > 40, 'measure: panah vertikal + horizontal tergambar', JSON.stringify(ck));
+    ok(ck[3] > 100, 'measure: label di atas kotak (naik)', JSON.stringify(ck));
+    ok(ck[4] < 8 && ck[5] < 8, 'measure: tidak ada goresan di luar', JSON.stringify(ck));
+    await page.screenshot({ path: OUT + '/d9-measure.png' });
+
+    // pilih lewat ketukan di dalam kotak; 2 pegangan; seret pegangan 2 (mouse); seret dari dalam
+    await sleep(700);
+    const inM = pg({ x: x0 + (x1 - x0) * 0.3, y: y0 + (y1 - y0) * 0.7 });
+    await page.mouse.click(inM.x, inM.y); await sleep(200);
+    ok((await sel()) === a9[0].id, 'ketuk di dalam kotak memilih measure');
+    ok((await hpt(0, A9)) === 0 && (await hpt(0, B9)) === 1, 'measure: 2 pegangan');
+    const q0 = (await items())[0].pts;
+    await mdrag(pg(B9), { x: pg(B9).x + 30, y: pg(B9).y + 90 });
+    const q1 = (await items())[0].pts;
+    ok(JSON.stringify(q1[0]) === JSON.stringify(q0[0]) && q1[1].p !== q0[1].p && q1[1].t !== q0[1].t, 'seret pegangan 2: hanya titik 2 berubah', JSON.stringify([q0, q1]));
+    const dnT = await page.evaluate(() => __apo.draw.layer.measureText(__apo.draw.store.items[0].pts));
+    ok(dnT && /^[+-]/.test(dnT[0]), 'measure: teks ikut berubah setelah seret', JSON.stringify(dnT));
+    await sleep(500);
+    const L1 = await loc(0);
+    const ins = pg({ x: (L1[0].x + L1[1].x) / 2 + 8, y: (L1[0].y + L1[1].y) / 2 + 8 });
+    await mdrag(ins, { x: ins.x + 25, y: ins.y - 15 });
+    const L2 = await loc(0);
+    ok(L2.every((p, i) => near2(p, { x: L1[i].x + 25, y: L1[i].y - 15 })), 'seret dari dalam menggeser kedua titik', JSON.stringify([L1, L2]));
+    const sv9 = await savedList();
+    ok(sv9.length === 1 && sv9[0].kind === 'measure' && sv9[0].pts.length === 2, 'measure tersimpan per simbol (2 titik)');
+
+    // sentuh: seret membuat measure ke-2 (turun); chart tidak bergeser
+    await sleep(500);
+    const rr9 = await range();
+    await page.click('.dt[data-k=measure]');
+    await tdrag(X(0.55), Y(0.2), X(0.85), Y(0.7));
+    const t9 = await items();
+    ok(t9.length === 2 && t9[1].kind === 'measure' && t9[1].pts[1].p < t9[1].pts[0].p, 'sentuh: seret membuat measure ke-2 (turun)', JSON.stringify(t9.length));
+    ok(await page.evaluate(() => __apo.draw.layer.measureText(__apo.draw.store.items[1].pts)[0].startsWith('-')), 'measure turun: teks berawalan minus');
+    ok(Math.abs((await range())[0] - rr9[0]) < 0.01, 'chart tidak bergeser oleh menggambar measure');
+    await page.click('.dt[data-k=measure]');
+    await tap(X(0.15), Y(0.85)); await tap(X(0.4), Y(0.6));
+    ok((await items()).length === 3 && (await items())[2].kind === 'measure', 'sentuh: dua ketukan membuat measure ke-3');
+    await wipe();
+  }
+
+  // ================= D10: teks =================
+  console.log('# D10');
+  {
+    await sleep(500);
+    await openTray();
+    await wipe();
+    const sheetN = () => page.locator('.sheet .txt-in').count();
+    ok((await page.locator('.dt[data-k=text]').count()) === 1, 'tombol text ada');
+    // Cancel = tidak jadi
+    await page.click('.dt[data-k=text]');
+    await page.mouse.click(X(0.3), Y(0.4));
+    ok((await sheetN()) === 1 && (await items()).length === 0, 'text: ketukan membuka sheet isi teks, belum ada gambar');
+    ok(await page.evaluate(() => !!__apo.draw.layer.cur && __apo.draw.layer.cur.kind === 'text'), 'text: penanda sementara tampil selama sheet');
+    await page.click('.txt-btns .btn:not(.pri)'); await sleep(300);
+    ok((await items()).length === 0 && (await sheetN()) === 0 && (await page.evaluate(() => __apo.draw.tool === null && __apo.draw.layer.cur === null)), 'text: Cancel = tidak jadi, alat kembali ke kursor');
+    // isi kosong + Done = tidak jadi
+    await page.click('.dt[data-k=text]');
+    await page.mouse.click(X(0.3), Y(0.4));
+    await page.fill('.txt-in', '   ');
+    await page.click('.txt-btns .btn.pri'); await sleep(300);
+    ok((await items()).length === 0 && (await sheetN()) === 0, 'text: isi kosong = tidak jadi');
+    // Back Android menutup sheet = batal
+    await page.click('.dt[data-k=text]');
+    await page.mouse.click(X(0.3), Y(0.4));
+    ok((await page.evaluate(() => window.__apoBack())) === true && (await sheetN()) === 0 && (await items()).length === 0 && (await page.evaluate(() => __apo.draw.layer.cur === null)), 'text: Back menutup sheet = batal');
+    // Enter membuat teks
+    await page.click('.dt[data-k=text]');
+    await page.mouse.click(X(0.3), Y(0.4));
+    await page.fill('.txt-in', 'Resistance');
+    await page.keyboard.press('Enter'); await sleep(300);
+    const a10 = await items();
+    ok(a10.length === 1 && a10[0].kind === 'text' && a10[0].txt === 'Resistance' && a10[0].pts.length === 1, 'text: Enter membuat teks', JSON.stringify(a10));
+    ok(await page.evaluate(() => __apo.draw.tool === null && __apo.draw.layer.cur === null && __apo.draw.layer.sel === __apo.draw.store.items[0].id), 'text: alat kembali ke kursor, gambar terpilih');
+    // tergambar
+    const [P10] = await loc(0);
+    const w10 = await page.evaluate(() => { const c = document.createElement('canvas').getContext('2d'); c.font = '600 14px system-ui, Roboto, sans-serif'; return c.measureText('Resistance').width; });
+    await unsel();
+    const ck = await ink([0.1, 0.3, 0.5, 0.7, 0.9].map(f => pg({ x: P10.x + 8 + w10 * f, y: P10.y })));
+    ok(Math.max(...ck) > 60, 'text: huruf tergambar di kanan titik', JSON.stringify(ck));
+    const ck2 = await ink([{ x: P10.x + 8 + w10 + 60, y: P10.y }, { x: P10.x + 20, y: P10.y + 60 }].map(pg));
+    ok(ck2[0] < 8 && ck2[1] < 8, 'text: tidak ada goresan di luar', JSON.stringify(ck2));
+    ok((await dist(0, { x: P10.x + 20, y: P10.y })) === 0 && (await dist(0, { x: P10.x + 8 + w10 + 80, y: P10.y + 70 })) > 25, 'text: hit-test di dalam kotak teks = 0, jauh > 25');
+    await page.screenshot({ path: OUT + '/d10-text.png' });
+    // ketuk memilih (belum edit); ketuk lagi pada teks terpilih = edit (diisi teks lama)
+    await sleep(700);
+    const tp = pg({ x: P10.x + 20, y: P10.y });
+    await page.mouse.click(tp.x, tp.y); await sleep(250);
+    ok((await sel()) === a10[0].id && (await sheetN()) === 0, 'text: ketukan pertama hanya memilih');
+    await sleep(700);
+    await page.mouse.click(tp.x, tp.y); await sleep(300);
+    ok((await sheetN()) === 1 && (await page.inputValue('.txt-in')) === 'Resistance', 'text: ketuk teks terpilih membuka edit dengan isi lama');
+    await page.fill('.txt-in', 'Support zone');
+    await page.keyboard.press('Enter'); await sleep(300);
+    ok((await items())[0].txt === 'Support zone' && (await items()).length === 1, 'text: edit mengganti isi');
+    await page.click('button[aria-label=Undo]'); await sleep(150);
+    ok((await items())[0].txt === 'Resistance', 'text: Undo mengembalikan isi lama');
+    await page.click('button[aria-label=Redo]'); await sleep(150);
+    ok((await items())[0].txt === 'Support zone', 'text: Redo mengulang edit');
+    const sv10 = await savedList();
+    ok(sv10.length === 1 && sv10[0].kind === 'text' && sv10[0].txt === 'Support zone' && sv10[0].pts.length === 1, 'teks tersimpan per simbol (1 titik + isi)');
+    // Cancel pada edit: isi tidak berubah
+    await page.evaluate(() => { __apo.draw.layer.sel = __apo.draw.store.items[0].id; __apo.draw.layer.refresh(); });
+    await sleep(700);
+    await page.mouse.click(tp.x, tp.y); await sleep(300);
+    await page.fill('.txt-in', 'dibatalkan');
+    await page.click('.txt-btns .btn:not(.pri)'); await sleep(300);
+    ok((await items())[0].txt === 'Support zone', 'text: Cancel pada edit tidak mengubah isi');
+    // seret memindahkan (tanpa membuka sheet)
+    await sleep(700);
+    const L0 = (await loc(0))[0];
+    await mdrag(pg({ x: L0.x + 20, y: L0.y }), pg({ x: L0.x + 65, y: L0.y + 30 }));
+    const L1 = (await loc(0))[0];
+    ok(near2(L1, { x: L0.x + 45, y: L0.y + 30 }, 1.5) && (await sheetN()) === 0 && (await items())[0].txt === 'Support zone', 'text: seret memindahkan, tidak membuka edit', JSON.stringify([L0, L1]));
+
+    // sentuh: ketuk membuat, ketuk teks terpilih = edit; chart tidak bergeser
+    await sleep(500);
+    const rr10 = await range();
+    await page.click('.dt[data-k=text]');
+    await tap(X(0.6), Y(0.75));
+    ok((await sheetN()) === 1, 'sentuh: ketukan membuka sheet isi teks');
+    await page.fill('.txt-in', 'Touch note');
+    await page.click('.txt-btns .btn.pri'); await sleep(300);
+    const t10 = await items();
+    ok(t10.length === 2 && t10[1].kind === 'text' && t10[1].txt === 'Touch note', 'sentuh: teks ke-2 jadi', JSON.stringify(t10.length));
+    const T2 = (await loc(1))[0];
+    await sleep(500);
+    const tq = pg({ x: T2.x + 20, y: T2.y });
+    await tap(tq.x, tq.y);
+    ok((await sheetN()) === 1 && (await page.inputValue('.txt-in')) === 'Touch note', 'sentuh: ketuk teks terpilih membuka edit');
+    await page.click('.txt-btns .btn:not(.pri)'); await sleep(300);
+    ok(Math.abs((await range())[0] - rr10[0]) < 0.01, 'chart tidak bergeser oleh menggambar teks');
+    await wipe();
+  }
+
+  // ================= D11: magnet =================
+  console.log('# D11');
+  {
+    await sleep(500);
+    await openTray();
+    await wipe();
+    const MB = 'button[aria-label=Magnet]';
+    const mag = () => page.evaluate(() => ({ on: __apo.draw.magnet, st: __apo.st.magnet, saved: JSON.parse(localStorage.getItem('apo.state.v1')).magnet }));
+    const B = (i, f) => page.evaluate(([i, f]) => { const v = __apo.view, c = v.data[i]; return { x: v.chart.timeScale().logicalToCoordinate(i), y: v.main.priceToCoordinate(c[f]), t: c.time / 1000, p: c[f] }; }, [i, f]);
+    ok((await page.locator(MB).count()) === 1, 'magnet: tombol ada di tray');
+    let m = await mag();
+    ok(m.on === false && !m.st && !(await page.locator('.dt.on[aria-label=Magnet]').count()), 'magnet: mati secara default', JSON.stringify(m));
+    // tampilan deterministik: 60 bar terakhir (tes sebelumnya menggeser chart)
+    await page.evaluate(() => { const v = __apo.view, n = v.data.length; v.chart.timeScale().setVisibleLogicalRange({ from: n - 56, to: n + 4 }); });
+    await sleep(500);
+    const [ra, rb] = await range();
+    const bi = Math.round((ra + rb) / 2);
+    const bh = await B(bi, 'high');
+    const b2 = await B(bi + 10, 'low');
+
+    // magnet mati: titik bebas
+    await page.click('.dt[data-k=trend]');
+    await page.mouse.click(pg(bh).x, pg(bh).y - 6); await sleep(300);
+    await page.mouse.click(pg(b2).x, pg(b2).y + 6); await sleep(300);
+    let a = await items();
+    ok(a.length === 1 && a[0].pts[0].p !== bh.p && a[0].pts[1].p !== b2.p, 'magnet mati: titik bebas (tidak menempel)', JSON.stringify(a[0] && a[0].pts));
+    await wipe();
+
+    // nyalakan lewat tombol: state + tersimpan
+    await page.click(MB); await sleep(200);
+    m = await mag();
+    ok(m.on === true && m.st === true && m.saved === true && (await page.locator('.dt.on[aria-label=Magnet]').count()) === 1 && (await page.getAttribute(MB, 'aria-pressed')) === 'true', 'magnet: tombol menyalakan + tersimpan di state', JSON.stringify(m));
+
+    // magnet nyala: mouse ketuk-ketuk, pratinjau ikut menempel
+    await page.click('.dt[data-k=trend]');
+    await page.mouse.click(pg(bh).x, pg(bh).y - 6); await sleep(300);
+    await page.mouse.move(pg(b2).x + 1, pg(b2).y + 6); await sleep(150);
+    const fl = await page.evaluate(() => __apo.draw.layer.cur && __apo.draw.layer.cur.float);
+    ok(fl && fl.t === b2.t && fl.p === b2.p, 'magnet: pratinjau menempel ke low bar', JSON.stringify([fl, b2]));
+    await page.mouse.click(pg(b2).x + 1, pg(b2).y + 6); await sleep(300);
+    a = await items();
+    ok(a.length === 1 && a[0].pts[0].t === bh.t && a[0].pts[0].p === bh.p && a[0].pts[1].t === b2.t && a[0].pts[1].p === b2.p, 'magnet: titik 1 = high bar, titik 2 = low bar (tepat)', JSON.stringify(a[0] && a[0].pts));
+
+    // terlalu jauh dari O/H/L/C (> 14 px): tetap bebas
+    await wipe();
+    await page.click('.dt[data-k=trend]');
+    await page.mouse.click(pg(bh).x, pg(bh).y - 40); await sleep(300);
+    await page.mouse.click(pg(b2).x, pg(b2).y + 40); await sleep(300);
+    a = await items();
+    ok(a.length === 1 && a[0].pts[0].p !== bh.p && a[0].pts[1].p !== b2.p && a[0].pts[0].p > bh.p && a[0].pts[1].p < b2.p, 'magnet: 40 px dari O/H/L/C = titik bebas', JSON.stringify(a[0] && a[0].pts));
+
+    // hline menempel ke harga; vline selalu ke pusat bar
+    await wipe();
+    await page.click('.dt[data-k=hline]');
+    await page.mouse.click(pg(b2).x, pg(b2).y + 5); await sleep(300);
+    a = await items();
+    ok(a.length === 1 && a[0].kind === 'hline' && a[0].pts[0].p === b2.p, 'magnet: hline menempel ke low bar', JSON.stringify(a));
+    await wipe();
+    await page.click('.dt[data-k=vline]');
+    await page.mouse.click(pg(bh).x + 2, pg(bh).y - 40); await sleep(300);
+    a = await items();
+    ok(a.length === 1 && a[0].kind === 'vline' && a[0].pts[0].t === bh.t, 'magnet: vline waktunya tepat di pusat bar', JSON.stringify(a));
+
+    // seret pegangan menempel; seret badan TIDAK menempel (bentuk tetap)
+    await wipe();
+    await page.click('.dt[data-k=trend]');
+    await page.mouse.click(pg(bh).x, pg(bh).y - 30); await sleep(300);
+    await page.mouse.click(pg(b2).x, pg(b2).y + 30); await sleep(300);
+    const b3 = await B(bi + 5, 'high');
+    const Lh = await loc(0);
+    await mdrag(pg(Lh[0]), { x: pg(b3).x, y: pg(b3).y - 5 });
+    a = await items();
+    ok(a.length === 1 && a[0].pts[0].t === b3.t && a[0].pts[0].p === b3.p, 'magnet: seret pegangan menempel ke high bar', JSON.stringify(a[0] && a[0].pts));
+    // garis baru yang panjang (titik bebas, magnet nyala): titik tengah jauh dari kedua pegangan, jadi seretan = badan
+    await wipe();
+    const bl = await B(bi - 12, 'high');
+    await page.click('.dt[data-k=trend]');
+    await page.mouse.click(pg(bl).x, pg(bl).y - 30); await sleep(300);
+    await page.mouse.click(pg(b2).x, pg(b2).y + 30); await sleep(300);
+    const before = await items();
+    const Lb = await loc(0);
+    const mid = pg({ x: (Lb[0].x + Lb[1].x) / 2, y: (Lb[0].y + Lb[1].y) / 2 });
+    await mdrag(mid, { x: mid.x + 23, y: mid.y + 17 });
+    const after = await items();
+    const d0 = before[0].pts[1].p - before[0].pts[0].p;
+    const d1 = after[0].pts[1].p - after[0].pts[0].p;
+    ok(after[0].pts[0].p !== before[0].pts[0].p && Math.abs(d1 - d0) < 1e-6, 'magnet: seret badan menggeser tanpa menempel (selisih harga tetap)', JSON.stringify([d0, d1]));
+
+    // sentuh: seret menempel di kedua ujung
+    await wipe();
+    await sleep(500);
+    await page.click('.dt[data-k=trend]');
+    await tdrag(pg(bh).x, pg(bh).y - 6, pg(b2).x, pg(b2).y + 6);
+    a = await items();
+    ok(a.length === 1 && a[0].pts[0].p === bh.p && a[0].pts[1].p === b2.p && a[0].pts[1].t === b2.t, 'magnet: sentuh seret menempel di kedua ujung', JSON.stringify(a[0] && a[0].pts));
+
+    // tipe garis: hanya close yang jadi kandidat
+    await wipe();
+    await sleep(500);
+    await page.evaluate(() => __apo.setType('line')); await sleep(600); await geo();
+    const best = await page.evaluate(([a, b]) => {
+      const v = __apo.view, h = __apo.draw.layer.pane().h; let r = null;
+      for (let i = Math.ceil(a) + 3; i < Math.floor(b) - 3; i++) {
+        const c = v.data[i]; if (!c) continue;
+        const yh = v.main.priceToCoordinate(c.high), yc = v.main.priceToCoordinate(c.close);
+        if (yh == null || yc == null || yh < 10 || yc > h - 10) continue;
+        const g = yc - yh; if (g > 0 && (!r || g > r.g)) r = { i, g };
+      }
+      return r;
+    }, await range());
+    ok(best && best.g >= 12, 'magnet (garis): ada bar uji dengan jarak high-close >= 12 px', JSON.stringify(best));
+    if (best) {
+      const lh = await B(best.i, 'high'), lc = await B(best.i, 'close');
+      await page.click('.dt[data-k=hline]');
+      await page.mouse.click(pg(lh).x, pg(lh).y - 5); await sleep(300);
+      a = await items();
+      ok(a.length === 1 && a[0].pts[0].p !== lh.p && a[0].pts[0].p !== lc.p, 'magnet (garis): high bukan kandidat, close terlalu jauh -> bebas', JSON.stringify(a[0] && a[0].pts));
+      await wipe();
+      await page.click('.dt[data-k=hline]');
+      await page.mouse.click(pg(lc).x, pg(lc).y + 5); await sleep(300);
+      a = await items();
+      ok(a.length === 1 && a[0].pts[0].p === lc.p, 'magnet (garis): menempel ke close', JSON.stringify(a[0] && a[0].pts));
+    }
+    await page.evaluate(() => __apo.setType('candles')); await sleep(500);
+
+    // matikan lagi: tersimpan
+    await wipe();
+    await page.click(MB); await sleep(200);
+    m = await mag();
+    ok(m.on === false && m.st === false && m.saved === false && (await page.locator('.dt.on[aria-label=Magnet]').count()) === 0, 'magnet: dimatikan lagi, tersimpan', JSON.stringify(m));
+    await geo();
+    await page.screenshot({ path: OUT + '/d11-magnet.png' });
+  }
+
+  ok(errors.length === 0, 'tanpa error/warning konsol', errors.slice(0, 4).join(' | '));
+  await browser.close(); mock.close();
 }
-process.exit(0);

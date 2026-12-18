@@ -14,6 +14,8 @@ export interface State {
   watch: string[];
   favTf: string[];
   ind: IndCfg;
+  /** Magnet alat gambar: titik menempel ke O/H/L/C bar terdekat. */
+  magnet: boolean;
 }
 
 export const DEFAULTS: State = {
@@ -28,6 +30,7 @@ export const DEFAULTS: State = {
   watch: ['BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P', 'BYBIT:SOLUSDT.P', 'BITGET:BTCUSDT.P', 'BITGET:ETHUSDT.P', 'BYBIT:BTCUSDT'],
   favTf: ['1m', '5m', '15m', '1h', '4h', '1D', '1W'],
   ind: IND_DEFAULTS,
+  magnet: false,
 };
 
 const KEY = 'apo.state.v1';
