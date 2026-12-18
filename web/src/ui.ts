@@ -18,9 +18,9 @@ const PATHS: Record<string, string> = {
   clear: '<path d="M4 7h16M10 4h4M6 7l1 13h10l1-13"/><path d="M10 11l4 4M14 11l-4 4"/>',
 };
 
-export function ico(name: keyof typeof PATHS | string, size = 20): HTMLElement {
+export function ico(name: keyof typeof PATHS | string, size = 20, sw = 1.8): HTMLElement {
   const s = h('span', { class: 'ico' });
-  s.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${LUCIDE[name] ? nodeToSvg(LUCIDE[name]) : PATHS[name] || ''}</svg>`;
+  s.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${LUCIDE[name] ? nodeToSvg(LUCIDE[name]) : PATHS[name] || ''}</svg>`;
   return s;
 }
 

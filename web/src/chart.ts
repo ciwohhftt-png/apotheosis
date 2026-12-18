@@ -17,7 +17,7 @@ import type { IndCfg } from './indicators';
 import { DrawStore } from './draw';
 import { DrawLayer } from './drawview';
 import { Indicators } from './indview';
-import { LastBar } from './lastbar';
+import { AXIS_FS, LastBar } from './lastbar';
 import { nextStart } from './tf';
 import type { Candle, ChartType, Market, TF } from './types';
 import { EX_NAME, keyOf, nameOf } from './types';
@@ -149,7 +149,7 @@ export class ChartView {
 
     this.chart = createChart(el, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.mut, fontSize: 11, attributionLogo: true },
+      layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.mut, fontSize: AXIS_FS, attributionLogo: true },
       grid: { vertLines: { color: t.grid, visible: o.grid }, horzLines: { color: t.grid, visible: o.grid } },
       crosshair: { mode: CrosshairMode.Normal, vertLine: cross, horzLine: cross },
       rightPriceScale: { borderColor: t.border, scaleMargins: { top: 0.1, bottom: 0.2 } },
@@ -390,6 +390,11 @@ export class ChartView {
       rightPriceScale: { borderColor: t.border },
       timeScale: { borderColor: t.border },
     });
+  }
+
+  /** Lebar sumbu harga kanan (px CSS): dipakai tata letak header supaya tombol kanan berhenti di tepi pane. */
+  axisW(): number {
+    return this.chart.priceScale('right').width();
   }
 
   setGrid(on: boolean): void {

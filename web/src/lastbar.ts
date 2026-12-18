@@ -11,8 +11,11 @@ export interface LastEnv {
   on(): boolean;
 }
 
-/** Tinggi label sumbu LWC (px CSS) untuk fontSize 11: rumus LWC (font + 2 x 2.5/12 x font) dibulatkan ke piksel bitmap genap/ganjil mengikuti tinggi tick. */
-export function axisLabelH(fontSize = 11): number {
+/** Font sumbu chart = TV HP (dikukur dari foto: label harga/waktu 14 px). */
+export const AXIS_FS = 14;
+
+/** Tinggi label sumbu LWC (px CSS) untuk fontSize AXIS_FS: rumus LWC (font + 2 x 2.5/12 x font) dibulatkan ke piksel bitmap genap/ganjil mengikuti tinggi tick. */
+export function axisLabelH(fontSize = AXIS_FS): number {
   const r = window.devicePixelRatio || 1;
   let b = Math.round((fontSize + (2 * 2.5 * fontSize) / 12) * r);
   const tick = Math.max(1, Math.floor(r));

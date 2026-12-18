@@ -35,7 +35,14 @@ export const LUCIDE: Record<string, IconNode> = {
   spline: ChartSpline,
   share: Share,
   // 3 lingkaran kosong (tombol More ala TV)
-  more3: [['circle', { cx: 5, cy: 12, r: 2 }], ['circle', { cx: 12, cy: 12, r: 2 }], ['circle', { cx: 19, cy: 12, r: 2 }]] as unknown as IconNode,
+  more3: [['circle', { cx: 4.95, cy: 12, r: 2.15 }], ['circle', { cx: 12, cy: 12, r: 2.15 }], ['circle', { cx: 19.05, cy: 12, r: 2.15 }]] as unknown as IconNode,
+  // F3d: ikon menu ala TV (digambar sendiri, kotak 24, garis tebal ~2.2): pensil+coretan, indikator (dua zigzag), undo/redo ringkas, daftar-pantau, chart
+  tvpen: [['path', { d: 'M15.95 2.95 21.05 8.05 11.05 18.05 3.5 20.5 5.95 12.95Z' }], ['path', { d: 'M13.5 5.5l5 5' }], ['path', { d: 'M1 22.6c3-2 5.5-2 8-.6s4.5 1 6.5-.4' }]] as unknown as IconNode,
+  tvind: [['path', { d: 'M2 10.5l5-5 4.5 4.5L17 4.5l5 5' }], ['path', { d: 'M2 19l5-5 4.5 4.5L17 13l5 5' }]] as unknown as IconNode,
+  tvundo: [['path', { d: 'M9.6 4.8L4.2 10.2l5.4 5.4' }], ['path', { d: 'M4.6 10.2H14a4.6 4.6 0 0 1 4.6 4.6V16.4' }]] as unknown as IconNode,
+  tvredo: [['path', { d: 'M14.4 4.8l5.4 5.4-5.4 5.4' }], ['path', { d: 'M19.4 10.2H10a4.6 4.6 0 0 0-4.6 4.6V16.4' }]] as unknown as IconNode,
+  tvwatch: [['path', { d: 'M4.5 2.5h15V22l-7.5-4.6L4.5 22z' }], ['path', { d: 'M8.5 7.5h7M8.5 11.5h7' }]] as unknown as IconNode,
+  tvchart: [['rect', { x: 2, y: 2, width: 20, height: 20, rx: 5, class: 'r' }], ['path', { d: 'M6 12.6c1.8-2.8 3.6-2.8 6 0s4.2 2.8 6 0', class: 'w' }]] as unknown as IconNode,
 };
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');

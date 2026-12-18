@@ -16,7 +16,8 @@ const ctxOpts = dev === 'desktop'
   : dev === 'landscape'
     ? { viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true }
     : { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true };
-const ctx = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'Asia/Jakarta', locale: 'en-US', ...ctxOpts });
+const E = process.env; if (E.VW) ctxOpts.viewport = { width: +E.VW, height: +E.VH };
+const ctx = await browser.newContext({ deviceScaleFactor: +(E.DPR || 1), timezoneId: 'Asia/Jakarta', locale: 'en-US', ...ctxOpts });
 const page = await ctx.newPage();
 const errs = [];
 page.on('pageerror', e => errs.push('pageerror: ' + e.message));

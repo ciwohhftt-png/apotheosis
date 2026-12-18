@@ -68,19 +68,19 @@ const symBtn = h('button', { class: 'sym', onClick: () => pickSymbol() });
 const pdot = h('span', { class: 'pdot loading' });
 const pill = h('span', { class: 'pill', 'aria-hidden': 'true' }, pdot, h('span', { class: 'pill-a' }, '≈'));
 const lgN = h('span', { class: 'lg-n' }, '0');
-const lgTg = h('button', { class: 'lg-tg off', 'aria-label': 'Toggle legend', onClick: () => ((st.lgOff = !st.lgOff), save(), applyLegend()) }, ico('down', 14), lgN);
-const shareTop = h('button', { class: 'boxbtn', 'aria-label': 'Share', onClick: () => void shareChart() }, ico('arrowup', 18));
-const fsBtnTop = h('button', { class: 'boxbtn', 'aria-label': 'Fullscreen', onClick: () => toggleFs() }, ico('full', 18));
+const lgTg = h('button', { class: 'lg-tg off', 'aria-label': 'Toggle legend', onClick: () => ((st.lgOff = !st.lgOff), save(), applyLegend()) }, ico('down', 16, 2.6), lgN);
+const shareTop = h('button', { class: 'boxbtn', 'aria-label': 'Share', onClick: () => void shareChart() }, ico('arrowup', 14, 2));
+const fsBtnTop = h('button', { class: 'boxbtn', 'aria-label': 'Fullscreen', onClick: () => toggleFs() }, ico('full', 15, 2));
 const tvHead = h('div', { class: 'tvhead' }, h('div', { class: 'tvl' }, h('div', { class: 'tvt' }, symBtn, pill), lgTg), h('div', { class: 'tvr' }, shareTop, fsBtnTop));
-const drawBtn = h('button', { class: 'tool', 'aria-label': 'Drawing tools', onClick: () => toggleDraw() }, ico('pen'));
-const fxBtn = h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('spline', 22));
-const moreBtn = h('button', { class: 'tool', 'aria-label': 'More', onClick: () => openMore() }, ico('more3', 22));
-const undoBtn = h('button', { class: 'tool', 'aria-label': 'Undo last change', disabled: true, onClick: () => draw.undo(true) }, ico('undo'));
-const redoBtn = h('button', { class: 'tool', 'aria-label': 'Redo last change', disabled: true, onClick: () => draw.redo(true) }, ico('redo'));
-const fsBtnBtm = h('button', { class: 'tool', 'aria-label': 'Toggle fullscreen', onClick: () => toggleFs() }, ico('full', 20));
+const drawBtn = h('button', { class: 'tool', 'aria-label': 'Drawing tools', onClick: () => toggleDraw() }, ico('tvpen', 24, 2.2));
+const fxBtn = h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('tvind', 26, 2.2));
+const moreBtn = h('button', { class: 'tool', 'aria-label': 'More', onClick: () => openMore() }, ico('more3', 24, 2.2));
+const undoBtn = h('button', { class: 'tool', 'aria-label': 'Undo last change', disabled: true, onClick: () => draw.undo(true) }, ico('tvundo', 18, 3.2));
+const redoBtn = h('button', { class: 'tool', 'aria-label': 'Redo last change', disabled: true, onClick: () => draw.redo(true) }, ico('tvredo', 18, 3.2));
+const fsBtnBtm = h('button', { class: 'tool', 'aria-label': 'Toggle fullscreen', onClick: () => toggleFs() }, ico('full', 25, 2.2));
 const strip = h('div', { class: 'wheel strip' });
 const tfw = h('div', { class: 'wheel tfw' });
-const shareBtm = h('button', { class: 'tool', 'aria-label': 'Share chart', onClick: () => void shareChart() }, ico('share', 20));
+const shareBtm = h('button', { class: 'tool', 'aria-label': 'Share chart', onClick: () => void shareChart() }, ico('share', 22, 2));
 const sep = () => h('span', { class: 'bsep' });
 const btmBar = h('div', { class: 'btm' }, strip, tfw, drawBtn, fxBtn, moreBtn, sep(), undoBtn, redoBtn, fsBtnBtm, sep(), shareBtm);
 const chartEl = h('div', { class: 'chart' });
@@ -121,8 +121,8 @@ const pgMenu = h(
 );
 
 const navBtn = (id: 'chart' | 'watch' | 'menu', label: string, icon: string) =>
-  h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => showPage(id) }, ico(icon, 22), h('span', null, label));
-const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'list'), navBtn('chart', 'Chart', 'chart'), navBtn('menu', 'Menu', 'menu'));
+  h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => showPage(id) }, ico(icon, 24, 2), h('span', null, label));
+const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'tvwatch'), navBtn('chart', 'Chart', 'tvchart'), navBtn('menu', 'Menu', 'menu'));
 
 app.append(pgChart, pgWatch, pgMenu, nav);
 
@@ -229,10 +229,22 @@ feed.onStatus = (s: FeedStatus, msg?: string) => {
 view.onNeedOlder = () => void feed.loadOlder();
 view.onAtEnd = atEnd => jumpBtn.classList.toggle('hide', atEnd);
 
+/** Lebar sumbu harga -> --axw: tombol kanan header berhenti di tepi pane (sumbu tidak tertutup), seperti TV. */
+let axw = -1;
+const syncAxw = (): void => {
+  const w = view.axisW();
+  if (w !== axw) {
+    axw = w;
+    chartWrap.style.setProperty('--axw', w + 'px');
+  }
+};
+window.setInterval(syncAxw, 400);
+syncAxw();
+
 /** Dua roda terpisah di toolbar bawah (ala TV): roda SIMBOL dan roda TF. Geser salah satu sampai berhenti =
  *  hanya itu yang berganti (simbol -> buka simbol, TF tetap; TF -> ganti TF, simbol tetap).
  *  Ketuk simbol aktif = cari simbol; ketuk TF aktif = sheet semua TF; ketuk baris lain = pilih. */
-const ROW = 22;
+const ROW = 24; // = tinggi .chip-s di style.css (F3d)
 let stripKeys: string[] = [];
 let tfKeys: string[] = [];
 function renderStrip(): void {

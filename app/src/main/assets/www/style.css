@@ -176,3 +176,42 @@ nav.bottom{height:56px}
 .tvr{display:flex;gap:8px;flex:none}
 .boxbtn{width:32px;height:32px;border:1px solid var(--bd);border-radius:var(--r2);background:var(--bg);color:var(--fg);display:inline-flex;align-items:center;justify-content:center}
 .boxbtn:active{background:var(--hover)}
+
+/* ---- F3d: ukuran = TV HP (diukur dari foto TV asli; 1 CSS px = 1 dp). Tinggi/ikon/font tetap seperti TV, LEBAR fleksibel
+   (flex + clamp vw) supaya pas di lebar layar berapa pun. Ikon menu digambar ulang mirip TV (icons.ts tv*). ---- */
+.ico svg{display:block}
+/* header chart: baris tinggi ~32 (pusat y=16), avatar 18, judul 16 tipis, tombol kanan 25x25 jarak 4, berhenti di tepi pane */
+.tvhead{top:3.5px;left:8px;right:calc(var(--axw,60px) + 6px);gap:6px}
+.tvl{gap:6px;flex:1 1 auto;min-width:0}
+.tvt{height:25px;gap:6px;max-width:100%}
+.sym{gap:6px;font-size:16px;font-weight:400;letter-spacing:-.3px;line-height:1.1}
+.pill{height:22px;min-width:22px;padding:0 6px;border-radius:11px;gap:4px}
+:root[data-theme=light] .pill{background:#ffdde9;border-color:transparent}
+.tvr{gap:4px}
+.boxbtn{width:25px;height:25px;border-radius:5px}
+.lg-tg{height:26px;min-width:43px;padding:0 9px 0 8px;gap:7px;font-size:17px;border-radius:6px;margin-top:3px;justify-content:space-between}
+.lg-tg .lg-n{line-height:1}
+.legend{top:64px}
+/* toolbar bawah: tinggi 53 (termasuk garis atas); roda simbol+TF; tombol 48 menyusut sampai 30 */
+.btm{height:53px;padding:0;--sw:clamp(52px,17vw,84px)}
+.btm .tool{flex:0 1 48px;min-width:30px;width:auto;height:52px;border-radius:0}
+.btm .tool.on{background:transparent;color:var(--acc)}
+.wheel{height:52px;padding:14px 0}
+.strip{flex:0 0 calc(var(--sw) + 17px);padding-left:12px}
+.tfw{flex:0 0 38px;padding-left:5px}
+.chip-s{height:24px;line-height:24px;font-size:15px}
+.ssym{width:var(--sw)}
+.bsep{height:24px;margin:0 4px}
+/* nav bawah: tinggi 52; ikon 24 (pusat 17.7 dari atas), label 9.5 tebal; tab aktif = ikon dalam kotak terang */
+nav.bottom{height:52px}
+.nav{justify-content:flex-start;gap:7.4px;padding:4.5px 0 0;color:var(--fg);font-size:9.2px;letter-spacing:-.2px;font-weight:600;line-height:12px}
+.nav.on{color:var(--fg)}
+.nav .ico{width:24px;height:24px}
+.nav .ico .r{fill:none}
+.nav.on .ico .r{fill:var(--fg);stroke:var(--fg)}
+.nav.on .ico .w{stroke:var(--bg)}
+/* logo TV (atribusi LWC): ukuran ~30x15 seperti TV */
+.chart a#tv-attr-logo{transform:translateX(1.5px) scale(.87);transform-origin:left bottom}
+@media (max-width:359px){.sym{font-size:15px}.btm .tool{min-width:28px}.nav{font-size:9px}}
+.scales{right:calc(var(--axw,60px) + 4px)}
+.jump{right:calc(var(--axw,60px) + 6px)}
