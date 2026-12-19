@@ -56,6 +56,7 @@ if (process.env.TEST_ONLY === 'f') {
   section('P Tahap F');
   await fSuite();
   await f3Suite();
+  await f4Suite();
   finish();
 }
 
@@ -366,11 +367,13 @@ await page.locator('.sheet .chip', { hasText: /^Perp$/ }).click();
 await page.locator('.sheet .search .list .row').first().click();
 await page.evaluate(() => __apoBack());
 await sleep(250);
-ok((await page.locator('#pg-watch .row').count()) === 7 && (await A()).st.watch.includes('BYBIT:XRPUSDT.P'), 'I5 tambah XRP perp ke watchlist');
-await page.click('button[aria-label="Edit watchlist"]');
+const wsyms = () => page.evaluate(() => { const s = __apo.st; return (s.lists.find(l => l.id === s.list) || s.lists[0]).syms; });
+ok((await page.locator('#pg-watch .row').count()) === 7 && (await wsyms()).includes('BYBIT:XRPUSDT.P'), 'I5 tambah XRP perp ke watchlist');
+await page.click('button[aria-label="List menu"]');
+await page.locator('.sheet .more-row', { hasText: 'Edit symbols' }).click();
 await page.locator('#pg-watch .row[data-key="BYBIT:XRPUSDT.P"] .del').click();
-ok((await page.locator('#pg-watch .row').count()) === 6 && !(await A()).st.watch.includes('BYBIT:XRPUSDT.P'), 'I6 hapus dari watchlist (mode edit)');
-await page.click('button[aria-label="Edit watchlist"]');
+ok((await page.locator('#pg-watch .row').count()) === 6 && !(await wsyms()).includes('BYBIT:XRPUSDT.P'), 'I6 hapus dari watchlist (mode edit)');
+await page.click('button[aria-label="Done editing"]');
 await page.locator('#pg-watch .row[data-key="BYBIT:ETHUSDT.P"]').click();
 ok(await waitFor(async () => (await A()).st.symbol === 'BYBIT:ETHUSDT.P' && (await A()).n === 1000), 'I7 klik baris membuka chart simbol itu');
 ok(await page.locator('#pg-chart.on').count() === 1, 'I8 pindah ke halaman chart');
@@ -487,6 +490,7 @@ await drawSuite();
 section('P Tahap F');
 await fSuite();
 await f3Suite();
+await f4Suite();
 finish();
 
 /* ============ P. Tahap F: layout phone/laptop ============ */
@@ -1874,4 +1878,249 @@ async function f3Suite() {
   await page.click('.nav[data-p=chart]');
   ok(errors.length === 0, 'tanpa error console', errors.join(' | ').slice(0, 300));
   await browser.close();
+  mock.close();
+}
+
+/* ============ Q. F4: watchlist HP multi daftar (tab daftar, baris ala TV, bendera, Add Symbol, menu daftar) ============ */
+async function f4Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F4 ' + n, x);
+  // ---- unit: lists.ts (tanpa browser) ----
+  await build({ entryPoints: [path.join(HERE, '../src/lists.ts')], bundle: true, format: 'esm', outfile: path.join(OUT, 'lists.mjs'), logLevel: 'silent' });
+  const L = await import(pathToFileURL(path.join(OUT, 'lists.mjs')).href);
+  const D = ['BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P'];
+  {
+    let a = L.normLists(null, ['BYBIT:SOLUSDT.P', 'junk', 'BYBIT:SOLUSDT.P', 'BITGET:BTCUSDT'], D);
+    ok(a.length === 1 && a[0].id === 'l1' && a[0].name === 'Watchlist' && JSON.stringify(a[0].syms) === '["BYBIT:SOLUSDT.P","BITGET:BTCUSDT"]', 'unit: migrasi watch lama -> daftar Watchlist (duplikat + kunci rusak dibuang)', JSON.stringify(a));
+    ok(JSON.stringify(L.normLists(null, undefined, D)[0].syms) === JSON.stringify(D), 'unit: tanpa data -> isi bawaan');
+    ok(L.normLists(null, [], D)[0].syms.length === 0, 'unit: watch lama kosong tetap kosong');
+    a = L.normLists([{ id: 'x', name: '  Scalp  ', syms: ['BYBIT:ETHUSDT.P', 'bad'] }, { id: 'x', name: 'scalp', syms: [] }, null, 5, { id: 'flag', name: 'F', syms: [] }], null, D);
+    ok(a.length === 3 && new Set(a.map(l => l.id)).size === 3 && a[0].name === 'Scalp' && a[1].name === 'scalp 2' && a[2].id !== 'flag' && JSON.stringify(a[0].syms) === '["BYBIT:ETHUSDT.P"]', 'unit: id + nama unik, id "flag" dilarang, kunci rusak dibuang', JSON.stringify(a));
+    const s = { lists: L.normLists(null, null, D), list: 'l1', flags: [] };
+    const l2 = L.addList(s, 'Scalp');
+    ok(l2 && s.list === l2.id && s.lists.length === 2, 'unit: addList membuat + mengaktifkan daftar');
+    ok(L.addList(s, 'scalp').name === 'scalp 2', 'unit: nama kembar diberi nomor');
+    ok(L.toggleSym(s, l2.id, 'BYBIT:SOLUSDT.P') === true && L.toggleSym(s, l2.id, 'BYBIT:SOLUSDT.P') === false && L.toggleSym(s, l2.id, 'nonsense') === null, 'unit: toggleSym tambah / buang / tolak kunci rusak');
+    L.toggleSym(s, l2.id, 'BYBIT:SOLUSDT.P');
+    ok(L.toggleFlag(s, 'BYBIT:SOLUSDT.P') === true && s.flags.length === 1, 'unit: bendera dipasang');
+    ok(L.toggleFlag(s, 'BYBIT:XRPUSDT.P') === false && s.flags.length === 1, 'unit: bendera ditolak untuk simbol yang tidak ada di daftar mana pun');
+    L.removeSym(s, l2.id, 'BYBIT:SOLUSDT.P');
+    ok(s.flags.length === 0, 'unit: simbol keluar dari satu-satunya daftar -> benderanya ikut hilang');
+    L.toggleSym(s, l2.id, 'BYBIT:ETHUSDT.P');
+    L.toggleFlag(s, 'BYBIT:ETHUSDT.P');
+    L.removeSym(s, l2.id, 'BYBIT:ETHUSDT.P');
+    ok(s.flags.length === 1, 'unit: bendera bertahan bila simbol masih ada di daftar lain');
+    s.list = L.FLAG_TAB;
+    ok(JSON.stringify(L.activeSyms(s)) === '["BYBIT:ETHUSDT.P"]' && L.activeList(s) === null, 'unit: tab bendera = daftar turunan');
+    L.removeSym(s, 'l1', 'BYBIT:ETHUSDT.P');
+    ok(s.flags.length === 0 && s.list === 'l1', 'unit: bendera terakhir hilang saat tab bendera aktif -> kembali ke daftar pertama', JSON.stringify([s.flags, s.list]));
+    const n0 = s.lists.length;
+    ok(L.deleteList(s, l2.id) && s.lists.length === n0 - 1 && s.lists.some(l => l.id === s.list), 'unit: deleteList + daftar aktif tetap valid');
+    while (s.lists.length > 1) L.deleteList(s, s.lists[s.lists.length - 1].id);
+    ok(L.deleteList(s, s.lists[0].id) === false && s.lists.length === 1, 'unit: daftar terakhir tidak bisa dihapus');
+    for (let i = 0; i < 40; i++) L.addList(s, 'x' + i);
+    ok(s.lists.length === L.MAX_LISTS, 'unit: jumlah daftar dibatasi');
+  }
+
+  // ---- browser: Pixel 7 portrait, data awal = format LAMA (hanya `watch`) ----
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'Asia/Jakarta', locale: 'en-US', viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
+  await page.addInitScript(() => {
+    window.ApoAndroid = { setBars() {}, openExternal() {}, setLandscape() {} };
+    if (!localStorage.getItem('apo.state.v1')) localStorage.setItem('apo.state.v1', JSON.stringify({ symbol: 'BYBIT:BTCUSDT.P', watch: ['BYBIT:SOLUSDT.P', 'BITGET:ETHUSDT.P', 'BYBIT:XRPUSDT.P'] }));
+  });
+  await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+  const boot = async () => {
+    await page.goto(mock.url);
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    await sleep(400);
+  };
+  await boot();
+  const vis = sel => page.evaluate(s => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== 'none'; }, sel);
+  const S = () => page.evaluate(() => JSON.parse(JSON.stringify(__apo.st)));
+  const rows = () => page.locator('#pg-watch .row').count();
+  const rowSel = k => `#pg-watch .row[data-key="${k}"]`;
+  const stripKeys = () => page.$$eval('.strip .chip-s', c => c.map(x => x.dataset.key));
+  const menuRow = t => page.locator('.sheet .more-row', { hasText: t });
+
+  // migrasi
+  let st = await S();
+  ok(st.lists.length === 1 && st.lists[0].name === 'Watchlist' && st.lists[0].id === 'l1' && JSON.stringify(st.lists[0].syms) === '["BYBIT:SOLUSDT.P","BITGET:ETHUSDT.P","BYBIT:XRPUSDT.P"]' && st.list === 'l1' && !('watch' in st) && st.flags.length === 0, 'migrasi: st.watch lama -> daftar "Watchlist"', JSON.stringify(st.lists));
+  ok(JSON.stringify(await stripKeys()) === '["BYBIT:BTCUSDT.P","BYBIT:SOLUSDT.P","BITGET:ETHUSDT.P","BYBIT:XRPUSDT.P"]', 'strip bawah = simbol aktif + isi daftar aktif', JSON.stringify(await stripKeys()));
+
+  // halaman + baris
+  await page.click('.nav[data-p=watch]');
+  await sleep(500);
+  ok((await rows()) === 3, 'halaman Watchlist: 3 baris dari data lama', String(await rows()));
+  ok((await vis('#pg-watch button[aria-label="List menu"]')) && (await vis('#pg-watch button[aria-label="Search symbol"]')) && (await vis('#pg-watch .wall')) && (await vis('#pg-watch .wchip')), 'atas: menu ••• + cari; baris tab: ikon semua daftar + chip Add list');
+  ok(await waitFor(async () => !(await page.locator('#pg-watch .wl-p').allInnerTexts()).includes('–'), 6000), 'harga baris terisi dari ticker');
+  const r0 = page.locator('#pg-watch .row').first();
+  ok((await r0.locator('.avatar').count()) === 1 && /SOLUSDT\.P/.test(await r0.locator('b').innerText()) && /BYBIT/.test(await r0.locator('small').innerText()), 'baris: avatar + SIMBOL + deskripsi bursa');
+  const cTxt = (await r0.locator('.wl-c').innerText()).replace(/,/g, '');
+  const mm = /^([+-][\d.]+) ([+-][\d.]+)%$/.exec(cTxt);
+  const px = parseFloat((await r0.locator('.wl-p').innerText()).replace(/,/g, ''));
+  ok(mm && Math.abs(parseFloat(mm[1]) - (px - px / (1 + parseFloat(mm[2]) / 100))) < 0.01 && (await r0.locator('.wl-c.up').count()) === 1, 'baris: selisih absolut + persen 24 jam konsisten dengan harga, warna naik', JSON.stringify([px, cTxt]));
+  ok((await vis('#pg-watch .wtab.on')) && (await page.locator('#pg-watch .wtab').count()) === 1 && (await page.locator('#pg-watch .wtab.flag').count()) === 0, 'satu tab aktif "Watchlist"; tab bendera tersembunyi saat belum ada bendera');
+
+  // + Add list
+  await page.click('#pg-watch button[aria-label="Add list"]');
+  await page.fill('.txt-in', 'Scalp');
+  await page.click('.sheet .btn.pri');
+  await sleep(300);
+  st = await S();
+  ok(st.lists.length === 2 && st.lists[1].name === 'Scalp' && st.list === 'l2' && (await page.locator('#pg-watch .wtab.on').innerText()) === 'Scalp', '+ Add list: daftar baru dibuat dan aktif', JSON.stringify(st.lists));
+  ok((await rows()) === 0 && (await page.locator('#pg-watch .empty').count()) === 1 && (await vis('#pg-watch button[aria-label="Add symbol"]')), 'daftar baru kosong + tombol Add Symbol');
+  ok(!('watch' in JSON.parse(await page.evaluate(() => localStorage.getItem('apo.state.v1')))), 'penyimpanan tidak lagi memuat `watch` lama');
+
+  // + Add Symbol (ke daftar aktif saja)
+  await page.click('#pg-watch button[aria-label="Add symbol"]');
+  await sleep(300);
+  ok(/Add to Scalp/.test(await page.locator('.sheet .sheet-h b').innerText()), 'sheet tambah simbol bertitel "Add to <daftar>"');
+  await page.fill('.search-in', 'XRP');
+  await page.locator('.sheet .chip', { hasText: /^Bybit$/ }).click();
+  await page.locator('.sheet .chip', { hasText: /^Perp$/ }).click();
+  await page.locator('.sheet .search .list .row').first().click();
+  await page.evaluate(() => __apoBack());
+  await sleep(300);
+  st = await S();
+  ok(JSON.stringify(st.lists[1].syms) === '["BYBIT:XRPUSDT.P"]' && st.lists[0].syms.length === 3 && (await rows()) === 1, 'simbol masuk daftar aktif saja', JSON.stringify(st.lists));
+
+  // strip ikut daftar aktif
+  await page.click('.nav[data-p=chart]');
+  await sleep(300);
+  ok(JSON.stringify(await stripKeys()) === '["BYBIT:BTCUSDT.P","BYBIT:XRPUSDT.P"]', 'strip bawah ikut daftar aktif (Scalp)', JSON.stringify(await stripKeys()));
+  await page.click('.nav[data-p=watch]');
+  await sleep(300);
+
+  // ganti tab + sheet My lists
+  await page.click('#pg-watch .wtab[data-list="l1"]');
+  await sleep(250);
+  ok((await rows()) === 3 && (await S()).list === 'l1', 'ketuk tab daftar mengganti isi');
+  await page.click('#pg-watch button[aria-label="All lists"]');
+  await sleep(300);
+  const items = await page.$$eval('.sheet .lrow', e => e.map(x => [x.dataset.list, x.querySelector('.lcount').textContent]));
+  ok(JSON.stringify(items) === '[["l1","3"],["l2","1"]]', 'sheet My lists: semua daftar + jumlah simbol', JSON.stringify(items));
+  await page.click('.sheet .lrow[data-list="l2"]');
+  await sleep(300);
+  ok((await S()).list === 'l2' && (await page.locator('#pg-watch .wtab.on').innerText()) === 'Scalp' && !(await vis('.sheet')), 'pilih daftar lewat sheet My lists');
+  await page.click('#pg-watch .wtab[data-list="l1"]');
+  await sleep(250);
+
+  // bendera lewat menu simbol (klik kanan)
+  await page.dispatchEvent(rowSel('BITGET:ETHUSDT.P'), 'contextmenu');
+  await sleep(350);
+  ok(/ETHUSDT\.P/.test(await page.locator('.sheet .sheet-h b').innerText()) && (await page.locator('.sheet .more-row').count()) === 3, 'klik kanan membuka menu simbol (Open chart, Flag symbol, Remove from list)');
+  await menuRow('Flag symbol').click();
+  await sleep(300);
+  st = await S();
+  ok(JSON.stringify(st.flags) === '["BITGET:ETHUSDT.P"]' && (await page.locator(rowSel('BITGET:ETHUSDT.P') + ' .wflag').count()) === 1 && (await page.locator('#pg-watch .wtab.flag').count()) === 1, 'bendera: penanda merah di baris + tab bendera muncul', JSON.stringify(st.flags));
+  await page.click('#pg-watch .wtab.flag');
+  await sleep(250);
+  ok((await rows()) === 1 && (await S()).list === 'flag' && (await page.locator('#pg-watch button[aria-label="Add symbol"]').count()) === 0, 'tab bendera: hanya simbol berbendera, tanpa tombol Add Symbol');
+  await page.click('.nav[data-p=chart]');
+  await sleep(300);
+  ok(JSON.stringify(await stripKeys()) === '["BYBIT:BTCUSDT.P","BITGET:ETHUSDT.P"]', 'strip bawah ikut tab bendera', JSON.stringify(await stripKeys()));
+  await page.click('.nav[data-p=watch]');
+  await sleep(300);
+  await page.dispatchEvent(rowSel('BITGET:ETHUSDT.P'), 'contextmenu');
+  await sleep(350);
+  ok((await page.locator('.sheet .more-row').count()) === 2, 'menu simbol di tab bendera: tanpa "Remove from list"');
+  await menuRow('Remove flag').click();
+  await sleep(300);
+  st = await S();
+  ok(st.flags.length === 0 && st.list === 'l1' && (await page.locator('#pg-watch .wtab.flag').count()) === 0 && (await rows()) === 3, 'lepas bendera terakhir: tab bendera hilang, kembali ke daftar pertama', JSON.stringify([st.flags, st.list]));
+
+  // tekan-tahan sentuh -> menu; lepas jari tidak membuka chart / menutup menu
+  const cdp = await ctx.newCDPSession(page);
+  const rb = await page.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, rowSel('BYBIT:SOLUSDT.P'));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rb.x, y: rb.y }] });
+  await sleep(800);
+  const opened = await vis('.sheet');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(800);
+  ok(opened && (await vis('.sheet')) && (await S()).symbol === 'BYBIT:BTCUSDT.P', 'tekan-tahan (sentuh) membuka menu simbol; lepas jari tidak membuka chart dan tidak menutup menu', JSON.stringify([opened, await vis('.sheet'), (await S()).symbol]));
+  await page.evaluate(() => __apoBack());
+  await sleep(300);
+  // geser jari (scroll) tidak memicu menu
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rb.x, y: rb.y }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: rb.x, y: rb.y + 60 }] });
+  await sleep(800);
+  const opened2 = await vis('.sheet');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(300);
+  ok(!opened2, 'geser jari tidak membuka menu simbol');
+  // ketuk = buka chart
+  await page.locator(rowSel('BYBIT:SOLUSDT.P')).click();
+  ok((await waitFor(async () => (await S()).symbol === 'BYBIT:SOLUSDT.P')) && (await page.locator('#pg-chart.on').count()) === 1, 'ketuk baris membuka chart simbol itu');
+  await page.click('.nav[data-p=watch]');
+  await sleep(400);
+
+  // mode edit: bendera + hapus + Done + Back
+  await page.click('#pg-watch button[aria-label="List menu"]');
+  await menuRow('Edit symbols').click();
+  await sleep(250);
+  ok((await page.locator('#pg-watch .del').count()) === 3 && (await vis('#pg-watch button[aria-label="Done editing"]')), 'mode edit: tombol hapus per baris + tombol Done');
+  await page.locator(rowSel('BITGET:ETHUSDT.P') + ' .wfl').click();
+  ok(JSON.stringify((await S()).flags) === '["BITGET:ETHUSDT.P"]' && (await page.locator(rowSel('BITGET:ETHUSDT.P') + ' .wfl.on').count()) === 1, 'mode edit: tombol bendera per baris');
+  await page.locator(rowSel('BITGET:ETHUSDT.P') + ' .del').click();
+  st = await S();
+  ok(!st.lists[0].syms.includes('BITGET:ETHUSDT.P') && st.lists[0].syms.length === 2 && st.flags.length === 0 && (await rows()) === 2, 'hapus simbol dari daftar: baris hilang + benderanya ikut hilang', JSON.stringify(st.lists[0]));
+  await page.click('#pg-watch button[aria-label="Done editing"]');
+  ok((await page.locator('#pg-watch .del').count()) === 0 && (await rows()) === 2, 'Done keluar dari mode edit');
+  await page.click('#pg-watch button[aria-label="List menu"]');
+  await menuRow('Edit symbols').click();
+  await sleep(200);
+  ok((await page.evaluate(() => __apoBack())) === true && (await page.locator('#pg-watch .del').count()) === 0 && (await page.locator('#pg-watch.on').count()) === 1, 'Back keluar dari mode edit (tetap di Watchlist)');
+
+  // rename
+  await page.click('#pg-watch .wtab[data-list="l2"]');
+  await page.click('#pg-watch button[aria-label="List menu"]');
+  await menuRow('Rename list').click();
+  await sleep(300);
+  ok((await page.inputValue('.txt-in')) === 'Scalp', 'rename: kolom terisi nama lama');
+  await page.fill('.txt-in', 'Swing');
+  await page.click('.sheet .btn.pri');
+  await sleep(300);
+  ok((await S()).lists[1].name === 'Swing' && (await page.locator('#pg-watch .wtab.on').innerText()) === 'Swing', 'rename list tersimpan + tab ikut');
+
+  // hapus daftar (konfirmasi)
+  await page.click('#pg-watch button[aria-label="List menu"]');
+  await menuRow('Delete list').click();
+  await sleep(300);
+  ok(/Swing/.test(await page.locator('.sheet .cf-msg').innerText()), 'hapus daftar: konfirmasi menyebut nama daftar');
+  await page.click('.sheet .btn:has-text("Cancel")');
+  await sleep(250);
+  ok((await S()).lists.length === 2, 'Cancel tidak menghapus daftar');
+  await page.click('#pg-watch button[aria-label="List menu"]');
+  await menuRow('Delete list').click();
+  await sleep(300);
+  await page.click('.sheet .btn.dng');
+  await sleep(300);
+  st = await S();
+  ok(st.lists.length === 1 && st.list === 'l1' && (await rows()) === 2, 'konfirmasi: daftar terhapus, daftar aktif pindah', JSON.stringify([st.lists.map(l => l.name), st.list]));
+  await page.click('#pg-watch button[aria-label="List menu"]');
+  await sleep(300);
+  ok((await menuRow('Delete list').count()) === 0 && (await menuRow('Rename list').count()) === 1, 'daftar terakhir: menu tanpa "Delete list"');
+  await page.evaluate(() => __apoBack());
+  await sleep(250);
+
+  // tersimpan setelah reload
+  await page.click('#pg-watch button[aria-label="Add list"]');
+  await page.fill('.txt-in', 'Long term');
+  await page.click('.sheet .btn.pri');
+  await sleep(300);
+  await page.screenshot({ path: OUT + '/f4-watch.png' });
+  const before = await S();
+  await page.reload();
+  await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+  await sleep(400);
+  const after = await S();
+  ok(JSON.stringify([after.lists, after.list, after.flags]) === JSON.stringify([before.lists, before.list, before.flags]) && after.lists.length === 2 && after.list === 'l2', 'daftar, tab aktif, dan bendera bertahan setelah reload', JSON.stringify([after.lists.map(l => l.name), after.list]));
+  ok(errors.length === 0, 'tanpa error/warning konsol', errors.slice(0, 4).join(' | '));
+  await browser.close();
+  mock.close();
 }

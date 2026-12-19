@@ -42,6 +42,8 @@ export const LUCIDE: Record<string, IconNode> = {
   tvundo: [['path', { d: 'M9.6 4.8L4.2 10.2l5.4 5.4' }], ['path', { d: 'M4.6 10.2H14a4.6 4.6 0 0 1 4.6 4.6V16.4' }]] as unknown as IconNode,
   tvredo: [['path', { d: 'M14.4 4.8l5.4 5.4-5.4 5.4' }], ['path', { d: 'M19.4 10.2H10a4.6 4.6 0 0 0-4.6 4.6V16.4' }]] as unknown as IconNode,
   tvwatch: [['path', { d: 'M4.5 2.5h15V22l-7.5-4.6L4.5 22z' }], ['path', { d: 'M8.5 7.5h7M8.5 11.5h7' }]] as unknown as IconNode,
+  // F4: bendera daftar-pantau (tiang + panji berlekuk, isi penuh; warna = currentColor)
+  tvflag: [['path', { d: 'M5 3.5h14l-4.4 5.7 4.4 5.7H5z', fill: 'currentColor' }], ['path', { d: 'M5 3v18.5' }]] as unknown as IconNode,
   tvchart: [['rect', { x: 2, y: 2, width: 20, height: 20, rx: 5, class: 'r' }], ['path', { d: 'M6 12.6c1.8-2.8 3.6-2.8 6 0s4.2 2.8 6 0', class: 'w' }]] as unknown as IconNode,
 };
 

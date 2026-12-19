@@ -1,5 +1,7 @@
 import { IND_DEFAULTS } from './indicators';
 import type { IndCfg } from './indicators';
+import { normLists, tidy } from './lists';
+import type { WList } from './lists';
 import type { ChartType } from './types';
 
 export interface State {
@@ -11,7 +13,12 @@ export interface State {
   tz: 'local' | 'utc';
   vol: boolean;
   grid: boolean;
-  watch: string[];
+  /** Daftar pantau (F4; menggantikan `watch` lama, dimigrasi saat load). */
+  lists: WList[];
+  /** Tab aktif di halaman Watchlist: id daftar atau 'flag' (simbol berbendera). */
+  list: string;
+  /** Simbol berbendera (kunci), lintas daftar. */
+  flags: string[];
   favTf: string[];
   ind: IndCfg;
   /** Magnet alat gambar: titik menempel ke O/H/L/C bar terdekat. */
@@ -30,6 +37,8 @@ export interface State {
   lgOff: boolean;
 }
 
+const DEFAULT_WATCH = ['BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P', 'BYBIT:SOLUSDT.P', 'BITGET:BTCUSDT.P', 'BITGET:ETHUSDT.P', 'BYBIT:BTCUSDT'];
+
 export const DEFAULTS: State = {
   symbol: 'BYBIT:BTCUSDT.P',
   tf: '1h',
@@ -39,7 +48,9 @@ export const DEFAULTS: State = {
   tz: 'local',
   vol: true,
   grid: true,
-  watch: ['BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P', 'BYBIT:SOLUSDT.P', 'BITGET:BTCUSDT.P', 'BITGET:ETHUSDT.P', 'BYBIT:BTCUSDT'],
+  lists: normLists(null, null, DEFAULT_WATCH),
+  list: 'l1',
+  flags: [],
   favTf: ['1m', '5m', '15m', '1h', '4h', '1D', '1W'],
   ind: IND_DEFAULTS,
   magnet: false,
@@ -57,6 +68,12 @@ export function loadState(): State {
   try {
     const j = JSON.parse(localStorage.getItem(KEY) || '{}');
     const o: State = { ...DEFAULTS, ...j };
+    // F4: daftar pantau; `watch` format lama (larik kunci) -> satu daftar "Watchlist"
+    o.lists = normLists(j.lists, j.watch, DEFAULT_WATCH);
+    o.list = typeof j.list === 'string' ? j.list : o.lists[0].id;
+    o.flags = Array.isArray(j.flags) ? j.flags.filter((k: unknown) => typeof k === 'string') : [];
+    delete (o as unknown as Record<string, unknown>).watch;
+    tidy(o);
     if (!['auto', 'phone', 'laptop'].includes(o.layout)) o.layout = 'auto';
     o.landscape = o.landscape === true;
     if (!['en', 'id'].includes(o.numfmt)) o.numfmt = 'en';
@@ -66,7 +83,7 @@ export function loadState(): State {
     o.dbar = d && typeof d.x === 'number' && typeof d.y === 'number' && isFinite(d.x) && isFinite(d.y) ? { x: Math.min(1, Math.max(0, d.x)), y: Math.min(1, Math.max(0, d.y)) } : null;
     return o;
   } catch {
-    return { ...DEFAULTS };
+    return { ...DEFAULTS, lists: normLists(null, null, DEFAULT_WATCH), flags: [] };
   }
 }
 

@@ -44,8 +44,13 @@ export function toast(msg: string, ms = 2600): void {
 
 const stack: Array<() => void> = [];
 
-export function openSheet(title: string, body: HTMLElement, o: { onClose?: () => void; tall?: boolean } = {}): { close: () => void } {
+export function openSheet(title: string, body: HTMLElement, o: { onClose?: () => void; tall?: boolean; grace?: number } = {}): { close: () => void } {
   const back = h('div', { class: 'backdrop' });
+  // grace (ms): sheet dibuka saat jari masih menekan (tekan-tahan) -> abaikan ketukan susulan sebentar
+  if (o.grace) {
+    back.style.pointerEvents = 'none';
+    setTimeout(() => (back.style.pointerEvents = ''), o.grace);
+  }
   const sheet = h(
     'div',
     { class: 'sheet' + (o.tall ? ' tall' : '') },
@@ -77,8 +82,8 @@ export function closeTopSheet(): boolean {
 }
 
 /** Sheet satu kolom teks (alat Teks). onOk hanya bila isi tidak kosong; Cancel / ditutup / kosong = onCancel. */
-export function askText(title: string, init: string, onOk: (t: string) => void, onCancel: () => void): void {
-  const input = h('input', { class: 'txt-in', type: 'text', maxlength: 200, placeholder: 'Type text', autocomplete: 'off', spellcheck: 'false', value: init }) as HTMLInputElement;
+export function askText(title: string, init: string, onOk: (t: string) => void, onCancel: () => void, o: { placeholder?: string; max?: number; ok?: string } = {}): void {
+  const input = h('input', { class: 'txt-in', type: 'text', maxlength: o.max || 200, placeholder: o.placeholder || 'Type text', autocomplete: 'off', spellcheck: 'false', value: init }) as HTMLInputElement;
   let fin = false;
   const done = (yes: boolean): void => {
     if (fin) return;
@@ -94,7 +99,7 @@ export function askText(title: string, init: string, onOk: (t: string) => void, 
       'div',
       { class: 'txt' },
       input,
-      h('div', { class: 'txt-btns' }, h('button', { class: 'btn', onClick: () => done(false) }, 'Cancel'), h('button', { class: 'btn pri', onClick: () => done(true) }, 'Done')),
+      h('div', { class: 'txt-btns' }, h('button', { class: 'btn', onClick: () => done(false) }, 'Cancel'), h('button', { class: 'btn pri', onClick: () => done(true) }, o.ok || 'Done')),
     ),
     {
       onClose: () => {
@@ -115,11 +120,40 @@ export function askText(title: string, init: string, onOk: (t: string) => void, 
   setTimeout(() => input.focus(), 120);
 }
 
+/** Sheet konfirmasi (mis. hapus daftar). onOk hanya bila tombol merah ditekan. */
+export function askConfirm(title: string, msg: string, okLabel: string, onOk: () => void): void {
+  const sheet = openSheet(
+    title,
+    h(
+      'div',
+      { class: 'txt' },
+      h('p', { class: 'cf-msg' }, msg),
+      h(
+        'div',
+        { class: 'txt-btns' },
+        h('button', { class: 'btn', onClick: () => sheet.close() }, 'Cancel'),
+        h(
+          'button',
+          {
+            class: 'btn pri dng',
+            onClick: () => {
+              sheet.close();
+              onOk();
+            },
+          },
+          okLabel,
+        ),
+      ),
+    ),
+  );
+}
+
 /* ------------------------------ pencarian simbol ------------------------------ */
 
 export function openSearch(o: {
   markets: Markets;
   mode: 'chart' | 'watch';
+  title?: string;
   inWatch: (key: string) => boolean;
   keyOfMarket: (m: Market) => string;
   onPick: (m: Market) => void;
@@ -187,7 +221,7 @@ export function openSearch(o: {
 
   input.addEventListener('input', renderList);
   const body = h('div', { class: 'search' }, h('div', { class: 'search-box' }, ico('search', 18), input), chips, list);
-  const sheet = openSheet(o.mode === 'watch' ? 'Add to watchlist' : 'Search symbol', body, { tall: true });
+  const sheet = openSheet(o.title || (o.mode === 'watch' ? 'Add to watchlist' : 'Search symbol'), body, { tall: true });
   renderChips();
   renderList();
   input.focus();

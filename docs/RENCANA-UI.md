@@ -71,7 +71,7 @@ CSS grid: `top` (toolbar) / `left` (rail gambar 40-46 px) / `chart` / `right` (p
 - [x] F2 Tag harga sumbu, garis harga terakhir, countdown, format locale.
 - [x] F3 Mode HP: header baru, toolbar bawah, toolbar gambar melayang (seret), nav. (F3b sesi #28: header & toolbar bawah disamakan dgn foto TV asli.)
 - [x] F3d Sesi #29: ukuran header/toolbar bawah/nav/font sumbu = foto TV (1 CSS px = 1 dp), lebar fleksibel, ikon menu digambar ulang mirip TV.
-- [ ] F4 Watchlist HP: multi daftar, baris TV-like, avatar huruf, bendera, Add Symbol.
+- [x] F4 Watchlist HP: multi daftar, baris TV-like, avatar huruf, bendera, Add Symbol. (Sesi #30: `lists.ts` + `watchui.ts`; menu ••• = Edit symbols / Rename list / Delete list; ≡ = sheet My lists; bendera lewat tekan-tahan/klik kanan atau mode edit; tab bendera = daftar turunan.)
 - [ ] F5 Mode Laptop: grid, top toolbar, rail kiri + flyout, bar bawah (jam, skala).
 - [ ] F6 Panel kanan laptop: watchlist tabel, splitter, rail kanan.
 - [ ] F7 Range 1D..All (set rentang + `loadOlder` sampai menutup).

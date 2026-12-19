@@ -215,3 +215,42 @@ nav.bottom{height:52px}
 @media (max-width:359px){.sym{font-size:15px}.btm .tool{min-width:28px}.nav{font-size:9px}}
 .scales{right:calc(var(--axw,60px) + 4px)}
 .jump{right:calc(var(--axw,60px) + 6px)}
+
+/* ---- F4: watchlist HP (multi daftar; ukuran dari foto TV 03, 1 CSS px = 1 dp, lebar fleksibel) ---- */
+:root{--chip:rgba(255,255,255,.14)}
+:root[data-theme=light]{--chip:rgba(0,0,0,.07)}
+#pg-watch{background:var(--bg)}
+.wbar{display:flex;align-items:center;height:52px;padding:0 6px;flex:none}
+.wbtn{width:46px;height:46px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r4);color:var(--fg)}
+.wbtn:active{background:var(--hover)}
+.wdone{height:34px;padding:0 18px;border-radius:17px;background:var(--chip);color:var(--fg);font-weight:600;font-size:15px}
+.wdone.hide{display:none}
+.wtabs{display:flex;align-items:center;height:47px;flex:none}
+.wall{flex:none;width:52px;height:40px;display:inline-flex;align-items:center;justify-content:center;color:var(--fg)}
+.wsep{flex:none;width:1px;height:22px;background:var(--bd)}
+.wscroll{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;overflow-x:auto;scrollbar-width:none}
+.wscroll::-webkit-scrollbar{display:none}
+.wtab,.wchip{flex:none;height:34px;padding:0 12px;border-radius:9px;display:inline-flex;align-items:center;gap:6px;font-size:15.5px;font-weight:500;white-space:nowrap;color:var(--mut)}
+.wtab.on{background:var(--chip);color:var(--fg)}
+.wtab.flag{padding:0 11px}
+.wtab.flag .ico{color:var(--dn)}
+.wchip{background:var(--chip);color:var(--fg);font-weight:600}
+.wl{position:relative}
+.wl .row{position:relative;height:51px;padding:0 14px;gap:11px}
+.wl .row-main b{font-size:15.5px;font-weight:500;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl .row-main small{display:block;font-size:12.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl .wl-r{flex:none;max-width:48%}
+.wl .wl-p{font-size:15.5px;font-weight:500;line-height:1.25}
+.wl .wl-c{font-size:12.5px;line-height:1.25;white-space:nowrap}
+.wflag{position:absolute;left:0;top:19px;width:11px;height:13px;background:var(--dn);clip-path:polygon(0 0,100% 0,68% 50%,100% 100%,0 100%)}
+.wedit{display:flex;align-items:center;flex:none}
+.wedit button{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r3);color:var(--mut)}
+.wedit .wfl.on{color:var(--dn)}
+.wadd{display:flex;justify-content:center;padding:22px 0 36px}
+.wbtn2{height:36px;padding:0 16px 0 12px;border-radius:18px;background:var(--chip);color:var(--fg);font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.wbtn2:active,.wchip:active,.wdone:active{filter:brightness(1.25)}
+.lgap{display:inline-block;width:18px}
+.lcount{color:var(--mut);font-size:13px}
+.more-row.danger{color:var(--dn)}
+.cf-msg{margin:4px 0 0;color:var(--mut);line-height:1.45}
+.btn.pri.dng{background:var(--dn);border-color:var(--dn)}

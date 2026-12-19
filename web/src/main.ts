@@ -5,6 +5,7 @@ import { EXCHANGES } from './exchanges';
 import { Feed } from './feed';
 import { initLayout, layoutMode, setLayoutPref } from './layout';
 import type { FeedStatus } from './feed';
+import { activeSyms } from './lists';
 import { Markets, TickerStore, catOf } from './market';
 import { DEFAULTS, loadState, saveState } from './store';
 import type { IndCfg } from './indicators';
@@ -12,7 +13,8 @@ import { TFS, tfById } from './tf';
 import { keyOf, nameOf, parseKey, EX_NAME } from './types';
 import type { ChartType, Market } from './types';
 import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast } from './ui';
-import { autoDecimals, avatar, decimalsOf, fmtCompact, fmtNum, fmtPct, h, setNumFmt } from './util';
+import { autoDecimals, avatar, decimalsOf, fmtNum, h, setNumFmt } from './util';
+import { WatchPage } from './watchui';
 
 const VERSION = '0.1.0';
 const st = loadState();
@@ -101,16 +103,24 @@ const pgChart = h(
   btmBar,
 );
 
-const watchList = h('div', { class: 'list wl' });
-let editMode = false;
-const editBtn = h('button', { class: 'tool', 'aria-label': 'Edit watchlist', onClick: () => ((editMode = !editMode), renderWatch()) }, ico('edit'));
-const addBtn = h('button', { class: 'tool', 'aria-label': 'Add symbol', onClick: () => addToWatch() }, ico('plus'));
-const pgWatch = h(
-  'section',
-  { class: 'page', id: 'pg-watch' },
-  h('header', { class: 'top' }, h('b', { class: 'title' }, 'Watchlist'), h('div', { class: 'grow' }), editBtn, addBtn),
-  watchList,
-);
+/* Halaman Watchlist (F4): tab daftar, baris ala TV, bendera, + Add Symbol (watchui.ts). */
+const watchPage = new WatchPage({
+  st,
+  save,
+  markets,
+  tickers,
+  resolve: resolveMarket,
+  openChart: k => {
+    showPage('chart');
+    openMarket(markets.byKey.get(k) || resolveMarket(k));
+  },
+  searchChart: () => pickSymbol(),
+  changed: (fetch = true) => {
+    renderStrip();
+    if (fetch) void refreshTickers();
+  },
+});
+const pgWatch = watchPage.el;
 
 const settingsBody = h('div', { class: 'settings' });
 const pgMenu = h(
@@ -249,7 +259,8 @@ let stripKeys: string[] = [];
 let tfKeys: string[] = [];
 function renderStrip(): void {
   const cur = keyOf(market);
-  stripKeys = st.watch.includes(cur) ? st.watch.filter(k => parseKey(k)) : [cur, ...st.watch.filter(k => parseKey(k))];
+  const src = activeSyms(st);
+  stripKeys = src.includes(cur) ? src : [cur, ...src];
   strip.replaceChildren(
     ...stripKeys.map(k => {
       const on = k === cur;
@@ -414,7 +425,7 @@ function pickSymbol(): void {
   openSearch({
     markets,
     mode: 'chart',
-    inWatch: k => st.watch.includes(k),
+    inWatch: k => activeSyms(st).includes(k),
     keyOfMarket: keyOf,
     onPick: m => {
       showPage('chart');
@@ -423,81 +434,11 @@ function pickSymbol(): void {
   });
 }
 
-/* --------------------------- watchlist --------------------------- */
-
-function addToWatch(): void {
-  openSearch({
-    markets,
-    mode: 'watch',
-    inWatch: k => st.watch.includes(k),
-    keyOfMarket: keyOf,
-    onPick: m => {
-      const k = keyOf(m);
-      st.watch = st.watch.includes(k) ? st.watch.filter(x => x !== k) : [...st.watch, k];
-      save();
-      renderWatch();
-      renderStrip();
-      void refreshTickers(st.watch.map(catFromKey));
-    },
-  });
-}
+/* --------------------------- tickers (halaman Watchlist + header) --------------------------- */
 
 function catFromKey(k: string): string {
   const p = parseKey(k)!;
   return catOf(p);
-}
-
-function renderWatch(): void {
-  editBtn.classList.toggle('on', editMode);
-  if (!st.watch.length) {
-    watchList.replaceChildren(h('div', { class: 'empty' }, 'Your watchlist is empty. Tap + to add symbols.'));
-    return;
-  }
-  watchList.replaceChildren(
-    ...st.watch.map(k => {
-      const p = parseKey(k);
-      if (!p) return h('div');
-      const t = tickers.map.get(k);
-      const m = markets.byKey.get(k);
-      const dec = m ? decimalsOf(m.tick) : t ? autoDecimals(t.last) : 2;
-      const right = editMode
-        ? h(
-            'button',
-            {
-              class: 'del',
-              'aria-label': 'Remove',
-              onClick: (e: Event) => {
-                e.stopPropagation();
-                st.watch = st.watch.filter(x => x !== k);
-                save();
-                renderWatch();
-                renderStrip();
-              },
-            },
-            ico('close', 18),
-          )
-        : h(
-            'div',
-            { class: 'wl-r' },
-            h('div', { class: 'wl-p' }, t ? fmtNum(t.last, dec) : '–'),
-            h('div', { class: 'wl-c ' + (t ? (t.chg >= 0 ? 'up' : 'dn') : '') }, t ? fmtPct(t.chg) : ''),
-          );
-      return h(
-        'div',
-        {
-          class: 'row',
-          'data-key': k,
-          onClick: () => {
-            if (editMode) return;
-            showPage('chart');
-            openMarket(m || resolveMarket(k));
-          },
-        },
-        h('div', { class: 'row-main' }, h('b', null, nameOf(p)), h('small', null, `${EX_NAME[p.ex]} · ${p.type === 'perp' ? 'Perpetual' : 'Spot'}${t ? ' · Vol ' + fmtCompact(t.vol) : ''}`)),
-        right,
-      );
-    }),
-  );
 }
 
 let tickT = 0;
@@ -506,11 +447,11 @@ let page: 'chart' | 'watch' | 'menu' = 'chart';
 async function refreshTickers(extra: string[] = []): Promise<void> {
   const cats = new Set<string>(extra);
   cats.add(catOf(market));
-  if (page === 'watch') st.watch.forEach(k => cats.add(catFromKey(k)));
+  if (page === 'watch') activeSyms(st).forEach(k => cats.add(catFromKey(k)));
   await tickers.refresh(cats);
   updateHeader();
   renderStrip();
-  if (page === 'watch') renderWatch();
+  if (page === 'watch') watchPage.render();
 }
 
 function scheduleTickers(): void {
@@ -529,8 +470,9 @@ function showPage(p: 'chart' | 'watch' | 'menu'): void {
   pgWatch.classList.toggle('on', p === 'watch');
   pgMenu.classList.toggle('on', p === 'menu');
   nav.querySelectorAll('.nav').forEach(b => b.classList.toggle('on', b.getAttribute('data-p') === p));
+  if (p !== 'watch') watchPage.setEdit(false);
   if (p === 'watch') {
-    renderWatch();
+    watchPage.render();
     void refreshTickers();
   }
   if (p === 'menu') renderSettings();
@@ -682,6 +624,10 @@ function openIndicators(): void {
       return true;
     }
   }
+  if (page === 'watch' && watchPage.editing) {
+    watchPage.setEdit(false);
+    return true;
+  }
   if (page !== 'chart') {
     showPage('chart');
     return true;
@@ -707,8 +653,8 @@ void markets
       view.refresh(feed.candles);
       updateHeader();
     }
-    if (page === 'watch') renderWatch();
+    if (page === 'watch') watchPage.render();
   });
 void refreshTickers();
 
-(window as any).__apo = { feed, view, st, draw, markets, tickers, openMarket, setTf, setType, showPage, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };
+(window as any).__apo = { feed, view, st, draw, markets, tickers, watch: watchPage, openMarket, setTf, setType, showPage, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };
