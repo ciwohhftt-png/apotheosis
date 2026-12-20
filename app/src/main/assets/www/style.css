@@ -254,3 +254,70 @@ nav.bottom{height:52px}
 .more-row.danger{color:var(--dn)}
 .cf-msg{margin:4px 0 0;color:var(--mut);line-height:1.45}
 .btn.pri.dng{background:var(--dn);border-color:var(--dn)}
+
+/* ---- F5: mode laptop. Grid: top / left / chart / right / bottom. Hanya berlaku di html[data-layout=laptop];
+   elemen .lt-* ada di DOM hanya di mode ini (laptop.ts mount/unmount). Tinggi/lebar bilangan bulat (koordinat gambar presisi). ---- */
+.tvshort{display:none}
+.pm-x{display:none}
+html[data-layout=laptop] .tvname{display:none}
+html[data-layout=laptop] .tvshort{display:inline}
+html[data-layout=laptop] .pm-x{display:inline-flex}
+html[data-layout=laptop] nav.bottom,html[data-layout=laptop] .btm,html[data-layout=laptop] .tvhead,html[data-layout=laptop] .drawbar{display:none!important}
+html[data-layout=laptop] #pg-chart{display:grid;position:relative;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top top" "left chart right" "bottom bottom bottom"}
+html[data-layout=laptop] .chart-wrap{grid-area:chart;min-width:0;min-height:0}
+html[data-layout=laptop] .legend{top:8px;left:12px;right:calc(var(--axw,60px) + 12px)}
+html[data-layout=laptop] .legend .lg-title{display:flex}
+/* toolbar atas */
+.lt-top{grid-area:top;display:flex;align-items:center;gap:2px;height:38px;padding:0 6px;border-bottom:1px solid var(--bd);background:var(--bg);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-width:0}
+.lt-top::-webkit-scrollbar{display:none}
+.lb{flex:none;height:var(--ctl);min-width:var(--ctl);padding:0 8px;border-radius:var(--r2);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:500;color:var(--fg);white-space:nowrap}
+.lb.lb-i{padding:0;width:var(--ctl)}
+.lb.lb-s{min-width:0;width:18px;margin-left:-2px}
+.lb.lb-ty{gap:2px;padding:0 6px}
+.lb.tfb{min-width:30px;padding:0 7px}
+.lb.on{background:var(--chip)}
+.lb:disabled{opacity:.35;cursor:default}
+.lt-sep{flex:none;width:1px;height:20px;background:var(--bd);margin:0 4px}
+.lt-hsep{flex:none;width:24px;height:1px;background:var(--bd);margin:4px 0}
+.lt-tfs{display:flex;align-items:center;gap:2px;flex:none}
+.lt-symslot{display:inline-flex;flex:none}
+.lt-top .sym{flex:none;height:var(--ctl);padding:0 8px;border-radius:var(--r2);font-size:13px;font-weight:700;letter-spacing:0;text-shadow:none;max-width:none}
+/* rail kiri */
+.lt-left{grid-area:left;width:46px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-right:1px solid var(--bd);background:var(--bg);overflow-x:hidden;overflow-y:auto;scrollbar-width:none;min-height:0}
+.lt-left::-webkit-scrollbar{display:none}
+.rb{position:relative;flex:none;width:38px;height:36px;border-radius:var(--r2);display:inline-flex;align-items:center;justify-content:center;color:var(--fg)}
+.rb.on,.rb.open{background:var(--sel);color:var(--acc)}
+.rb.fly::after{content:"";position:absolute;right:3px;bottom:3px;border:3px solid transparent;border-right-color:var(--mut);border-bottom-color:var(--mut)}
+.lt-fly{position:fixed;z-index:40;min-width:210px;padding:4px;background:var(--panel);border:1px solid var(--bd);border-radius:var(--r3);box-shadow:var(--shadow-2)}
+.fi{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;border-radius:var(--r2);text-align:left;font-size:13px;color:var(--fg)}
+.fi .fl{flex:1}
+.fi.on{color:var(--acc)}
+.fi:disabled{opacity:.35;cursor:default}
+@media (hover:hover){
+  .lb:hover:not(:disabled),.rb:hover,.lt-top .sym:hover,.fi:hover:not(:disabled){background:var(--hover)}
+  .lb.on:hover{background:var(--chip)}
+  .rb.on:hover,.rb.open:hover{background:var(--sel)}
+}
+/* panel kanan (F5: panel watchlist sementara; F6 = tabel, splitter, rail kanan) */
+.lt-right{grid-area:right;width:320px;display:flex;min-height:0;border-left:1px solid var(--bd);background:var(--bg)}
+.lt-right.off{display:none}
+.lt-right .page{min-width:0}
+/* bar bawah: jam + Auto/Log/% (rentang 1D..All = F7) */
+.lt-bottom{grid-area:bottom;display:flex;align-items:center;gap:10px;height:28px;padding:0 8px;border-top:1px solid var(--bd);background:var(--bg);font-size:12px;color:var(--mut)}
+.lt-clock{font-variant-numeric:tabular-nums;color:var(--fg);white-space:nowrap}
+.lt-bottom .scales{position:static;background:none;border:0;padding:0;gap:0}
+.lt-bottom .sc{font-size:12px;padding:3px 8px;border-radius:var(--r1)}
+/* Menu = dialog di atas chart (HP: halaman penuh); sheet = dialog tengah, bukan lembar bawah selebar 1280 */
+html[data-layout=laptop] #pg-menu.on{position:fixed;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92%);max-height:86%;background:var(--panel);border:1px solid var(--bd);border-radius:var(--r4);box-shadow:var(--shadow-2);overflow:hidden}
+html[data-layout=laptop] #pg-menu header.top{min-height:46px}
+.lt-scrim{display:none;position:fixed;inset:0;z-index:24;background:var(--scrim)}
+html[data-layout=laptop][data-page=menu] .lt-scrim{display:block}
+html[data-layout=laptop] .backdrop{align-items:center;justify-content:center}
+html[data-layout=laptop] .sheet{width:min(560px,92%);max-height:86%;border-radius:var(--r4);border:1px solid var(--bd);box-shadow:var(--shadow-2);padding-bottom:0}
+html[data-layout=laptop] .sheet.tall{height:min(640px,86%)}
+html[data-layout=laptop] .toast{top:52px}
+/* fullscreen laptop: hanya chart + tombol keluar kecil */
+.lt-fsx{display:none;position:absolute;top:8px;right:calc(var(--axw,60px) + 10px);z-index:7;width:30px;height:30px;border-radius:var(--r2);background:var(--panel);border:1px solid var(--bd);color:var(--fg);align-items:center;justify-content:center}
+html.fs[data-layout=laptop] .lt-fsx{display:inline-flex}
+html.fs[data-layout=laptop] .lt-top,html.fs[data-layout=laptop] .lt-left,html.fs[data-layout=laptop] .lt-bottom,html.fs[data-layout=laptop] .lt-right{display:none}
+html.fs[data-layout=laptop] .legend{top:8px}

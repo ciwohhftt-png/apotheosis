@@ -3,7 +3,9 @@ import type { ThemeName } from './chart';
 import { DrawController } from './drawui';
 import { EXCHANGES } from './exchanges';
 import { Feed } from './feed';
+import { LaptopUi } from './laptop';
 import { initLayout, layoutMode, setLayoutPref } from './layout';
+import type { LayoutMode } from './layout';
 import type { FeedStatus } from './feed';
 import { activeSyms } from './lists';
 import { Markets, TickerStore, catOf } from './market';
@@ -47,7 +49,11 @@ const applyOrient = (): void => {
   }
 };
 applyOrient();
-initLayout(st.layout);
+/** false sampai DOM + komponen siap: initLayout() memanggil callback ini sinkron saat pertama dijalankan. */
+let uiReady = false;
+initLayout(st.layout, m => {
+  if (uiReady) applyLayoutMode(m);
+});
 
 /* --------------------------- pasar aktif --------------------------- */
 
@@ -73,7 +79,8 @@ const lgN = h('span', { class: 'lg-n' }, '0');
 const lgTg = h('button', { class: 'lg-tg off', 'aria-label': 'Toggle legend', onClick: () => ((st.lgOff = !st.lgOff), save(), applyLegend()) }, ico('down', 16, 2.6), lgN);
 const shareTop = h('button', { class: 'boxbtn', 'aria-label': 'Share', onClick: () => void shareChart() }, ico('arrowup', 14, 2));
 const fsBtnTop = h('button', { class: 'boxbtn', 'aria-label': 'Fullscreen', onClick: () => toggleFs() }, ico('full', 15, 2));
-const tvHead = h('div', { class: 'tvhead' }, h('div', { class: 'tvl' }, h('div', { class: 'tvt' }, symBtn, pill), lgTg), h('div', { class: 'tvr' }, shareTop, fsBtnTop));
+const tvt = h('div', { class: 'tvt' }, symBtn, pill);
+const tvHead = h('div', { class: 'tvhead' }, h('div', { class: 'tvl' }, tvt, lgTg), h('div', { class: 'tvr' }, shareTop, fsBtnTop));
 const drawBtn = h('button', { class: 'tool', 'aria-label': 'Drawing tools', onClick: () => toggleDraw() }, ico('tvpen', 24, 2.2));
 const fxBtn = h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClick: () => openIndicators() }, ico('tvind', 26, 2.2));
 const moreBtn = h('button', { class: 'tool', 'aria-label': 'More', onClick: () => openMore() }, ico('more3', 24, 2.2));
@@ -126,7 +133,14 @@ const settingsBody = h('div', { class: 'settings' });
 const pgMenu = h(
   'section',
   { class: 'page', id: 'pg-menu' },
-  h('header', { class: 'top' }, h('b', { class: 'title' }, 'Menu')),
+  h(
+    'header',
+    { class: 'top' },
+    h('b', { class: 'title' }, 'Menu'),
+    h('span', { class: 'grow' }),
+    // hanya tampil di mode laptop (Menu = dialog di atas chart); di HP Menu = halaman penuh dengan nav bawah
+    h('button', { class: 'x pm-x', 'aria-label': 'Close menu', onClick: () => showPage('chart') }, ico('close')),
+  ),
   settingsBody,
 );
 
@@ -158,14 +172,44 @@ draw.onMagnet = on => {
 draw.setMagnet(!!st.magnet);
 chartWrap.append(draw.tray);
 draw.tray.classList.add('float');
+
+/* Mode laptop (F5): UI laptop.ts hanya terpasang di DOM saat html[data-layout=laptop]; simpul HP yang dipakai ulang dikembalikan lewat restore(). */
+const lt = new LaptopUi({
+  st,
+  draw,
+  symBtn,
+  scaleBar,
+  pgWatch,
+  restore: () => {
+    tvt.prepend(symBtn);
+    chartWrap.insertBefore(scaleBar, jumpBtn);
+    app.insertBefore(pgWatch, pgMenu);
+  },
+  market: () => market,
+  tf: () => tf,
+  page: () => page,
+  fs: () => fs,
+  act: {
+    setTf: id => setTf(id),
+    allTf: () => openAllTf(),
+    chartType: () => openTypeSheet(st.type, setType),
+    indicators: () => openIndicators(),
+    menu: () => showPage(page === 'menu' ? 'chart' : 'menu'),
+    closeMenu: () => showPage('chart'),
+    layout: () => openLayout(),
+    fullscreen: () => toggleFs(),
+    watch: () => setRp(!st.rp),
+  },
+});
 draw.onSync = () => {
   undoBtn.disabled = !draw.canUndo;
   redoBtn.disabled = !draw.canRedo;
+  lt.sync();
 };
 
-/* Legend: ketuk panah di baris judul untuk melipat/membuka (mode HP). */
+/* Legend: ketuk panah di baris judul untuk melipat/membuka (mode HP). Di laptop selalu terbuka. */
 function applyLegend(): void {
-  legendEl.classList.toggle('lg-off', st.lgOff);
+  legendEl.classList.toggle('lg-off', st.lgOff && layoutMode() !== 'laptop');
   lgTg.classList.toggle('off', st.lgOff);
   lgN.textContent = String((st.ind.ema ? 1 : 0) + (st.ind.rsi ? 1 : 0) + (st.ind.stoch ? 1 : 0));
 }
@@ -281,6 +325,7 @@ function renderStrip(): void {
     }),
   );
   tfw.scrollTop = Math.max(0, tfKeys.indexOf(tf.id)) * ROW;
+  lt.sync();
 }
 {
   const onSettle = (el: HTMLElement, pick: (i: number) => void): void => {
@@ -327,6 +372,7 @@ function toggleFs(): void {
   fsBtnBtm.replaceChildren(ico(fs ? 'unfull' : 'full', 20));
   fsBtnTop.replaceChildren(ico(fs ? 'unfull' : 'full', 18));
   fsBtnBtm.classList.toggle('on', fs);
+  lt.sync();
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
@@ -367,13 +413,29 @@ function openAllTf(): void {
     id => {
       st.favTf = st.favTf.includes(id) ? st.favTf.filter(x => x !== id) : [...st.favTf, id];
       save();
+      lt.sync();
     },
+  );
+}
+
+/** Pilih tata letak (Auto / Phone / Laptop) dari tombol Layout di toolbar laptop. */
+function openLayout(): void {
+  const body = h('div', { class: 'settings' });
+  const sh = openSheet('Layout', body);
+  body.replaceChildren(
+    seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => {
+      st.layout = v;
+      save();
+      setLayoutPref(v);
+      sh.close();
+    }),
   );
 }
 
 function updateHeader(): void {
   const title = market.type === 'perp' ? `${market.id} Perpetual Contract` : market.quote ? `${market.base} / ${market.quote}` : market.id;
-  symBtn.replaceChildren(avatar(market.base || market.id, 18), h('span', { class: 'tvname' }, title));
+  // .tvname (judul panjang) tampil di HP, .tvshort (BTCUSDT.P) di toolbar laptop: satu tombol, dua tampilan (CSS)
+  symBtn.replaceChildren(avatar(market.base || market.id, 18), h('span', { class: 'tvname' }, title), h('span', { class: 'tvshort' }, nameOf(market)));
 }
 
 function openMarket(m: Market, nextTf?: string): void {
@@ -404,6 +466,7 @@ function setType(t: ChartType): void {
   st.type = t;
   save();
   view.setType(t);
+  lt.sync();
 }
 
 function setScale(s: 'auto' | 'log' | 'pct'): void {
@@ -444,14 +507,17 @@ function catFromKey(k: string): string {
 let tickT = 0;
 let page: 'chart' | 'watch' | 'menu' = 'chart';
 
+/** Daftar pantau sedang tampil: halaman Watchlist (HP) atau panel kanan terbuka (laptop). */
+const watchOn = (): boolean => (layoutMode() === 'laptop' ? st.rp : page === 'watch');
+
 async function refreshTickers(extra: string[] = []): Promise<void> {
   const cats = new Set<string>(extra);
   cats.add(catOf(market));
-  if (page === 'watch') activeSyms(st).forEach(k => cats.add(catFromKey(k)));
+  if (watchOn()) activeSyms(st).forEach(k => cats.add(catFromKey(k)));
   await tickers.refresh(cats);
   updateHeader();
   renderStrip();
-  if (page === 'watch') watchPage.render();
+  if (watchOn()) watchPage.render();
 }
 
 function scheduleTickers(): void {
@@ -459,24 +525,63 @@ function scheduleTickers(): void {
   tickT = window.setTimeout(async () => {
     if (!document.hidden) await refreshTickers();
     scheduleTickers();
-  }, page === 'watch' ? 15000 : 60000);
+  }, watchOn() ? 15000 : 60000);
 }
 
 /* --------------------------- halaman --------------------------- */
 
 function showPage(p: 'chart' | 'watch' | 'menu'): void {
+  const lap = layoutMode() === 'laptop';
+  if (lap && p === 'watch') {
+    setRp(true); // laptop: watchlist = panel kanan, bukan halaman
+    return;
+  }
   page = p;
-  pgChart.classList.toggle('on', p === 'chart');
-  pgWatch.classList.toggle('on', p === 'watch');
+  document.documentElement.setAttribute('data-page', p);
+  pgChart.classList.toggle('on', lap || p === 'chart'); // laptop: chart selalu tampil, Menu = dialog di atasnya
+  if (!lap) pgWatch.classList.toggle('on', p === 'watch'); // laptop: kelas .on pgWatch diatur lt.sync() lewat st.rp
   pgMenu.classList.toggle('on', p === 'menu');
   nav.querySelectorAll('.nav').forEach(b => b.classList.toggle('on', b.getAttribute('data-p') === p));
-  if (p !== 'watch') watchPage.setEdit(false);
+  if (p !== 'watch' && !lap) watchPage.setEdit(false);
   if (p === 'watch') {
     watchPage.render();
     void refreshTickers();
   }
   if (p === 'menu') renderSettings();
+  lt.sync();
   scheduleTickers();
+}
+
+/** Buka/tutup panel kanan laptop (F5: panel watchlist sementara; F6 menambah tabel, splitter, rail kanan). */
+function setRp(on: boolean): void {
+  st.rp = on;
+  save();
+  if (on) {
+    watchPage.render();
+    void refreshTickers();
+  } else watchPage.setEdit(false);
+  lt.sync();
+  scheduleTickers();
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+}
+
+/** Ganti tata letak: pasang/lepas UI laptop, selaraskan toolbar gambar, legend dan halaman. */
+function applyLayoutMode(m: LayoutMode): void {
+  const lap = m === 'laptop';
+  draw.alwaysOn = lap;
+  if (lap) {
+    if (page === 'watch') page = 'chart'; // halaman Watchlist HP tidak ada di laptop (panel kanan)
+    lt.mount(pgChart, chartWrap, app);
+  } else {
+    lt.unmount();
+    // di HP tidak ada tombol kunci/sembunyikan: kembalikan; tray tertutup berarti tidak ada alat aktif
+    draw.setLock(false);
+    draw.setHide(false);
+    if (draw.tray.classList.contains('hide')) draw.reset();
+  }
+  applyLegend();
+  showPage(page);
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
 function seg<T extends string>(label: string, opts: Array<[T, string]>, cur: T, on: (v: T) => void): HTMLElement {
@@ -517,6 +622,7 @@ function renderSettings(): void {
       st.tz = v;
       save();
       view.setTz(v);
+      lt.sync();
       renderSettings();
     }),
     seg<'on' | 'off'>('Volume', [['on', 'On'], ['off', 'Off']], st.vol ? 'on' : 'off', v => {
@@ -619,12 +725,12 @@ function openIndicators(): void {
   }
   if (page === 'chart') {
     if (draw.cancel()) return true;
-    if (!draw.tray.classList.contains('hide')) {
+    if (layoutMode() !== 'laptop' && !draw.tray.classList.contains('hide')) {
       toggleDraw();
       return true;
     }
   }
-  if (page === 'watch' && watchPage.editing) {
+  if (watchOn() && watchPage.editing) {
     watchPage.setEdit(false);
     return true;
   }
@@ -640,6 +746,8 @@ function openIndicators(): void {
 view.setMarket(market, tf);
 renderStrip();
 updateHeader();
+uiReady = true;
+applyLayoutMode(layoutMode());
 showPage('chart');
 void feed.open(market, tf);
 
@@ -653,8 +761,8 @@ void markets
       view.refresh(feed.candles);
       updateHeader();
     }
-    if (page === 'watch') watchPage.render();
+    if (watchOn()) watchPage.render();
   });
 void refreshTickers();
 
-(window as any).__apo = { feed, view, st, draw, markets, tickers, watch: watchPage, openMarket, setTf, setType, showPage, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };
+(window as any).__apo = { feed, view, st, draw, markets, tickers, watch: watchPage, lt, openMarket, setTf, setType, showPage, setRp, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };

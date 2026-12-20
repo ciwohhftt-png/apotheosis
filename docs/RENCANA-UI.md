@@ -72,7 +72,7 @@ CSS grid: `top` (toolbar) / `left` (rail gambar 40-46 px) / `chart` / `right` (p
 - [x] F3 Mode HP: header baru, toolbar bawah, toolbar gambar melayang (seret), nav. (F3b sesi #28: header & toolbar bawah disamakan dgn foto TV asli.)
 - [x] F3d Sesi #29: ukuran header/toolbar bawah/nav/font sumbu = foto TV (1 CSS px = 1 dp), lebar fleksibel, ikon menu digambar ulang mirip TV.
 - [x] F4 Watchlist HP: multi daftar, baris TV-like, avatar huruf, bendera, Add Symbol. (Sesi #30: `lists.ts` + `watchui.ts`; menu ••• = Edit symbols / Rename list / Delete list; ≡ = sheet My lists; bendera lewat tekan-tahan/klik kanan atau mode edit; tab bendera = daftar turunan.)
-- [ ] F5 Mode Laptop: grid, top toolbar, rail kiri + flyout, bar bawah (jam, skala).
+- [x] F5 Mode Laptop: grid, top toolbar, rail kiri + flyout, bar bawah (jam, skala). (Sesi #31: `laptop.ts`; TANPA tombol palsu = screenshot/range/Replay/Alert/Compare/gear TIDAK digambar (datang di F11/F7/Phase 2), ☰ Menu = dialog setelan tunggal; panel kanan SEMENTARA = watchlist HP dipakai ulang, F6 menggantinya; kunci semua / sembunyikan semua / magnet / hapus-flyout nyata; tes HP asli menunggu.)
 - [ ] F6 Panel kanan laptop: watchlist tabel, splitter, rail kanan.
 - [ ] F7 Range 1D..All (set rentang + `loadOlder` sampai menutup).
 - [ ] F8 Mouse/keyboard laptop: pintasan, menu konteks, tooltip, Space-pan.

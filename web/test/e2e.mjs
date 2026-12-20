@@ -52,11 +52,18 @@ if (process.env.TEST_ONLY === 'draw') {
   finish();
 }
 
+if (process.env.TEST_ONLY === 'f5') {
+  section('Q F5');
+  await f5Suite();
+  finish();
+}
+
 if (process.env.TEST_ONLY === 'f') {
   section('P Tahap F');
   await fSuite();
   await f3Suite();
   await f4Suite();
+  await f5Suite();
   finish();
 }
 
@@ -491,6 +498,7 @@ section('P Tahap F');
 await fSuite();
 await f3Suite();
 await f4Suite();
+await f5Suite();
 finish();
 
 /* ============ P. Tahap F: layout phone/laptop ============ */
@@ -520,19 +528,28 @@ async function fSuite() {
   const touchAcc = async (ctx, page, tag) => {
     // buka tray, trend line dengan 2 ketukan sentuh; titik tersimpan harus kembali ke piksel ketukan
     const cdp = await ctx.newCDPSession(page);
-    if (await page.locator('.drawbar.hide').count()) { await page.click('button[aria-label="Drawing tools"]'); await sleep(300); }
-    await page.click('.dt[data-k=trend]');
+    if (await page.evaluate(() => __apo.layoutMode() === 'laptop')) {
+      await page.click('.lt-left [data-cat=trend]');
+      await page.click('.lt-fly [data-k=trend]');
+    } else {
+      if (await page.locator('.drawbar.hide').count()) { await page.click('button[aria-label="Drawing tools"]'); await sleep(300); }
+      await page.click('.dt[data-k=trend]');
+    }
     const box = await page.locator('.chart').boundingBox();
     const ph = await page.evaluate(() => __apo.draw.layer.pane().h);
     const ow = await page.evaluate(() => document.querySelector('.chart').offsetWidth);
     const z = box.width / ow; // layar-px per CSS-px (1 kecuali mode zoom)
     const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(150); };
     const p1 = [box.x + z * ow * 0.3, box.y + z * ph * 0.6], p2 = [box.x + z * ow * 0.7, box.y + z * ph * 0.3];
+    const pw0 = await page.evaluate(() => __apo.draw.layer.pane().w);
     await tap(...p1); await sleep(700); await tap(...p2);
+    await sleep(300);
+    // tag harga di sumbu bisa melebarkan sumbu (pane menyempit) -> semua bar bergeser ke kiri sebesar selisih lebar pane (jangkar kanan LWC); bukan galat titik
+    const dx = (await page.evaluate(() => __apo.draw.layer.pane().w)) - pw0;
     const back = await page.evaluate(() => { const L = __apo.draw.layer; const d = __apo.draw.store.items.slice(-1)[0]; return d ? [L.toScreen(d.pts[0]), L.toScreen(d.pts[1])] : null; });
     ok(!!back, tag + ': trend tergambar lewat sentuh');
     const tol = 1.2 / z + 0.5;
-    if (back) ok(Math.abs(back[0].x - ow * 0.3) < tol && Math.abs(back[0].y - ph * 0.6) < tol && Math.abs(back[1].x - ow * 0.7) < tol && Math.abs(back[1].y - ph * 0.3) < tol, tag + ': titik gambar akurat', JSON.stringify(back) + ' ow=' + ow + ' ph=' + ph + ' z=' + z);
+    if (back) ok(Math.abs(back[0].x - (ow * 0.3 + dx)) < tol && Math.abs(back[0].y - ph * 0.6) < tol && Math.abs(back[1].x - (ow * 0.7 + dx)) < tol && Math.abs(back[1].y - ph * 0.3) < tol, tag + ': titik gambar akurat', JSON.stringify(back) + ' ow=' + ow + ' ph=' + ph + ' z=' + z + ' dx=' + dx);
   };
 
   /* --- Pixel 7 portrait --- */
@@ -545,7 +562,7 @@ async function fSuite() {
     i = await info(page);
     ok(i.lay === 'laptop' && /width=1280/.test(i.meta), 'paksa laptop -> atribut + meta 1280', JSON.stringify(i));
     ok(i.iw >= 1270 && i.iw <= 1290, 'laptop (viewport A): innerWidth ~1280', JSON.stringify(i));
-    ok(i.cw >= 1200, 'chart melebar ke 1280', JSON.stringify(i));
+    ok(Math.abs(i.cw - (i.iw - 46 - 320)) <= 2, 'chart = 1280 - rail kiri 46 - panel kanan 320', JSON.stringify(i));
     ok(i.ch > 400 && i.ch < 2900, 'tinggi chart wajar (layout 1280 x 2843 di portrait)', JSON.stringify(i));
     ok(i.zoom === '', 'tanpa CSS zoom (cara A)', JSON.stringify(i));
     await touchAcc(ctx, page, 'laptop A');
@@ -566,7 +583,7 @@ async function fSuite() {
     ok(await page.locator('.set-row:has-text("Orientation")').count() === 1, 'baris Orientation muncul (bridge ada)');
     await page.click('.set-row:has-text("Orientation") .seg button:has-text("Landscape")');
     ok((await page.evaluate(() => window.__land)).slice(-1)[0] === true, 'bridge setLandscape(true) terpanggil');
-    await page.click('.nav[data-p=chart]');
+    await page.click('#pg-menu .pm-x');
     await sleep(400);
     // persist
     await page.reload();
@@ -600,7 +617,7 @@ async function fSuite() {
     let i = await info(page);
     ok(i.lay === 'laptop' && i.iw === 1440 && /width=1280/.test(i.meta) === true, 'desktop auto -> laptop', JSON.stringify(i));
     ok(i.zoom === '' || i.zoom === undefined, 'desktop tanpa zoom', JSON.stringify(i));
-    await page.click('.nav[data-p=menu]');
+    await page.click('.lt-top button[aria-label="Menu"]');
     await sleep(200);
     ok(await page.locator('.set-row:has-text("Orientation")').count() === 0, 'tanpa bridge: baris Orientation tidak ada');
     ok(errors.length === 0, 'tanpa error konsol (desktop)', errors.join(' | '));
@@ -2121,6 +2138,419 @@ async function f4Suite() {
   const after = await S();
   ok(JSON.stringify([after.lists, after.list, after.flags]) === JSON.stringify([before.lists, before.list, before.flags]) && after.lists.length === 2 && after.list === 'l2', 'daftar, tab aktif, dan bendera bertahan setelah reload', JSON.stringify([after.lists.map(l => l.name), after.list]));
   ok(errors.length === 0, 'tanpa error/warning konsol', errors.slice(0, 4).join(' | '));
+  await browser.close();
+  mock.close();
+}
+
+/* ============ Q. F5: mode laptop (grid, toolbar atas, rail kiri + flyout, bar bawah, panel kanan sementara) ============ */
+async function f5Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F5 ' + n, x);
+  // ---- unit: jam bar bawah ----
+  await build({ entryPoints: [path.join(HERE, '../src/util.ts')], bundle: true, format: 'esm', outfile: path.join(OUT, 'util5.mjs'), logLevel: 'silent' });
+  const U = await import(pathToFileURL(path.join(OUT, 'util5.mjs')).href);
+  const fake = off => { const d = new Date(Date.UTC(2026, 0, 1, 10, 0, 0)); d.getTimezoneOffset = () => off; return d; };
+  ok(U.clockText('utc', fake(-420)) === '10:00:00 UTC', 'unit jam: tz utc -> "UTC"', U.clockText('utc', fake(-420)));
+  ok(U.clockText('local', fake(-420)) === '17:00:00 UTC+7', 'unit jam: lokal UTC+7', U.clockText('local', fake(-420)));
+  ok(U.clockText('local', fake(-330)) === '15:30:00 UTC+5:30', 'unit jam: setengah jam UTC+5:30', U.clockText('local', fake(-330)));
+  ok(U.clockText('local', fake(300)) === '05:00:00 UTC-5', 'unit jam: barat UTC-5', U.clockText('local', fake(300)));
+  ok(U.clockText('local', fake(0)) === '10:00:00 UTC', 'unit jam: selisih 0 -> "UTC"', U.clockText('local', fake(0)));
+
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const mk = async (opts, droid = false) => {
+    const ctx = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'Asia/Jakarta', locale: 'en-US', ...opts });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
+    await page.addInitScript(d => { if (d) window.ApoAndroid = { setBars() {}, openExternal() {}, setLandscape() {} }; }, droid);
+    await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+    const boot = async () => {
+      await page.goto(mock.url);
+      await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+      await sleep(600);
+    };
+    await boot();
+    return { ctx, page, errors, boot };
+  };
+  const geo = (page, sel) => page.evaluate(s => {
+    const e = document.querySelector(s);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height, vis: getComputedStyle(e).display !== 'none' && r.width > 0 && r.height > 0 };
+  }, sel);
+  const vis = async (page, sel) => !!(await geo(page, sel))?.vis;
+  const S = page => page.evaluate(() => ({ tool: __apo.draw.tool, items: __apo.draw.store.items.length, sel: __apo.draw.layer.sel, lock: __apo.draw.locked, hide: __apo.draw.hideAll, magnet: __apo.draw.magnet }));
+  const cls = (page, sel) => page.evaluate(s => document.querySelector(s)?.className || '', sel);
+
+  /* ================= Desktop 1440x900 (mouse, tanpa bridge) ================= */
+  {
+    const { ctx, page, errors, boot } = await mk({ viewport: { width: 1440, height: 900 } });
+    // --- grid ---
+    ok((await page.evaluate(() => document.documentElement.getAttribute('data-layout'))) === 'laptop', 'desktop auto -> laptop');
+    ok((await vis(page, '.lt-top')) && (await vis(page, '.lt-left')) && (await vis(page, '.lt-bottom')) && (await vis(page, '.lt-right')), 'toolbar, rail, bar bawah, panel kanan tampil');
+    ok(!(await vis(page, 'nav.bottom')) && !(await vis(page, '.btm')) && !(await vis(page, '.tvhead')) && !(await vis(page, '.drawbar')), 'nav / toolbar bawah / header / tray HP tersembunyi di laptop');
+    const T = await geo(page, '.lt-top'), L = await geo(page, '.lt-left'), B = await geo(page, '.lt-bottom'), R = await geo(page, '.lt-right'), C = await geo(page, '.chart-wrap');
+    ok(T.x === 0 && T.y === 0 && T.w === 1440 && T.h === 38, 'toolbar atas 1440 x 38 di puncak', JSON.stringify(T));
+    ok(L.x === 0 && L.y === 38 && L.w === 46, 'rail kiri 46 px di bawah toolbar', JSON.stringify(L));
+    ok(B.h === 28 && B.y + B.h === 900 && B.w === 1440, 'bar bawah 28 px menempel di dasar', JSON.stringify(B));
+    ok(R.w === 320 && R.x + R.w === 1440 && R.y === 38, 'panel kanan 320 px', JSON.stringify(R));
+    ok(C.x === 46 && C.y === 38 && C.w === 1440 - 46 - 320 && C.h === 900 - 38 - 28, 'area chart = sisa grid', JSON.stringify(C));
+    const fit = await page.evaluate(() => __apo.view.chart.paneSize(0).width + __apo.view.axisW());
+    ok(Math.abs(fit - C.w) <= 2, 'ChartView mengikuti ukuran slot chart', fit + ' vs ' + C.w);
+    // --- toolbar atas ---
+    ok((await page.locator('.sym').count()) === 1 && (await page.locator('.lt-top .sym').count()) === 1, 'satu tombol simbol, dipasang di toolbar (dipakai ulang, bukan digandakan)');
+    ok(/BTCUSDT\.P/.test(await page.locator('.lt-top .sym').innerText()) && !/Perpetual/.test(await page.locator('.lt-top .sym').innerText()), 'tombol simbol: nama pendek BTCUSDT.P');
+    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["1m","5m","15m","1h","4h","1D","1W"]', 'TF cepat = favorit');
+    ok((await page.$eval('.lt-tfs .tfb.on', e => e.dataset.tf)) === '1h', 'TF aktif disorot');
+    ok(/BTCUSDT\.P · 1h · BYBIT/.test(await page.locator('.legend .lg-title').innerText()), 'legend: judul tampil di laptop');
+    ok(await vis(page, '.lg-ohlc'), 'legend OHLC selalu terbuka di laptop');
+    await page.click('.lt-tfs [data-tf="4h"]');
+    await sleep(300);
+    ok((await page.evaluate(() => __apo.st.tf)) === '4h' && (await page.$eval('.lt-tfs .tfb.on', e => e.dataset.tf)) === '4h', 'klik TF cepat 4h -> ganti TF + sorotan pindah');
+    ok(/· 4h ·/.test(await page.locator('.legend .lg-title').innerText()), 'legend ikut TF');
+    await page.click('.lt-top button[aria-label="All timeframes"]');
+    await sleep(300);
+    const sh = await geo(page, '.sheet');
+    ok(sh && sh.vis && Math.abs(sh.x + sh.w / 2 - 720) < 2 && sh.w <= 561, 'sheet TF = dialog di tengah (bukan lembar bawah selebar layar)', JSON.stringify(sh));
+    await page.click('.tfc:text-is("30m")');
+    await sleep(300);
+    ok((await page.evaluate(() => __apo.st.tf)) === '30m', 'pilih TF dari dropdown');
+    ok((await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))).includes('30m') && (await page.$eval('.lt-tfs .tfb.on', e => e.dataset.tf)) === '30m', 'TF aktif non-favorit tetap tampil di bar cepat');
+    await page.click('.lt-top button[aria-label="All timeframes"]');
+    await sleep(300);
+    await page.click('.tfc:text-is("30m")', { button: 'right' });
+    await sleep(200);
+    ok((await page.evaluate(() => __apo.st.favTf)).includes('30m') && (await page.evaluate(() => document.querySelector('.sheet'))) !== null, 'klik kanan TF = jadikan favorit (sheet tetap terbuka)');
+    await page.click('.sheet .x');
+    await sleep(200);
+    await page.click('.lt-tfs [data-tf="1h"]');
+    await sleep(300);
+    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["1m","5m","15m","30m","1h","4h","1D","1W"]', 'favorit baru tampil di bar cepat, urut seperti daftar TF');
+    // tipe chart
+    ok((await page.getAttribute('.lt-top button[aria-label="Chart type"]', 'data-type')) === 'candles', 'tombol tipe chart: candles');
+    await page.click('.lt-top button[aria-label="Chart type"]');
+    await sleep(250);
+    await page.click('.sheet .row:has-text("Line")');
+    await sleep(300);
+    ok((await page.evaluate(() => __apo.st.type)) === 'line' && (await page.getAttribute('.lt-top button[aria-label="Chart type"]', 'data-type')) === 'line', 'tipe chart: Line, ikon tombol ikut');
+    await page.evaluate(() => __apo.setType('candles'));
+    await sleep(200);
+    ok((await page.getAttribute('.lt-top button[aria-label="Chart type"]', 'data-type')) === 'candles', 'tipe kembali candles dari kode -> tombol ikut');
+    await page.click('.lt-top button[aria-label="Indicators"]');
+    await sleep(250);
+    ok(/Indicators/.test(await page.locator('.sheet-h b').innerText()), 'tombol Indikator membuka sheet Indicators');
+    await page.click('.sheet .x');
+    await sleep(200);
+    ok((await page.$eval('.lt-top button[aria-label="Undo last change"]', e => e.disabled)) && (await page.$eval('.lt-top button[aria-label="Redo last change"]', e => e.disabled)), 'undo/redo redup saat kosong');
+
+    // --- rail kiri: kursor, flyout, alat ---
+    let s = await S(page);
+    ok(s.tool === null && (await cls(page, '.lt-left [data-cat=cursor]')).includes('on'), 'rail: kursor aktif di awal');
+    ok(JSON.stringify(await page.$$eval('.lt-left > button', b => b.map(x => x.dataset.cat || x.dataset.act))) === '["cursor","trend","fib","shapes","annot","measure","magnet","lock","hide","trash"]', 'rail: urutan kursor, kategori, magnet, kunci, sembunyi, hapus');
+    ok((await page.locator('.lt-left [data-cat=trend].fly').count()) === 1 && (await page.locator('.lt-left [data-cat=shapes].fly').count()) === 0, 'kategori >=2 alat = flyout, 1 alat = tombol langsung');
+    await page.click('.lt-left [data-cat=trend]');
+    await sleep(150);
+    ok(JSON.stringify(await page.$$eval('.lt-fly .fi', b => b.map(x => x.dataset.k))) === '["trend","ray","hline","vline","channel"]', 'flyout Trend: 5 alat');
+    ok((await cls(page, '.lt-left [data-cat=trend]')).includes('open'), 'tombol kategori bertanda terbuka');
+    const fl = await geo(page, '.lt-fly'), tb = await geo(page, '.lt-left [data-cat=trend]');
+    ok(fl.x >= tb.x + tb.w && fl.y >= 0 && fl.y + fl.h <= 900, 'flyout di kanan tombol, dalam layar', JSON.stringify([fl, tb]));
+    await page.click('.lt-left [data-cat=trend]');
+    ok(!(await vis(page, '.lt-fly')), 'ketuk tombol yang sama menutup flyout');
+    await page.click('.lt-left [data-cat=fib]');
+    await page.click('.lt-left [data-cat=trend]');
+    ok((await page.locator('.lt-fly').count()) === 1 && JSON.stringify(await page.$$eval('.lt-fly .fi', b => b.map(x => x.dataset.k))) === '["trend","ray","hline","vline","channel"]', 'membuka kategori lain mengganti flyout (hanya satu)');
+    await page.click('.lt-fly [data-k=hline]');
+    await sleep(150);
+    s = await S(page);
+    ok(s.tool === 'hline' && !(await vis(page, '.lt-fly')), 'pilih H-line dari flyout: alat aktif + flyout tertutup');
+    ok((await cls(page, '.lt-left [data-cat=trend]')).includes('on') && !(await cls(page, '.lt-left [data-cat=cursor]')).includes('on'), 'kategori Trend menyala, kursor padam');
+    const iconNow = await page.$eval('.lt-left [data-cat=trend]', e => e.innerHTML);
+    ok(/M3 12h18/.test(iconNow), 'ikon kategori = alat terakhir (H-line)', iconNow.slice(0, 80));
+    // tekan Esc: flyout ditutup dulu, alat tetap
+    await page.click('.lt-left [data-cat=fib]');
+    await page.keyboard.press('Escape');
+    s = await S(page);
+    ok(!(await vis(page, '.lt-fly')) && s.tool === 'hline', 'Esc menutup flyout dulu; alat aktif tidak dibatalkan');
+    // pointerdown di chart menutup flyout
+    await page.click('.lt-left [data-cat=fib]');
+    const cb = await geo(page, '.chart');
+    const PH = await page.evaluate(() => __apo.draw.layer.pane().h);
+    const PW = await page.evaluate(() => __apo.draw.layer.pane().w);
+    // klik di chart: menutup flyout DAN menaruh H-line (alat aktif)
+    await page.mouse.click(cb.x + PW * 0.5, cb.y + PH * 0.3);
+    await sleep(250);
+    s = await S(page);
+    ok(!(await vis(page, '.lt-fly')) && s.items === 1 && s.tool === null && s.sel !== null, 'klik chart: flyout tertutup + H-line tergambar (terpilih), alat kembali ke kursor', JSON.stringify(s));
+    ok((await cls(page, '.lt-left [data-cat=cursor]')).includes('on'), 'kursor menyala lagi setelah menggambar');
+    ok(!(await page.$eval('.lt-top button[aria-label="Undo last change"]', e => e.disabled)), 'undo aktif setelah ada gambar');
+    // alat langsung
+    await page.click('.lt-left [data-k=rect]');
+    s = await S(page);
+    ok(s.tool === 'rect' && (await cls(page, '.lt-left [data-k=rect]')).includes('on'), 'tombol Shapes = langsung pilih Rectangle');
+    await page.click('.lt-left [data-k=rect]');
+    ok((await S(page)).tool === null, 'ketuk lagi = lepas alat');
+    await page.click('.lt-left [data-k=measure]');
+    ok((await S(page)).tool === 'measure', 'tombol Measure langsung');
+    await page.click('.lt-left [data-cat=cursor]');
+    ok((await S(page)).tool === null && (await cls(page, '.lt-left [data-cat=cursor]')).includes('on'), 'tombol kursor melepas alat');
+    // dua titik lewat mouse: trend
+    await page.click('.lt-left [data-cat=trend]');
+    await page.click('.lt-fly [data-k=trend]');
+    await page.mouse.click(cb.x + PW * 0.3, cb.y + PH * 0.6);
+    await sleep(120);
+    await page.mouse.click(cb.x + PW * 0.6, cb.y + PH * 0.45);
+    await sleep(250);
+    ok((await S(page)).items === 2, 'trend line dua klik mouse -> 2 gambar');
+    const pts = await page.evaluate(() => { const L = __apo.draw.layer; const d = __apo.draw.store.items.slice(-1)[0]; return [L.toScreen(d.pts[0]), L.toScreen(d.pts[1])]; });
+    ok(Math.abs(pts[0].x - PW * 0.3) < 1.5 && Math.abs(pts[0].y - PH * 0.6) < 1.5 && Math.abs(pts[1].x - PW * 0.6) < 1.5 && Math.abs(pts[1].y - PH * 0.45) < 1.5, 'titik gambar akurat di laptop (mouse)', JSON.stringify(pts));
+
+    // --- magnet ---
+    await page.click('.lt-left [data-act=magnet]');
+    s = await S(page);
+    ok(s.magnet === true && (await page.evaluate(() => __apo.st.magnet)) === true && (await page.getAttribute('.lt-left [data-act=magnet]', 'aria-pressed')) === 'true' && (await cls(page, '.lt-left [data-act=magnet]')).includes('on'), 'magnet menyala + tersimpan');
+    await page.click('.lt-left [data-act=magnet]');
+    ok((await S(page)).magnet === false && (await page.getAttribute('.lt-left [data-act=magnet]', 'aria-pressed')) === 'false', 'magnet padam');
+
+    // --- kunci semua ---
+    const hy = await page.evaluate(() => { const d = __apo.draw.store.items.find(i => i.kind === 'hline'); return __apo.view.main.priceToCoordinate(d.pts[0].p); });
+    await page.mouse.click(cb.x + PW * 0.9, cb.y + hy); // pilih H-line (alat kosong)
+    await sleep(200);
+    ok((await S(page)).sel !== null, 'klik garis tanpa alat = memilih');
+    await page.click('.lt-left [data-act=lock]');
+    s = await S(page);
+    ok(s.lock === true && s.sel === null && (await page.getAttribute('.lt-left [data-act=lock]', 'aria-pressed')) === 'true' && (await page.getAttribute('.lt-left [data-act=lock]', 'data-i')) === 'lock', 'kunci: pilihan dilepas, tombol menyala (ikon gembok tertutup)', JSON.stringify(s));
+    await page.mouse.click(cb.x + PW * 0.9, cb.y + hy);
+    await sleep(200);
+    ok((await S(page)).sel === null, 'terkunci: gambar tidak bisa dipilih');
+    await page.click('.lt-left [data-act=lock]');
+    await page.mouse.click(cb.x + PW * 0.9, cb.y + hy);
+    await sleep(200);
+    ok((await S(page)).lock === false && (await S(page)).sel !== null && (await page.getAttribute('.lt-left [data-act=lock]', 'data-i')) === 'unlock', 'buka kunci: bisa dipilih lagi');
+
+    // --- sembunyikan semua ---
+    await page.click('.lt-left [data-cat=cursor]');
+    await page.mouse.move(cb.x + PW * 0.1, cb.y + PH * 0.9); // jauhkan crosshair dari area bandingan
+    const clip = { x: cb.x + PW * 0.9 - 20, y: cb.y + hy - 3, width: 40, height: 7 };
+    await sleep(300);
+    const s0 = await page.screenshot({ clip });
+    const tags0 = await page.evaluate(() => __apo.view.drawLayer.axisTags().length);
+    await page.click('.lt-left [data-act=hide]');
+    await sleep(350);
+    s = await S(page);
+    const s1 = await page.screenshot({ clip });
+    ok(s.hide === true && s.sel === null && (await page.evaluate(() => __apo.view.drawLayer.hideAll)) === true, 'sembunyikan: flag layer + pilihan dilepas', JSON.stringify(s));
+    ok(tags0 >= 1 && (await page.evaluate(() => __apo.view.drawLayer.axisTags().length)) === 0, 'sembunyikan: tag harga sumbu ikut hilang', String(tags0));
+    ok(!s0.equals(s1), 'sembunyikan: garis benar-benar tidak dilukis (piksel berubah)');
+    ok((await page.getAttribute('.lt-left [data-act=hide]', 'data-i')) === 'eyeoff' && (await cls(page, '.lt-left [data-act=hide]')).includes('on'), 'tombol mata: menyala + ikon dicoret');
+    await page.mouse.click(cb.x + PW * 0.9, cb.y + hy);
+    await sleep(200);
+    ok((await S(page)).sel === null, 'tersembunyi: klik di tempat gambar tidak memilih apa pun');
+    await page.click('.lt-left [data-act=hide]');
+    await sleep(350);
+    const s2 = await page.screenshot({ clip });
+    ok((await S(page)).hide === false && s0.equals(s2), 'tampilkan lagi: piksel kembali sama seperti semula');
+    await page.click('.lt-left [data-act=hide]');
+    await page.click('.lt-left [data-k=rect]');
+    s = await S(page);
+    ok(s.hide === false && s.tool === 'rect' && !(await cls(page, '.lt-left [data-act=hide]')).includes('on'), 'memilih alat gambar otomatis menampilkan gambar lagi (seperti TV)', JSON.stringify(s));
+    await page.click('.lt-left [data-cat=cursor]');
+
+    // --- hapus: flyout ---
+    await page.mouse.click(cb.x + PW * 0.9, cb.y + hy);
+    await sleep(200);
+    await page.click('.lt-left [data-act=trash]');
+    ok(JSON.stringify(await page.$$eval('.lt-fly .fi', b => b.map(x => [x.dataset.k, x.disabled]))) === '[["del",false],["clear",false]]', 'flyout hapus: hapus terpilih + hapus semua, keduanya aktif');
+    await page.click('.lt-fly [data-k=del]');
+    await sleep(200);
+    ok((await S(page)).items === 1, 'hapus terpilih -> sisa 1 gambar');
+    await page.click('.lt-left [data-act=trash]');
+    ok((await page.$eval('.lt-fly [data-k=del]', e => e.disabled)) === true && (await page.$eval('.lt-fly [data-k=clear]', e => e.disabled)) === false, 'tanpa pilihan: "hapus terpilih" mati, "hapus semua" tetap aktif');
+    await page.click('.lt-fly [data-k=clear]');
+    await sleep(200);
+    ok((await S(page)).items === 0, 'hapus semua -> 0 gambar');
+    await page.click('.lt-left [data-act=trash]');
+    ok((await page.$eval('.lt-fly [data-k=del]', e => e.disabled)) && (await page.$eval('.lt-fly [data-k=clear]', e => e.disabled)), 'tanpa gambar: dua-duanya mati');
+    await page.keyboard.press('Escape');
+    await page.click('.lt-top button[aria-label="Undo last change"]');
+    await sleep(200);
+    ok((await S(page)).items === 1, 'undo di toolbar membatalkan "hapus semua" (1 gambar kembali)');
+    ok(!(await page.$eval('.lt-top button[aria-label="Redo last change"]', e => e.disabled)), 'redo aktif setelah undo');
+    await page.click('.lt-top button[aria-label="Undo last change"]');
+    await sleep(200);
+    ok((await S(page)).items === 2, 'undo lagi membatalkan "hapus terpilih" (2 gambar)');
+    await page.click('.lt-top button[aria-label="Redo last change"]');
+    await page.click('.lt-top button[aria-label="Redo last change"]');
+    await sleep(200);
+    ok((await S(page)).items === 0 && (await page.$eval('.lt-top button[aria-label="Redo last change"]', e => e.disabled)), 'redo dua kali di toolbar (lalu redo redup)');
+    await page.click('.lt-top button[aria-label="Undo last change"]');
+    await page.click('.lt-top button[aria-label="Undo last change"]');
+    await sleep(200);
+
+    // --- bar bawah ---
+    ok(JSON.stringify(await page.$$eval('.lt-bottom .scales .sc', b => b.map(x => x.textContent))) === '["Auto","Log","%"]' && (await page.locator('.chart-wrap > .scales').count()) === 0, 'Auto/Log/% pindah dari overlay chart ke bar bawah');
+    await page.click('.lt-bottom .sc[data-s=log]');
+    await sleep(200);
+    ok((await page.evaluate(() => __apo.st.scale)) === 'log' && (await cls(page, '.lt-bottom .sc[data-s=log]')).includes('on') && !(await cls(page, '.lt-bottom .sc[data-s=auto]')).includes('on'), 'tombol Log bekerja');
+    await page.click('.lt-bottom .sc[data-s=auto]');
+    await sleep(200);
+    ok((await page.evaluate(() => __apo.st.scale)) === 'auto', 'tombol Auto kembali');
+    const c1 = await page.locator('.lt-clock').innerText();
+    ok(/^\d\d:\d\d:\d\d UTC\+7$/.test(c1), 'jam bar bawah: HH:MM:SS UTC+7 (zona perangkat Asia/Jakarta)', c1);
+    await sleep(2200);
+    const c2 = await page.locator('.lt-clock').innerText();
+    ok(c2 !== c1, 'jam berjalan tiap detik', c1 + ' -> ' + c2);
+    await page.click('.lt-top button[aria-label="Menu"]');
+    await sleep(250);
+    await page.click('.set-row:has-text("Time zone") button:has-text("UTC")');
+    await sleep(250);
+    const c3 = await page.locator('.lt-clock').innerText();
+    const uh = await page.evaluate(() => new Date().getUTCHours());
+    ok(/^\d\d:\d\d:\d\d UTC$/.test(c3) && [(uh + 23) % 24, uh, (uh + 1) % 24].includes(Number(c3.slice(0, 2))), 'jam ikut setelan zona waktu UTC', c3 + ' / utc ' + uh);
+    await page.click('.set-row:has-text("Time zone") button:has-text("Device")');
+    await sleep(250);
+    ok(/UTC\+7$/.test(await page.locator('.lt-clock').innerText()), 'kembali ke zona perangkat');
+    await page.click('#pg-menu .pm-x');
+    await sleep(200);
+
+    // --- Menu = dialog di atas chart ---
+    ok(!(await vis(page, '#pg-menu')) && !(await vis(page, '.lt-scrim')), 'Menu tertutup: dialog + scrim tidak tampil');
+    await page.click('.lt-top button[aria-label="Menu"]');
+    await sleep(250);
+    const md = await geo(page, '#pg-menu');
+    ok(md.vis && Math.abs(md.x + md.w / 2 - 720) < 2 && md.w <= 561 && md.y >= 0 && md.y + md.h <= 900, 'Menu = dialog tengah (<= 560 px, di dalam layar)', JSON.stringify(md));
+    ok((await vis(page, '.lt-scrim')) && (await cls(page, '.lt-top button[aria-label="Menu"]')).includes('on') && (await vis(page, '.lt-top')), 'scrim tampil, tombol Menu menyala, toolbar tetap ada');
+    ok((await page.locator('#pg-menu .set-row:has-text("Layout") .seg button').count()) === 3, 'dialog Menu memuat Layout Auto/Phone/Laptop');
+    await page.mouse.click(10, 500);
+    await sleep(250);
+    ok(!(await vis(page, '#pg-menu')) && (await page.evaluate(() => document.documentElement.getAttribute('data-page'))) === 'chart', 'klik scrim menutup Menu');
+    await page.click('.lt-top button[aria-label="Menu"]');
+    await sleep(200);
+    const mb = await geo(page, '.lt-top button[aria-label="Menu"]');
+    await page.mouse.click(mb.x + mb.w / 2, mb.y + mb.h / 2); // scrim menutupi toolbar -> klik di sana menutup
+    await sleep(200);
+    ok(!(await vis(page, '#pg-menu')), 'klik tombol Menu saat terbuka (di bawah scrim) menutup Menu');
+    await page.evaluate(() => __apo.showPage('menu'));
+    await sleep(200);
+    ok(await page.evaluate(() => __apoBack()) === true && !(await vis(page, '#pg-menu')), 'tombol Back Android menutup dialog Menu');
+
+    // --- panel kanan (watchlist sementara) ---
+    ok((await vis(page, '.lt-right #pg-watch')) && (await page.locator('.lt-right #pg-watch .wl .row').count()) === 6, 'panel kanan memuat watchlist (6 simbol bawaan)');
+    await page.click('.lt-right #pg-watch .row[data-key="BYBIT:ETHUSDT.P"]');
+    await sleep(500);
+    ok((await page.evaluate(() => __apo.st.symbol)) === 'BYBIT:ETHUSDT.P' && /ETHUSDT\.P/.test(await page.locator('.lt-top .sym').innerText()) && (await vis(page, '.lt-right')), 'klik baris panel kanan: chart ganti simbol, panel tetap terbuka');
+    await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BYBIT:BTCUSDT.P')));
+    await sleep(400);
+    await page.click('.lt-top button[aria-label="Watchlist"]');
+    await sleep(250);
+    const C2 = await geo(page, '.chart-wrap');
+    ok(!(await vis(page, '.lt-right')) && (await page.evaluate(() => __apo.st.rp)) === false && C2.w === 1440 - 46, 'tombol Watchlist menyembunyikan panel kanan; chart melebar', JSON.stringify(C2));
+    await page.click('.lt-top button[aria-label="Watchlist"]');
+    await sleep(250);
+    ok((await vis(page, '.lt-right')) && (await page.evaluate(() => __apo.st.rp)) === true && (await geo(page, '.chart-wrap')).w === 1440 - 46 - 320, 'panel kanan dibuka lagi (320 px)');
+
+    // --- fullscreen ---
+    await page.click('.lt-top button[aria-label="Toggle fullscreen"]');
+    await sleep(350);
+    const FC = await geo(page, '.chart-wrap');
+    ok((await page.evaluate(() => document.documentElement.classList.contains('fs'))) && !(await vis(page, '.lt-top')) && !(await vis(page, '.lt-left')) && !(await vis(page, '.lt-bottom')) && !(await vis(page, '.lt-right')), 'fullscreen: toolbar, rail, bar bawah, panel kanan tersembunyi');
+    ok(FC.x === 0 && FC.y === 0 && FC.w === 1440 && FC.h === 900, 'fullscreen: chart memenuhi layar', JSON.stringify(FC));
+    ok(await vis(page, '.lt-fsx'), 'tombol keluar fullscreen tampil');
+    await page.click('.lt-fsx');
+    await sleep(350);
+    ok(!(await page.evaluate(() => document.documentElement.classList.contains('fs'))) && (await vis(page, '.lt-top')) && !(await vis(page, '.lt-fsx')), 'keluar fullscreen lewat tombol');
+    await page.click('.lt-top button[aria-label="Toggle fullscreen"]');
+    await sleep(200);
+    ok(await page.evaluate(() => __apoBack()) === true && !(await page.evaluate(() => document.documentElement.classList.contains('fs'))), 'tombol Back Android keluar dari fullscreen');
+
+    // --- ganti layout: Phone <-> Laptop tanpa sisa ---
+    await page.click('.lt-left [data-act=lock]');
+    await page.click('.lt-left [data-act=hide]');
+    await page.click('.lt-top button[aria-label="Layout"]');
+    await sleep(250);
+    ok(/Layout/.test(await page.locator('.sheet-h b').innerText()) && (await page.locator('.sheet .seg button').count()) === 3, 'tombol Layout membuka pilihan Auto/Phone/Laptop');
+    await page.click('.sheet .seg button:has-text("Phone")');
+    await sleep(700);
+    ok((await page.evaluate(() => document.documentElement.getAttribute('data-layout'))) === 'phone' && (await page.evaluate(() => __apo.st.layout)) === 'phone', 'pilih Phone -> data-layout=phone');
+    ok((await page.locator('.lt-top, .lt-left, .lt-right, .lt-bottom, .lt-scrim, .lt-fsx').count()) === 0, 'UI laptop dilepas dari DOM di mode HP');
+    ok((await vis(page, 'nav.bottom')) && (await vis(page, '.btm')) && (await vis(page, '.tvhead')), 'nav, toolbar bawah, header HP kembali');
+    ok((await page.locator('.sym').count()) === 1 && (await page.evaluate(() => document.querySelector('.sym').parentElement.className)) === 'tvt' && /Perpetual Contract/.test(await page.locator('.sym').innerText()), 'tombol simbol kembali ke header HP (judul panjang)');
+    ok((await page.evaluate(() => document.querySelector('.scales').parentElement.className)) === 'chart-wrap' && (await page.evaluate(() => document.getElementById('pg-watch').parentElement.id)) === 'app', 'bar skala + halaman watchlist kembali ke tempat asal');
+    s = await S(page);
+    ok(s.lock === false && s.hide === false && s.tool === null && (await page.evaluate(() => __apo.draw.alwaysOn)) === false, 'kunci / sembunyikan direset saat keluar laptop; tray HP kembali dikendalikan sendiri', JSON.stringify(s));
+    ok((await page.evaluate(() => document.querySelector('.legend').classList.contains('lg-off'))) === true, 'legend HP dilipat lagi');
+    await page.click('.nav[data-p=watch]');
+    await sleep(300);
+    ok(await vis(page, '#pg-watch'), 'halaman Watchlist HP berfungsi lagi');
+    await page.click('.nav[data-p=menu]');
+    await sleep(200);
+    await page.click('.set-row:has-text("Layout") .seg button:has-text("Laptop")');
+    await sleep(700);
+    ok((await page.evaluate(() => document.documentElement.getAttribute('data-layout'))) === 'laptop' && (await page.locator('.lt-top').count()) === 1 && (await page.locator('.sym').count()) === 1 && (await page.locator('.lt-top .sym').count()) === 1, 'Laptop lagi: toolbar terpasang kembali, tetap satu tombol simbol');
+    ok((await vis(page, '#pg-menu')) && (await page.locator('.lt-bottom .scales').count()) === 1 && (await page.locator('.lt-right #pg-watch').count()) === 1, 'Menu tetap terbuka sebagai dialog; bar skala + watchlist di slot laptop');
+    await page.click('#pg-menu .pm-x');
+    await page.click('.lt-tfs [data-tf="5m"]');
+    await sleep(400);
+    ok((await page.evaluate(() => __apo.st.tf)) === '5m' && (await page.evaluate(() => __apo.feed.candles.length)) >= 500, 'setelah bolak-balik layout: TF cepat + data tetap bekerja');
+    await page.screenshot({ path: OUT + '/f5-desktop.png' });
+
+    // --- persist ---
+    await page.click('.lt-top button[aria-label="Watchlist"]');
+    await sleep(200);
+    await page.reload();
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 500);
+    await sleep(600);
+    ok((await page.evaluate(() => __apo.st.rp)) === false && !(await vis(page, '.lt-right')) && (await vis(page, '.lt-top')), 'panel kanan tertutup tersimpan setelah reload');
+    ok(errors.length === 0, 'tanpa error/warning konsol (desktop)', errors.slice(0, 4).join(' | '));
+    await ctx.close();
+  }
+
+  /* ================= Pixel 7 landscape (sentuh), auto -> laptop 1280 virtual ================= */
+  {
+    const { ctx, page, errors } = await mk({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true }, true);
+    await sleep(500);
+    const iw = await page.evaluate(() => innerWidth);
+    ok((await page.evaluate(() => document.documentElement.getAttribute('data-layout'))) === 'laptop' && iw >= 1270 && iw <= 1290, 'landscape: laptop, viewport virtual ~1280', String(iw));
+    const T = await geo(page, '.lt-top');
+    ok(T && T.vis && T.w >= 1270 && T.y === 0, 'toolbar selebar viewport virtual', JSON.stringify(T));
+    ok(await page.$eval('.lt-top', e => e.scrollWidth <= e.clientWidth + 1), 'toolbar muat tanpa geser di 1280 px');
+    const H = await page.evaluate(() => innerHeight);
+    const Bt = await geo(page, '.lt-bottom'), Cw = await geo(page, '.chart-wrap');
+    ok(Math.abs(Bt.y + Bt.h - H) <= 1 && Cw.h > 300, 'bar bawah menempel di dasar; chart masih tinggi cukup', JSON.stringify([H, Bt, Cw]));
+    await page.tap('.lt-left [data-cat=trend]');
+    await sleep(200);
+    const fl = await geo(page, '.lt-fly');
+    ok(fl && fl.vis && fl.x + fl.w <= iw && fl.y >= 0 && fl.y + fl.h <= H, 'flyout (sentuh) muat di layar landscape', JSON.stringify([fl, iw, H]));
+    await page.tap('.lt-fly [data-k=trend]');
+    await sleep(200);
+    ok((await S(page)).tool === 'trend', 'ketuk flyout memilih Trend line (sentuh)');
+    const cdp = await ctx.newCDPSession(page);
+    const box = await geo(page, '.chart');
+    const ph = await page.evaluate(() => __apo.draw.layer.pane().h);
+    const pw = await page.evaluate(() => __apo.draw.layer.pane().w);
+    const tap = async (x, y) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(150); };
+    // layar-px per CSS-px
+    const z = box.w / (await page.evaluate(() => document.querySelector('.chart').offsetWidth));
+    await tap(box.x + z * pw * 0.3, box.y + z * ph * 0.6);
+    await sleep(700);
+    await tap(box.x + z * pw * 0.7, box.y + z * ph * 0.3);
+    await sleep(300);
+    const dx = (await page.evaluate(() => __apo.draw.layer.pane().w)) - pw; // sumbu bisa melebar saat tag muncul -> bar bergeser (jangkar kanan)
+    const back = await page.evaluate(() => { const L = __apo.draw.layer; const d = __apo.draw.store.items.slice(-1)[0]; return d ? [L.toScreen(d.pts[0]), L.toScreen(d.pts[1])] : null; });
+    ok(!!back, 'landscape: trend tergambar lewat sentuh setelah memilih dari rail');
+    const tol = 1.2 / z + 0.5;
+    if (back) ok(Math.abs(back[0].x - (pw * 0.3 + dx)) < tol && Math.abs(back[0].y - ph * 0.6) < tol && Math.abs(back[1].x - (pw * 0.7 + dx)) < tol && Math.abs(back[1].y - ph * 0.3) < tol, 'landscape: titik gambar sentuh akurat', JSON.stringify(back) + ' pw=' + pw + ' ph=' + ph + ' z=' + z + ' dx=' + dx);
+    await page.tap('.lt-top button[aria-label="Menu"]');
+    await sleep(300);
+    const md = await geo(page, '#pg-menu');
+    ok(md.vis && md.y >= 0 && md.y + md.h <= H + 1, 'Menu muat di tinggi landscape (isi menggulir)', JSON.stringify([md, H]));
+    ok((await page.locator('#pg-menu .set-row:has-text("Orientation")').count()) === 1, 'bridge ada: baris Orientation tampil di dialog Menu');
+    await page.tap('#pg-menu .pm-x');
+    await sleep(200);
+    await page.screenshot({ path: OUT + '/f5-landscape.png' });
+    ok(errors.length === 0, 'tanpa error/warning konsol (landscape)', errors.slice(0, 4).join(' | '));
+    await ctx.close();
+  }
   await browser.close();
   mock.close();
 }

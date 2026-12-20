@@ -9,19 +9,27 @@ lightweight-charts/dist/lightweight-charts.production.mjs:
    */
 
 lucide/dist/esm/icons/arrow-up.mjs:
+lucide/dist/esm/icons/chart-area.mjs:
 lucide/dist/esm/icons/chart-candlestick.mjs:
 lucide/dist/esm/icons/chart-line.mjs:
+lucide/dist/esm/icons/chart-no-axes-column.mjs:
 lucide/dist/esm/icons/chart-spline.mjs:
 lucide/dist/esm/icons/check.mjs:
 lucide/dist/esm/icons/chevron-down.mjs:
 lucide/dist/esm/icons/chevrons-right.mjs:
 lucide/dist/esm/icons/ellipsis.mjs:
+lucide/dist/esm/icons/eye-off.mjs:
+lucide/dist/esm/icons/eye.mjs:
 lucide/dist/esm/icons/grip-vertical.mjs:
+lucide/dist/esm/icons/laptop.mjs:
 lucide/dist/esm/icons/list.mjs:
+lucide/dist/esm/icons/lock-open.mjs:
+lucide/dist/esm/icons/lock.mjs:
 lucide/dist/esm/icons/magnet.mjs:
 lucide/dist/esm/icons/maximize.mjs:
 lucide/dist/esm/icons/menu.mjs:
 lucide/dist/esm/icons/minimize.mjs:
+lucide/dist/esm/icons/mouse-pointer-2.mjs:
 lucide/dist/esm/icons/pen-line.mjs:
 lucide/dist/esm/icons/pencil.mjs:
 lucide/dist/esm/icons/plus.mjs:
@@ -30,6 +38,7 @@ lucide/dist/esm/icons/ruler.mjs:
 lucide/dist/esm/icons/search.mjs:
 lucide/dist/esm/icons/settings.mjs:
 lucide/dist/esm/icons/share.mjs:
+lucide/dist/esm/icons/smartphone.mjs:
 lucide/dist/esm/icons/square.mjs:
 lucide/dist/esm/icons/trash.mjs:
 lucide/dist/esm/icons/type.mjs:

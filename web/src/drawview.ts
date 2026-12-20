@@ -191,6 +191,8 @@ const rgba = (hex: string, a: number): string => `rgba(${parseInt(hex.slice(1, 3
 export class DrawLayer implements ISeriesPrimitive<Time> {
   cur: Cur | null = null;
   sel: string | null = null;
+  /** Sembunyikan semua gambar (mata di rail laptop): tidak dilukis dan tanpa tag sumbu. Hanya tampilan, tidak disimpan. */
+  hideAll = false;
   private p: any = null;
   private view = {
     zOrder: () => 'top' as const,
@@ -222,7 +224,7 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
    */
   axisTags(): Array<{ y: number; text: string }> {
     const p = this.p;
-    if (!p || this.env.key() !== this.store.key) return [];
+    if (!p || this.hideAll || this.env.key() !== this.store.key) return [];
     if (p.chart.priceScale('right').options().mode === PriceScaleMode.Percentage) return [];
     const out: Array<{ y: number; text: string }> = [];
     const seen = new Set<string>();
@@ -521,7 +523,7 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
   }
 
   private paint(ctx: Ctx, size: Size): void {
-    if (this.env.key() !== this.store.key) return;
+    if (this.hideAll || this.env.key() !== this.store.key) return;
     const cur = this.cur;
     const list = this.store.items;
     if (!list.length && !cur) return;

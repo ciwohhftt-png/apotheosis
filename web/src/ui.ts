@@ -271,11 +271,12 @@ export function openTfSheet(cur: string, supported: (id: string) => boolean, fav
   const grid = h('div', { class: 'tf-grid' });
   const sheet = openSheet(
     'Timeframe',
-    h('div', null, grid, h('div', { class: 'hint' }, 'Tap a timeframe to open it. Press and hold to add or remove it from the quick bar.')),
+    h('div', null, grid, h('div', { class: 'hint' }, 'Tap a timeframe to open it. Press and hold (or right-click) to add or remove it from the quick bar.')),
   );
   for (const t of TFS) {
     const ok = supported(t.id);
     let pressT = 0;
+    let touchAt = -1e9;
     const b = h(
       'button',
       { class: 'tfc' + (t.id === cur ? ' on' : '') + (ok ? '' : ' off') + (favs.includes(t.id) ? ' fav' : '') },
@@ -287,7 +288,15 @@ export function openTfSheet(cur: string, supported: (id: string) => boolean, fav
         onPick(t.id);
         sheet.close();
       });
+      // mouse (laptop): klik kanan = tambah/hapus dari bar cepat. contextmenu susulan tekan-tahan sentuh diabaikan (sudah ditangani di bawah).
+      b.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        if (performance.now() - touchAt < 2000) return;
+        onFav(t.id);
+        b.classList.toggle('fav');
+      });
       b.addEventListener('touchstart', () => {
+        touchAt = performance.now();
         pressT = window.setTimeout(() => {
           pressT = -1;
           onFav(t.id);

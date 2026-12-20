@@ -84,6 +84,12 @@ export class DrawController {
   private magBtn!: HTMLButtonElement;
   /** Pegangan seret toolbar melayang (disembunyikan CSS di luar mode HP). */
   grip!: HTMLElement;
+  /** true = toolbar gambar dianggap selalu terbuka (mode laptop: rail kiri selalu ada; tray HP disembunyikan CSS, kelasnya tidak disentuh). */
+  alwaysOn = false;
+  /** Kunci semua gambar: tidak bisa dipilih/digeser lewat chart (alat gambar tetap bisa menaruh gambar baru). Hanya tampilan, tidak disimpan. */
+  locked = false;
+  /** Semua gambar disembunyikan (layer.hideAll). Memilih alat gambar menampilkannya lagi, seperti TV. Tidak disimpan. */
+  hideAll = false;
 
   constructor(readonly layer: DrawLayer, readonly store: DrawStore, private el: HTMLElement, private chart: IChartApi) {
     const cap = { capture: true, passive: false } as const;
@@ -123,6 +129,7 @@ export class DrawController {
   }
 
   pick(kind: DrawKind): void {
+    if (this.hideAll) this.setHide(false);
     this.layer.cur = null;
     this.g = null;
     this.layer.sel = null;
@@ -146,6 +153,39 @@ export class DrawController {
     this.layer.refresh();
     this.sync();
     return true;
+  }
+
+  /** Kembali ke kursor (rail laptop): alat aktif dan gambar yang sedang dibuat dibatalkan; pilihan gambar tetap. */
+  cursor(): void {
+    this.layer.cur = null;
+    this.g = null;
+    this.tool = null;
+    this.layer.refresh();
+    this.sync();
+  }
+
+  /** Kunci / buka kunci semua gambar. `user` = dari tombol (toast). */
+  setLock(on: boolean, user = false): void {
+    this.locked = on;
+    if (on) this.layer.sel = null;
+    this.layer.refresh();
+    this.sync();
+    if (user) toast(on ? 'Drawings locked: they can no longer be selected or moved' : 'Drawings unlocked');
+  }
+
+  /** Sembunyikan / tampilkan semua gambar. Menyembunyikan membatalkan alat aktif + pilihan. */
+  setHide(on: boolean, user = false): void {
+    this.hideAll = on;
+    this.layer.hideAll = on;
+    if (on) {
+      this.layer.cur = null;
+      this.g = null;
+      this.tool = null;
+      this.layer.sel = null;
+    }
+    this.layer.refresh();
+    this.sync();
+    if (user) toast(on ? 'Drawings hidden' : 'Drawings visible');
   }
 
   /** Tray ditutup / simbol ganti: batalkan semuanya. */
@@ -209,11 +249,11 @@ export class DrawController {
   }
 
   private hidden(): boolean {
-    return this.tray.classList.contains('hide');
+    return !this.alwaysOn && this.tray.classList.contains('hide');
   }
 
   /** Hapus gambar terpilih. */
-  private del(): void {
+  del(): void {
     const id = this.layer.sel;
     if (!id || this.hidden()) return;
     this.layer.sel = null;
@@ -301,7 +341,7 @@ export class DrawController {
   /** Tanpa alat: sentuh pegangan / badan gambar terpilih = mulai seret (selain itu lolos ke LWC). */
   private grab(x: number, y: number): boolean {
     const L = this.layer;
-    const d = L.sel && !this.hidden() ? this.store.items.find(i => i.id === L.sel) : undefined;
+    const d = L.sel && !this.hidden() && !this.locked && !this.hideAll ? this.store.items.find(i => i.id === L.sel) : undefined;
     if (!d) return false;
     const q = { x, y };
     const idx = L.hitPoint(d, q, GRAB_PT);
@@ -445,7 +485,7 @@ export class DrawController {
     this.layer.cur = null;
     this.tool = null;
     if (!this.store.add(d)) toast(`Limit reached: ${MAX_DRAW} drawings per symbol`);
-    else this.layer.sel = d.id;
+    else if (!this.locked) this.layer.sel = d.id;
     this.layer.refresh();
     this.sync();
   }
@@ -476,7 +516,7 @@ export class DrawController {
 
   /** Ketukan tanpa alat: pilih gambar di bawah jari (<= PICK_PX), ketuk ruang kosong melepas pilihan. Hanya saat tray terbuka dan di pane harga. */
   private pickAt(x: number, y: number): void {
-    if (this.tool || this.hidden() || !this.inPane(x, y)) return;
+    if (this.tool || this.hidden() || this.locked || this.hideAll || !this.inPane(x, y)) return;
     const hit = this.layer.hitBody({ x, y }, PICK_PX);
     const id = hit ? hit.id : null;
     if (id === this.layer.sel) return;

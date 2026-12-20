@@ -3,7 +3,7 @@
  * `sideEffects:false`). Tidak ada ikon TradingView. Lisensi disalin build ke `www/licenses/`.
  * Tambah ikon: impor di sini + satu entri di LUCIDE (F3+ menambah: Maximize, Menu, Flag, dst).
  */
-import { ArrowUp, ChartCandlestick, ChartSpline, ChartLine, Check, ChevronDown, ChevronsRight, Ellipsis, List, GripVertical, Magnet, Maximize, Menu, Minimize, PenLine, Pencil, Plus, Redo2, Ruler, Search, Settings, Share, Square, Trash2, Type, Undo2, X } from 'lucide';
+import { ArrowUp, ChartArea, ChartCandlestick, ChartNoAxesColumn, ChartSpline, ChartLine, Check, ChevronDown, ChevronsRight, Ellipsis, Eye, EyeOff, Laptop, List, GripVertical, Lock, LockOpen, Magnet, Maximize, Menu, Minimize, MousePointer2, PenLine, Pencil, Plus, Redo2, Ruler, Search, Settings, Share, Smartphone, Square, Trash2, Type, Undo2, X } from 'lucide';
 import type { IconNode } from 'lucide';
 
 export const LUCIDE: Record<string, IconNode> = {
@@ -34,6 +34,16 @@ export const LUCIDE: Record<string, IconNode> = {
   arrowup: ArrowUp,
   spline: ChartSpline,
   share: Share,
+  // F5: rail gambar + toolbar laptop
+  area: ChartArea,
+  bars: ChartNoAxesColumn,
+  cursor: MousePointer2,
+  lock: Lock,
+  unlock: LockOpen,
+  eye: Eye,
+  eyeoff: EyeOff,
+  phone: Smartphone,
+  laptop: Laptop,
   // 3 lingkaran kosong (tombol More ala TV)
   more3: [['circle', { cx: 4.95, cy: 12, r: 2.15 }], ['circle', { cx: 12, cy: 12, r: 2.15 }], ['circle', { cx: 19.05, cy: 12, r: 2.15 }]] as unknown as IconNode,
   // F3d: ikon menu ala TV (digambar sendiri, kotak 24, garis tebal ~2.2): pensil+coretan, indikator (dua zigzag), undo/redo ringkas, daftar-pantau, chart

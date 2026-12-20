@@ -35,6 +35,8 @@ export interface State {
   dbar: { x: number; y: number } | null;
   /** Legend OHLC dilipat (mode HP). */
   lgOff: boolean;
+  /** Panel kanan mode laptop terbuka (F5: panel watchlist sementara; F6 melengkapi tabel/splitter/rail). */
+  rp: boolean;
 }
 
 const DEFAULT_WATCH = ['BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P', 'BYBIT:SOLUSDT.P', 'BITGET:BTCUSDT.P', 'BITGET:ETHUSDT.P', 'BYBIT:BTCUSDT'];
@@ -60,6 +62,7 @@ export const DEFAULTS: State = {
   cd: true,
   dbar: null,
   lgOff: true,
+  rp: true,
 };
 
 const KEY = 'apo.state.v1';
@@ -79,6 +82,7 @@ export function loadState(): State {
     if (!['en', 'id'].includes(o.numfmt)) o.numfmt = 'en';
     o.cd = o.cd !== false;
     o.lgOff = o.lgOff === true;
+    o.rp = o.rp !== false;
     const d = o.dbar as { x?: unknown; y?: unknown } | null;
     o.dbar = d && typeof d.x === 'number' && typeof d.y === 'number' && isFinite(d.x) && isFinite(d.y) ? { x: Math.min(1, Math.max(0, d.x)), y: Math.min(1, Math.max(0, d.y)) } : null;
     return o;

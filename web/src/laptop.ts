@@ -1,0 +1,380 @@
+/**
+ * Mode laptop (F5): toolbar atas, rail gambar kiri (kategori + flyout), bar bawah (jam + Auto/Log/%) dan slot panel kanan.
+ * Dibangun sekali di konstruktor, tetapi HANYA terpasang di DOM selama html[data-layout=laptop] (mount/unmount),
+ * jadi DOM mode HP tidak berubah sama sekali. Komponen dipakai ulang, tidak digandakan: tombol simbol, bar skala dan
+ * halaman watchlist dipindah ke slot laptop saat mount dan dikembalikan lewat ctx.restore() saat unmount.
+ * Logika (gambar, TF, tipe chart, indikator, fullscreen) tetap di main.ts / drawui.ts; modul ini hanya tampilan + pemanggil.
+ * Tombol untuk fitur yang belum ada (Replay, Alert, Compare, screenshot, rentang 1D..All) sengaja TIDAK digambar.
+ */
+import type { DrawKind } from './draw';
+import { TOOLS } from './drawui';
+import type { DrawController } from './drawui';
+import { EXCHANGES } from './exchanges';
+import type { State } from './store';
+import { TFS } from './tf';
+import type { ChartType, Market, TF } from './types';
+import { ico } from './ui';
+import { clockText, h } from './util';
+
+export interface LaptopCtx {
+  st: State;
+  draw: DrawController;
+  /** Node mode HP yang dipindah ke slot laptop saat mount. */
+  symBtn: HTMLElement;
+  scaleBar: HTMLElement;
+  pgWatch: HTMLElement;
+  /** Kembalikan ketiga node itu ke tempat asalnya di mode HP (dipanggil saat unmount). */
+  restore: () => void;
+  market: () => Market;
+  tf: () => TF;
+  page: () => 'chart' | 'watch' | 'menu';
+  fs: () => boolean;
+  act: {
+    setTf: (id: string) => void;
+    allTf: () => void;
+    chartType: () => void;
+    indicators: () => void;
+    menu: () => void;
+    closeMenu: () => void;
+    layout: () => void;
+    fullscreen: () => void;
+    watch: () => void;
+  };
+}
+
+/** Nama lengkap alat di flyout (TOOLS.label hanya untuk tray HP yang sempit). */
+export const TOOL_NAME: Record<DrawKind, string> = {
+  trend: 'Trend line',
+  ray: 'Ray',
+  hline: 'Horizontal line',
+  vline: 'Vertical line',
+  channel: 'Parallel channel',
+  fib: 'Fib retracement',
+  fibext: 'Fib extension',
+  rect: 'Rectangle',
+  measure: 'Measure',
+  text: 'Text',
+};
+
+/**
+ * Kategori rail kiri, urutan mengikuti NOTES.md "Referensi TradingView": Trend, Fibonacci, bentuk, anotasi, ukur.
+ * Kategori berisi 1 alat = tombol langsung (tanpa flyout); >= 2 alat = flyout. Alat baru Tahap E cukup masuk ke sini.
+ */
+export const CATS: Array<{ id: string; label: string; kinds: DrawKind[] }> = [
+  { id: 'trend', label: 'Trend lines', kinds: ['trend', 'ray', 'hline', 'vline', 'channel'] },
+  { id: 'fib', label: 'Fibonacci', kinds: ['fib', 'fibext'] },
+  { id: 'shapes', label: 'Shapes', kinds: ['rect'] },
+  { id: 'annot', label: 'Annotation', kinds: ['text'] },
+  { id: 'measure', label: 'Measure', kinds: ['measure'] },
+];
+
+const TYPE_ICON: Record<ChartType, string> = { candles: 'candles', hollow: 'candles', bars: 'bars', line: 'chart', area: 'area', baseline: 'spline', ha: 'candles' };
+const iconOf = (k: DrawKind): string => TOOLS.find(t => t.kind === k)?.icon ?? 'trend';
+
+interface FlyItem {
+  icon: string;
+  label: string;
+  k?: string;
+  on?: boolean;
+  disabled?: boolean;
+  run: () => void;
+}
+
+interface CatBtn {
+  id: string;
+  label: string;
+  kinds: DrawKind[];
+  btn: HTMLButtonElement;
+  /** Alat terakhir yang dipilih di kategori ini (ikon tombol mengikutinya). */
+  last: DrawKind;
+  shown: DrawKind | null;
+}
+
+export class LaptopUi {
+  readonly top: HTMLElement;
+  readonly left: HTMLElement;
+  readonly right: HTMLElement;
+  readonly bottom: HTMLElement;
+  readonly scrim: HTMLElement;
+  readonly fsx: HTMLElement;
+  mounted = false;
+
+  private symSlot: HTMLElement;
+  private tfs: HTMLElement;
+  private typeBtn: HTMLButtonElement;
+  private undoBtn: HTMLButtonElement;
+  private redoBtn: HTMLButtonElement;
+  private menuBtn: HTMLButtonElement;
+  private watchBtn: HTMLButtonElement;
+  private fsBtn: HTMLButtonElement;
+  private cursorBtn: HTMLButtonElement;
+  private magBtn: HTMLButtonElement;
+  private lockBtn: HTMLButtonElement;
+  private hideBtn: HTMLButtonElement;
+  private clock: HTMLElement;
+  private cats: CatBtn[] = [];
+  private tfSig = '';
+  private fly: { el: HTMLElement; owner: HTMLElement } | null = null;
+  private timer = 0;
+
+  constructor(private c: LaptopCtx) {
+    const { act, draw } = c;
+    const tb = (label: string, icon: string, text: string, fn: () => void, cls = '', isz = 18): HTMLButtonElement =>
+      h('button', { class: ('lb ' + cls).trim(), 'aria-label': label, title: label, onClick: fn }, ico(icon, isz, 2), text ? h('span', null, text) : null);
+    const sep = (): HTMLElement => h('span', { class: 'lt-sep' });
+
+    /* ---- toolbar atas ---- */
+    this.menuBtn = tb('Menu', 'menu', '', act.menu, 'lb-i', 20);
+    this.symSlot = h('span', { class: 'lt-symslot' });
+    this.tfs = h('div', { class: 'lt-tfs' });
+    const allTf = tb('All timeframes', 'down', '', act.allTf, 'lb-i lb-s', 14);
+    this.typeBtn = tb('Chart type', 'candles', '', act.chartType, 'lb-ty');
+    const indBtn = tb('Indicators', 'tvind', 'Indicators', act.indicators);
+    this.undoBtn = tb('Undo last change', 'tvundo', '', () => draw.undo(true), 'lb-i', 16);
+    this.redoBtn = tb('Redo last change', 'tvredo', '', () => draw.redo(true), 'lb-i', 16);
+    this.undoBtn.disabled = true;
+    this.redoBtn.disabled = true;
+    this.watchBtn = tb('Watchlist', 'tvwatch', '', act.watch, 'lb-i', 18);
+    this.fsBtn = tb('Toggle fullscreen', 'full', '', act.fullscreen, 'lb-i');
+    const layBtn = tb('Layout', 'phone', '', act.layout, 'lb-i');
+    this.top = h(
+      'div',
+      { class: 'lt-top', role: 'toolbar', 'aria-label': 'Chart toolbar' },
+      this.menuBtn,
+      sep(),
+      this.symSlot,
+      sep(),
+      this.tfs,
+      allTf,
+      sep(),
+      this.typeBtn,
+      sep(),
+      indBtn,
+      sep(),
+      this.undoBtn,
+      this.redoBtn,
+      h('span', { class: 'grow' }),
+      this.watchBtn,
+      this.fsBtn,
+      layBtn,
+    );
+
+    /* ---- rail kiri ---- */
+    const rb = (label: string, icon: string, fn: () => void, extra: Record<string, string> = {}, cls = ''): HTMLButtonElement =>
+      h('button', { class: ('rb ' + cls).trim(), 'aria-label': label, title: label, ...extra, onClick: fn }, ico(icon, 20, 1.8));
+    this.cursorBtn = rb('Cursor', 'cursor', () => draw.cursor(), { 'data-cat': 'cursor' });
+    this.left = h('div', { class: 'lt-left', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': 'Drawing tools' }, this.cursorBtn);
+    for (const cat of CATS) {
+      const direct = cat.kinds.length === 1;
+      const btn: HTMLButtonElement = rb(
+        cat.label,
+        iconOf(cat.kinds[0]),
+        () => (direct ? draw.pick(cat.kinds[0]) : this.openCat(cat.id)),
+        direct ? { 'data-cat': cat.id, 'data-k': cat.kinds[0] } : { 'data-cat': cat.id },
+        direct ? '' : 'fly',
+      );
+      this.cats.push({ ...cat, btn, last: cat.kinds[0], shown: cat.kinds[0] });
+      this.left.append(btn);
+    }
+    this.left.append(h('span', { class: 'lt-hsep' }));
+    this.magBtn = rb('Magnet', 'magnet', () => draw.setMagnet(!draw.magnet, true), { 'data-act': 'magnet', 'aria-pressed': 'false' });
+    this.lockBtn = rb('Lock all drawings', 'unlock', () => draw.setLock(!draw.locked, true), { 'data-act': 'lock', 'aria-pressed': 'false' });
+    this.hideBtn = rb('Hide all drawings', 'eye', () => draw.setHide(!draw.hideAll, true), { 'data-act': 'hide', 'aria-pressed': 'false' });
+    const trash: HTMLButtonElement = rb('Remove drawings', 'trash', () => this.openTrash(trash), { 'data-act': 'trash' }, 'fly');
+    this.left.append(this.magBtn, this.lockBtn, this.hideBtn, trash);
+
+    /* ---- bar bawah (bar skala dipasang saat mount; rentang 1D..All = F7) ---- */
+    this.clock = h('span', { class: 'lt-clock', title: 'Chart time' });
+    this.bottom = h('div', { class: 'lt-bottom' }, h('span', { class: 'grow' }), this.clock);
+
+    this.right = h('div', { class: 'lt-right' });
+    this.scrim = h('div', { class: 'lt-scrim', onClick: () => act.closeMenu() });
+    this.fsx = h('button', { class: 'lt-fsx', 'aria-label': 'Exit fullscreen', title: 'Exit fullscreen', onClick: () => act.fullscreen() }, ico('unfull', 16, 2));
+  }
+
+  /* ---------------- pasang / lepas ---------------- */
+
+  mount(pgChart: HTMLElement, chartWrap: HTMLElement, app: HTMLElement): void {
+    if (this.mounted) return;
+    this.mounted = true;
+    const c = this.c;
+    this.symSlot.append(c.symBtn);
+    this.bottom.append(c.scaleBar);
+    this.right.append(c.pgWatch);
+    pgChart.append(this.top, this.left, this.right, this.bottom);
+    chartWrap.append(this.fsx);
+    app.append(this.scrim);
+    document.addEventListener('pointerdown', this.onDoc, true);
+    window.addEventListener('keydown', this.onKey, true);
+    window.addEventListener('resize', this.onResize);
+    this.timer = window.setInterval(() => this.tick(), 1000);
+    this.tfSig = '';
+    this.sync();
+  }
+
+  unmount(): void {
+    if (!this.mounted) return;
+    this.mounted = false;
+    this.closeFly();
+    window.clearInterval(this.timer);
+    document.removeEventListener('pointerdown', this.onDoc, true);
+    window.removeEventListener('keydown', this.onKey, true);
+    window.removeEventListener('resize', this.onResize);
+    for (const e of [this.top, this.left, this.right, this.bottom, this.fsx, this.scrim]) e.remove();
+    this.c.restore();
+  }
+
+  /* ---------------- sinkron status ---------------- */
+
+  /** Selaraskan semua tombol dengan state (dipanggil main.ts tiap TF / simbol / tipe / alat / undo / fullscreen / panel berubah). */
+  sync(): void {
+    if (!this.mounted) return;
+    const { st, draw } = this.c;
+    this.syncTfs();
+
+    const ty = st.type;
+    if (this.typeBtn.getAttribute('data-type') !== ty) {
+      this.typeBtn.setAttribute('data-type', ty);
+      this.typeBtn.replaceChildren(ico(TYPE_ICON[ty], 18, 2), ico('down', 12, 2.4));
+    }
+    this.undoBtn.disabled = !draw.canUndo;
+    this.redoBtn.disabled = !draw.canRedo;
+
+    const tool = draw.tool;
+    this.cursorBtn.classList.toggle('on', !tool);
+    for (const e of this.cats) {
+      const on = !!tool && e.kinds.includes(tool);
+      if (on && tool) e.last = tool;
+      e.btn.classList.toggle('on', on);
+      if (e.shown !== e.last) {
+        e.shown = e.last;
+        e.btn.replaceChildren(ico(iconOf(e.last), 20, 1.8));
+      }
+    }
+    this.flip(this.magBtn, draw.magnet, 'magnet', 'magnet');
+    this.flip(this.lockBtn, draw.locked, 'lock', 'unlock');
+    this.flip(this.hideBtn, draw.hideAll, 'eyeoff', 'eye');
+
+    this.right.classList.toggle('off', !st.rp);
+    this.c.pgWatch.classList.toggle('on', st.rp);
+    this.flip(this.watchBtn, st.rp, 'tvwatch', 'tvwatch', 18);
+    this.flip(this.fsBtn, this.c.fs(), 'unfull', 'full');
+    this.menuBtn.classList.toggle('on', this.c.page() === 'menu');
+    this.tick();
+  }
+
+  /** Tombol toggle: kelas `on` + aria-pressed + ikon (ikonOn / ikonOff) bila berubah. */
+  private flip(b: HTMLButtonElement, on: boolean, iconOn: string, iconOff: string, size = 20): void {
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    const want = on ? iconOn : iconOff;
+    if (b.getAttribute('data-i') !== want) {
+      b.setAttribute('data-i', want);
+      b.replaceChildren(ico(want, size, size === 20 ? 1.8 : 2));
+    }
+  }
+
+  /** TF cepat = favorit yang didukung bursa simbol aktif, urut seperti daftar TF, ditambah TF aktif bila bukan favorit. */
+  private syncTfs(): void {
+    const { st } = this.c;
+    const m = this.c.market();
+    const cur = this.c.tf();
+    const sig = `${m.ex}|${m.type}|${cur.id}|${st.favTf.join(',')}`;
+    if (sig === this.tfSig) return;
+    this.tfSig = sig;
+    const ids = TFS.filter(t => (st.favTf.includes(t.id) && EXCHANGES[m.ex].supports(m, t)) || t.id === cur.id).map(t => t.id);
+    this.tfs.replaceChildren(
+      ...ids.map(id => h('button', { class: 'lb tfb' + (id === cur.id ? ' on' : ''), 'data-tf': id, title: id, 'aria-label': 'Timeframe ' + id, onClick: () => this.c.act.setTf(id) }, id)),
+    );
+  }
+
+  private tick(): void {
+    const t = clockText(this.c.st.tz);
+    if (this.clock.textContent !== t) this.clock.textContent = t;
+  }
+
+  /* ---------------- flyout ---------------- */
+
+  private openCat(id: string): void {
+    const e = this.cats.find(x => x.id === id);
+    if (!e) return;
+    const draw = this.c.draw;
+    this.openFly(
+      e.btn,
+      e.kinds.map(k => ({
+        icon: iconOf(k),
+        label: TOOL_NAME[k],
+        k,
+        on: draw.tool === k,
+        run: () => {
+          if (draw.tool !== k) draw.pick(k);
+        },
+      })),
+    );
+  }
+
+  private openTrash(btn: HTMLElement): void {
+    const draw = this.c.draw;
+    this.openFly(btn, [
+      { icon: 'trash', label: 'Delete selected drawing', k: 'del', disabled: !draw.layer.sel, run: () => draw.del() },
+      { icon: 'clear', label: 'Remove all drawings', k: 'clear', disabled: !draw.store.items.length, run: () => draw.clearAll() },
+    ]);
+  }
+
+  private openFly(owner: HTMLElement, items: FlyItem[]): void {
+    const again = this.fly?.owner === owner;
+    this.closeFly();
+    if (again) return; // ketuk tombol yang sama = tutup
+    const el = h(
+      'div',
+      { class: 'lt-fly', role: 'menu' },
+      ...items.map(it =>
+        h(
+          'button',
+          {
+            class: 'fi' + (it.on ? ' on' : ''),
+            role: 'menuitem',
+            'data-k': it.k,
+            disabled: it.disabled,
+            onClick: () => {
+              this.closeFly();
+              it.run();
+            },
+          },
+          ico(it.icon, 18, 1.8),
+          h('span', { class: 'fl' }, it.label),
+          it.on ? ico('check', 16, 2.2) : null,
+        ),
+      ),
+    );
+    document.body.append(el);
+    const r = owner.getBoundingClientRect();
+    el.style.left = Math.round(r.right + 4) + 'px';
+    el.style.top = Math.max(4, Math.min(Math.round(r.top), window.innerHeight - el.offsetHeight - 6)) + 'px';
+    owner.classList.add('open');
+    this.fly = { el, owner };
+  }
+
+  closeFly(): void {
+    if (!this.fly) return;
+    this.fly.el.remove();
+    this.fly.owner.classList.remove('open');
+    this.fly = null;
+  }
+
+  private onDoc = (e: PointerEvent): void => {
+    if (!this.fly) return;
+    const t = e.target as Node | null;
+    if (t && (this.fly.el.contains(t) || this.fly.owner.contains(t))) return;
+    this.closeFly();
+  };
+
+  private onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape' && this.fly) {
+      e.stopPropagation();
+      this.closeFly();
+    }
+  };
+
+  private onResize = (): void => this.closeFly();
+}

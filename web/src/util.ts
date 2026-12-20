@@ -105,6 +105,16 @@ export function fmtCountdown(ms: number): string {
   return `${p2(mm)}:${p2(s % 60)}`;
 }
 
+/** Jam dinding bar bawah mode laptop: `HH:MM:SS UTC+7` (tz 'utc' atau selisih 0 -> `UTC`; setengah jam -> `UTC+5:30`). */
+export function clockText(tz: 'local' | 'utc', now: Date = new Date()): string {
+  const off = tz === 'utc' ? 0 : -now.getTimezoneOffset(); // menit di timur UTC
+  const t = new Date(now.getTime() + off * 60000);
+  const p2 = (n: number): string => String(n).padStart(2, '0');
+  const a = Math.abs(off);
+  const label = off === 0 ? 'UTC' : `UTC${off > 0 ? '+' : '-'}${Math.floor(a / 60)}${a % 60 ? ':' + p2(a % 60) : ''}`;
+  return `${p2(t.getUTCHours())}:${p2(t.getUTCMinutes())}:${p2(t.getUTCSeconds())} ${label}`;
+}
+
 /** Avatar bulat: huruf pertama simbol + warna dari hash (tanpa unduh logo). */
 export function avatar(base: string, size = 28): HTMLElement {
   let hs = 0;
