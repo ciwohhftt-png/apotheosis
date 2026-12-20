@@ -1,6 +1,6 @@
 import { IND_DEFAULTS } from './indicators';
 import type { IndCfg } from './indicators';
-import { normLists, tidy } from './lists';
+import { cleanSort, normLists, tidy } from './lists';
 import type { WList } from './lists';
 import type { ChartType } from './types';
 
@@ -35,9 +35,19 @@ export interface State {
   dbar: { x: number; y: number } | null;
   /** Legend OHLC dilipat (mode HP). */
   lgOff: boolean;
-  /** Panel kanan mode laptop terbuka (F5: panel watchlist sementara; F6 melengkapi tabel/splitter/rail). */
+  /** Panel kanan mode laptop terbuka (F5; tombol di rail kanan, F6). */
   rp: boolean;
+  /** Lebar panel kanan laptop dalam px (F6: diseret lewat splitter; dijepit RP_MIN..RP_MAX). */
+  rpw: number;
+  /** Urutan tabel watchlist laptop (F6): "sym+" | "sym-" | "last+" | "last-" | "chg+" | "chg-" | "" (urutan daftar). */
+  rps: string;
 }
+
+export const RP_DEF = 320;
+export const RP_MIN = 260;
+export const RP_MAX = 560;
+/** Jepit lebar panel kanan; `max` = batas efektif (mis. 50% lebar jendela). Bukan angka -> RP_DEF. */
+export const clampRpw = (w: unknown, max = RP_MAX): number => (typeof w === 'number' && isFinite(w) ? Math.round(Math.min(Math.max(w, RP_MIN), Math.max(RP_MIN, max))) : RP_DEF);
 
 const DEFAULT_WATCH = ['BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P', 'BYBIT:SOLUSDT.P', 'BITGET:BTCUSDT.P', 'BITGET:ETHUSDT.P', 'BYBIT:BTCUSDT'];
 
@@ -63,6 +73,8 @@ export const DEFAULTS: State = {
   dbar: null,
   lgOff: true,
   rp: true,
+  rpw: RP_DEF,
+  rps: '',
 };
 
 const KEY = 'apo.state.v1';
@@ -83,6 +95,8 @@ export function loadState(): State {
     o.cd = o.cd !== false;
     o.lgOff = o.lgOff === true;
     o.rp = o.rp !== false;
+    o.rpw = clampRpw(j.rpw);
+    o.rps = cleanSort(j.rps);
     const d = o.dbar as { x?: unknown; y?: unknown } | null;
     o.dbar = d && typeof d.x === 'number' && typeof d.y === 'number' && isFinite(d.x) && isFinite(d.y) ? { x: Math.min(1, Math.max(0, d.x)), y: Math.min(1, Math.max(0, d.y)) } : null;
     return o;

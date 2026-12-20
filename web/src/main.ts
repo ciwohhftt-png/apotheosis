@@ -199,6 +199,10 @@ const lt = new LaptopUi({
     layout: () => openLayout(),
     fullscreen: () => toggleFs(),
     watch: () => setRp(!st.rp),
+    panelWidth: w => {
+      st.rpw = w;
+      save();
+    },
   },
 });
 draw.onSync = () => {
@@ -451,6 +455,7 @@ function openMarket(m: Market, nextTf?: string): void {
   view.setStatus('loading');
   msgEl.textContent = 'Loading…';
   renderStrip();
+  watchPage.syncSel();
   updateHeader();
   void feed.open(m, tf);
   void refreshTickers([catOf(m)]);
@@ -552,7 +557,7 @@ function showPage(p: 'chart' | 'watch' | 'menu'): void {
   scheduleTickers();
 }
 
-/** Buka/tutup panel kanan laptop (F5: panel watchlist sementara; F6 menambah tabel, splitter, rail kanan). */
+/** Buka/tutup panel kanan laptop (tabel watchlist; tombol di rail kanan, lebar = st.rpw lewat splitter). */
 function setRp(on: boolean): void {
   st.rp = on;
   save();
@@ -571,9 +576,11 @@ function applyLayoutMode(m: LayoutMode): void {
   draw.alwaysOn = lap;
   if (lap) {
     if (page === 'watch') page = 'chart'; // halaman Watchlist HP tidak ada di laptop (panel kanan)
+    watchPage.setTable(true); // F6: panel kanan = tabel Simbol | Terakhir | Perub%
     lt.mount(pgChart, chartWrap, app);
   } else {
     lt.unmount();
+    watchPage.setTable(false);
     // di HP tidak ada tombol kunci/sembunyikan: kembalikan; tray tertutup berarti tidak ada alat aktif
     draw.setLock(false);
     draw.setHide(false);

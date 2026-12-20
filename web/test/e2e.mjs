@@ -58,12 +58,19 @@ if (process.env.TEST_ONLY === 'f5') {
   finish();
 }
 
+if (process.env.TEST_ONLY === 'f6') {
+  section('R F6');
+  await f6Suite();
+  finish();
+}
+
 if (process.env.TEST_ONLY === 'f') {
   section('P Tahap F');
   await fSuite();
   await f3Suite();
   await f4Suite();
   await f5Suite();
+  await f6Suite();
   finish();
 }
 
@@ -499,6 +506,7 @@ await fSuite();
 await f3Suite();
 await f4Suite();
 await f5Suite();
+await f6Suite();
 finish();
 
 /* ============ P. Tahap F: layout phone/laptop ============ */
@@ -562,7 +570,7 @@ async function fSuite() {
     i = await info(page);
     ok(i.lay === 'laptop' && /width=1280/.test(i.meta), 'paksa laptop -> atribut + meta 1280', JSON.stringify(i));
     ok(i.iw >= 1270 && i.iw <= 1290, 'laptop (viewport A): innerWidth ~1280', JSON.stringify(i));
-    ok(Math.abs(i.cw - (i.iw - 46 - 320)) <= 2, 'chart = 1280 - rail kiri 46 - panel kanan 320', JSON.stringify(i));
+    ok(Math.abs(i.cw - (i.iw - 46 - 320 - 46)) <= 2, 'chart = 1280 - rail kiri 46 - panel kanan 320 - rail kanan 46', JSON.stringify(i));
     ok(i.ch > 400 && i.ch < 2900, 'tinggi chart wajar (layout 1280 x 2843 di portrait)', JSON.stringify(i));
     ok(i.zoom === '', 'tanpa CSS zoom (cara A)', JSON.stringify(i));
     await touchAcc(ctx, page, 'laptop A');
@@ -2194,8 +2202,8 @@ async function f5Suite() {
     ok(T.x === 0 && T.y === 0 && T.w === 1440 && T.h === 38, 'toolbar atas 1440 x 38 di puncak', JSON.stringify(T));
     ok(L.x === 0 && L.y === 38 && L.w === 46, 'rail kiri 46 px di bawah toolbar', JSON.stringify(L));
     ok(B.h === 28 && B.y + B.h === 900 && B.w === 1440, 'bar bawah 28 px menempel di dasar', JSON.stringify(B));
-    ok(R.w === 320 && R.x + R.w === 1440 && R.y === 38, 'panel kanan 320 px', JSON.stringify(R));
-    ok(C.x === 46 && C.y === 38 && C.w === 1440 - 46 - 320 && C.h === 900 - 38 - 28, 'area chart = sisa grid', JSON.stringify(C));
+    ok(R.w === 320 && R.x + R.w === 1440 - 46 && R.y === 38, 'panel kanan 320 px (di kiri rail kanan 46 px)', JSON.stringify(R));
+    ok(C.x === 46 && C.y === 38 && C.w === 1440 - 46 - 320 - 46 && C.h === 900 - 38 - 28, 'area chart = sisa grid', JSON.stringify(C));
     const fit = await page.evaluate(() => __apo.view.chart.paneSize(0).width + __apo.view.axisW());
     ok(Math.abs(fit - C.w) <= 2, 'ChartView mengikuti ukuran slot chart', fit + ' vs ' + C.w);
     // --- toolbar atas ---
@@ -2441,13 +2449,13 @@ async function f5Suite() {
     ok((await page.evaluate(() => __apo.st.symbol)) === 'BYBIT:ETHUSDT.P' && /ETHUSDT\.P/.test(await page.locator('.lt-top .sym').innerText()) && (await vis(page, '.lt-right')), 'klik baris panel kanan: chart ganti simbol, panel tetap terbuka');
     await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BYBIT:BTCUSDT.P')));
     await sleep(400);
-    await page.click('.lt-top button[aria-label="Watchlist"]');
+    await page.click('.lt-rail button[aria-label="Watchlist"]');
     await sleep(250);
     const C2 = await geo(page, '.chart-wrap');
-    ok(!(await vis(page, '.lt-right')) && (await page.evaluate(() => __apo.st.rp)) === false && C2.w === 1440 - 46, 'tombol Watchlist menyembunyikan panel kanan; chart melebar', JSON.stringify(C2));
-    await page.click('.lt-top button[aria-label="Watchlist"]');
+    ok(!(await vis(page, '.lt-right')) && (await page.evaluate(() => __apo.st.rp)) === false && C2.w === 1440 - 46 - 46, 'tombol Watchlist (rail kanan) menyembunyikan panel kanan; chart melebar', JSON.stringify(C2));
+    await page.click('.lt-rail button[aria-label="Watchlist"]');
     await sleep(250);
-    ok((await vis(page, '.lt-right')) && (await page.evaluate(() => __apo.st.rp)) === true && (await geo(page, '.chart-wrap')).w === 1440 - 46 - 320, 'panel kanan dibuka lagi (320 px)');
+    ok((await vis(page, '.lt-right')) && (await page.evaluate(() => __apo.st.rp)) === true && (await geo(page, '.chart-wrap')).w === 1440 - 46 - 320 - 46, 'panel kanan dibuka lagi (320 px)');
 
     // --- fullscreen ---
     await page.click('.lt-top button[aria-label="Toggle fullscreen"]');
@@ -2472,7 +2480,7 @@ async function f5Suite() {
     await page.click('.sheet .seg button:has-text("Phone")');
     await sleep(700);
     ok((await page.evaluate(() => document.documentElement.getAttribute('data-layout'))) === 'phone' && (await page.evaluate(() => __apo.st.layout)) === 'phone', 'pilih Phone -> data-layout=phone');
-    ok((await page.locator('.lt-top, .lt-left, .lt-right, .lt-bottom, .lt-scrim, .lt-fsx').count()) === 0, 'UI laptop dilepas dari DOM di mode HP');
+    ok((await page.locator('.lt-top, .lt-left, .lt-right, .lt-rail, .lt-bottom, .lt-scrim, .lt-fsx').count()) === 0, 'UI laptop dilepas dari DOM di mode HP');
     ok((await vis(page, 'nav.bottom')) && (await vis(page, '.btm')) && (await vis(page, '.tvhead')), 'nav, toolbar bawah, header HP kembali');
     ok((await page.locator('.sym').count()) === 1 && (await page.evaluate(() => document.querySelector('.sym').parentElement.className)) === 'tvt' && /Perpetual Contract/.test(await page.locator('.sym').innerText()), 'tombol simbol kembali ke header HP (judul panjang)');
     ok((await page.evaluate(() => document.querySelector('.scales').parentElement.className)) === 'chart-wrap' && (await page.evaluate(() => document.getElementById('pg-watch').parentElement.id)) === 'app', 'bar skala + halaman watchlist kembali ke tempat asal');
@@ -2495,7 +2503,7 @@ async function f5Suite() {
     await page.screenshot({ path: OUT + '/f5-desktop.png' });
 
     // --- persist ---
-    await page.click('.lt-top button[aria-label="Watchlist"]');
+    await page.click('.lt-rail button[aria-label="Watchlist"]');
     await sleep(200);
     await page.reload();
     await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 500);
@@ -2548,6 +2556,331 @@ async function f5Suite() {
     await page.tap('#pg-menu .pm-x');
     await sleep(200);
     await page.screenshot({ path: OUT + '/f5-landscape.png' });
+    ok(errors.length === 0, 'tanpa error/warning konsol (landscape)', errors.slice(0, 4).join(' | '));
+    await ctx.close();
+  }
+  await browser.close();
+  mock.close();
+}
+
+/* ============ R. F6: panel kanan laptop = tabel watchlist (sort), splitter seret lebar, rail kanan ============ */
+async function f6Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F6 ' + n, x);
+  // ---- unit: urutan tabel (lists.ts) ----
+  await build({ entryPoints: [path.join(HERE, '../src/lists.ts')], bundle: true, format: 'esm', outfile: path.join(OUT, 'lists6.mjs'), logLevel: 'silent' });
+  const L = await import(pathToFileURL(path.join(OUT, 'lists6.mjs')).href);
+  {
+    ok(L.cleanSort('last-') === 'last-' && L.cleanSort('sym+') === 'sym+' && L.cleanSort('chg-') === 'chg-', 'unit: cleanSort menerima nilai valid');
+    ok(['bogus', 'sym', 'last*', '', null, 5, undefined, 'SYM+', 'sym+x'].every(v => L.cleanSort(v) === ''), 'unit: cleanSort menolak nilai rusak');
+    const seq = (col, n) => { let c = ''; const o = []; for (let i = 0; i < n; i++) { c = L.nextSort(c, col); o.push(c); } return o; };
+    ok(JSON.stringify(seq('sym', 4)) === '["sym+","sym-","","sym+"]', 'unit: nextSort simbol: A-Z -> Z-A -> kosong -> ulang', JSON.stringify(seq('sym', 4)));
+    ok(JSON.stringify(seq('last', 4)) === '["last-","last+","","last-"]', 'unit: nextSort angka: turun -> naik -> kosong -> ulang', JSON.stringify(seq('last', 4)));
+    ok(L.nextSort('last+', 'chg') === 'chg-' && L.nextSort('sym-', 'last') === 'last-' && L.nextSort('bogus', 'sym') === 'sym+', 'unit: ganti kolom = arah pertama kolom baru; nilai rusak dianggap kosong');
+    const K = ['BYBIT:ETHUSDT.P', 'BYBIT:BTCUSDT.P', 'BYBIT:SOLUSDT.P', 'BYBIT:ADAUSDT.P', 'BITGET:BTCUSDT.P'];
+    const T = { 'BYBIT:ETHUSDT.P': { last: 3000, chg: -2 }, 'BYBIT:BTCUSDT.P': { last: 90000, chg: 1 }, 'BYBIT:SOLUSDT.P': { last: 141, chg: 3 }, 'BITGET:BTCUSDT.P': { last: 90000, chg: 1 } };
+    const so = (s, tk = T) => L.sortKeys(K, s, k => tk[k]).map(k => k.split(':')[1].replace('USDT.P', '') + (k.startsWith('BITGET') ? '*' : '')).join();
+    ok(so('sym+') === 'ADA,BTC,BTC*,ETH,SOL' && so('sym-') === 'SOL,ETH,BTC,BTC*,ADA', 'unit: sortKeys simbol naik/turun (seri = urutan daftar)', so('sym+') + ' | ' + so('sym-'));
+    ok(so('last-') === 'BTC,BTC*,ETH,SOL,ADA' && so('last+') === 'SOL,ETH,BTC,BTC*,ADA', 'unit: sortKeys harga; simbol tanpa ticker selalu di akhir (juga saat naik)', so('last-') + ' | ' + so('last+'));
+    ok(so('chg-') === 'SOL,BTC,BTC*,ETH,ADA' && so('chg+') === 'ETH,BTC,BTC*,SOL,ADA', 'unit: sortKeys perubahan %', so('chg-') + ' | ' + so('chg+'));
+    ok(so('last-', { ...T, 'BYBIT:ADAUSDT.P': { last: NaN, chg: 5 } }) === 'BTC,BTC*,ETH,SOL,ADA' && so('chg-', { ...T, 'BYBIT:ADAUSDT.P': { last: NaN, chg: 5 } }) === 'ADA,SOL,BTC,BTC*,ETH', 'unit: nilai NaN dianggap kosong; kolom lain tetap terurut');
+    const out = L.sortKeys(K, '', k => T[k]);
+    ok(out !== K && JSON.stringify(out) === JSON.stringify(K) && JSON.stringify(K) === '["BYBIT:ETHUSDT.P","BYBIT:BTCUSDT.P","BYBIT:SOLUSDT.P","BYBIT:ADAUSDT.P","BITGET:BTCUSDT.P"]', 'unit: tanpa urutan = salinan sama; larik asli tidak berubah oleh sort');
+  }
+
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const mk = async (opts, droid = false) => {
+    const ctx = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'Asia/Jakarta', locale: 'en-US', ...opts });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
+    await page.addInitScript(d => { if (d) window.ApoAndroid = { setBars() {}, openExternal() {}, setLandscape() {} }; }, droid);
+    await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+    const boot = async () => {
+      await page.goto(mock.url);
+      await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+      await waitFor(async () => (await page.locator('#pg-watch .wt-l, #pg-watch .wl-p').first().innerText().catch(() => '–')) !== '–');
+      await sleep(500);
+    };
+    await boot();
+    return { ctx, page, errors, boot };
+  };
+  const geo = (page, sel) => page.evaluate(s => {
+    const e = document.querySelector(s);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height, vis: getComputedStyle(e).display !== 'none' && r.width > 0 && r.height > 0 };
+  }, sel);
+  const vis = async (page, sel) => !!(await geo(page, sel))?.vis;
+  const cls = (page, sel) => page.evaluate(s => document.querySelector(s)?.className || '', sel);
+  const keys = page => page.$$eval('#pg-watch .wl .row', r => r.map(x => x.dataset.key));
+  const St = page => page.evaluate(() => ({ rp: __apo.st.rp, rpw: __apo.st.rpw, rps: __apo.st.rps, list: __apo.st.list, lists: JSON.parse(JSON.stringify(__apo.st.lists)), flags: __apo.st.flags.slice(), symbol: __apo.st.symbol }));
+  const sheetTitle = page => page.locator('.sheet .sheet-h b').innerText();
+  const fit = page => page.evaluate(() => Math.abs(__apo.view.chart.paneSize(0).width + __apo.view.axisW() - document.querySelector('.chart').offsetWidth));
+  const W0 = ['BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P', 'BYBIT:SOLUSDT.P', 'BITGET:BTCUSDT.P', 'BITGET:ETHUSDT.P', 'BYBIT:BTCUSDT'];
+  const rowSel = k => `#pg-watch .row[data-key="${k}"]`;
+
+  /* ================= Desktop 1440x900 ================= */
+  {
+    const { ctx, page, errors, boot } = await mk({ viewport: { width: 1440, height: 900 } });
+    // --- rail kanan + grid ---
+    const RL = await geo(page, '.lt-rail');
+    ok(RL && RL.x === 1440 - 46 && RL.w === 46 && RL.y === 38 && RL.h === 900 - 38 - 28, 'rail kanan 46 px di tepi kanan (di bawah toolbar, di atas bar bawah)', JSON.stringify(RL));
+    ok((await page.locator('.lt-rail button').count()) === 1 && (await page.locator('.lt-rail button[aria-label="Watchlist"]').count()) === 1, 'rail kanan hanya memuat tombol yang berfungsi: Watchlist');
+    ok((await cls(page, '.lt-rail [data-act=watch]')).includes('on') && (await page.getAttribute('.lt-rail [data-act=watch]', 'aria-pressed')) === 'true', 'tombol Watchlist menyala saat panel terbuka');
+    ok((await page.locator('.lt-top button[aria-label="Watchlist"]').count()) === 0, 'toolbar atas tidak lagi memuat tombol Watchlist (pindah ke rail kanan)');
+    const R = await geo(page, '.lt-right'), C = await geo(page, '.chart-wrap');
+    ok(R.w === 320 && R.x === 1440 - 46 - 320 && R.y === 38 && R.h === 834, 'panel kanan 320 px, di kiri rail', JSON.stringify(R));
+    ok(C.w === 1440 - 46 - 320 - 46 && (await fit(page)) <= 2, 'chart = sisa grid (4 kolom) dan ChartView mengikuti', JSON.stringify(C));
+
+    // --- tampilan tabel ---
+    ok(await page.evaluate(() => document.getElementById('pg-watch').classList.contains('tbl')), 'panel memakai tampilan tabel (#pg-watch.tbl)');
+    ok((await page.locator('#pg-watch .wbar, #pg-watch .wtabs').count()) === 0 && (await page.locator('#pg-watch .wt-head').count()) === 1, 'header HP tidak ada di DOM; header tabel ada');
+    ok((await page.locator('#pg-watch .wt-title').innerText()).trim() === 'Watchlist' && (await vis(page, '#pg-watch button[aria-label="Add symbol"]')) && (await vis(page, '#pg-watch button[aria-label="List menu"]')) && (await page.locator('#pg-watch button[aria-label="Add symbol"]').count()) === 1, 'header: "Watchlist ▾" + tombol + dan ··· (satu set label)');
+    ok(JSON.stringify(await page.$$eval('#pg-watch .wt-col', b => b.map(x => x.textContent.trim()))) === '["Symbol","Last","Chg%"]', 'header kolom: Symbol | Last | Chg%');
+    ok(JSON.stringify(await keys(page)) === JSON.stringify(W0), 'baris mengikuti urutan daftar (6 simbol bawaan)', JSON.stringify(await keys(page)));
+    ok((await geo(page, rowSel('BYBIT:BTCUSDT.P'))).h === 28, 'tinggi baris 28 px');
+    const cells = await page.$$eval('#pg-watch .wl .row', rs => rs.map(r => [r.querySelector('.wt-s b').textContent, r.querySelector('.wt-x').textContent, r.querySelector('.wt-l').textContent, r.querySelector('.wt-c').textContent, r.querySelector('.wt-c').className]));
+    ok(cells.every(c => /^[A-Z]+USDT(\.P)?$/.test(c[0]) && /^(bybit|bitget)$/i.test(c[1])), 'baris: nama pendek + bursa (membedakan BTCUSDT.P Bybit vs Bitget)', JSON.stringify(cells[0]));
+    ok(cells.every(c => /^[\d,]+(\.\d+)?$/.test(c[2]) && /^[+-]\d+\.\d\d%$/.test(c[3]) && (c[3][0] === '+' ? /\bup\b/.test(c[4]) : /\bdn\b/.test(c[4]))), 'baris: harga terakhir + Chg% (hijau naik / merah turun)', JSON.stringify(cells));
+    const al = await page.evaluate(() => {
+      const r = e => e.getBoundingClientRect();
+      const hd = n => r(document.querySelector(`.wt-col[data-col=${n}]`));
+      const row = document.querySelector('#pg-watch .row');
+      return { hs: hd('sym').left, hl: hd('last').right, hc: hd('chg').right, rs: r(row.querySelector('.wt-s')).left, rl: r(row.querySelector('.wt-l')).right, rc: r(row.querySelector('.wt-c')).right };
+    });
+    ok(Math.abs(al.hs - al.rs) <= 1 && Math.abs(al.hl - al.rl) <= 1 && Math.abs(al.hc - al.rc) <= 1, 'header kolom sejajar dengan sel baris (Symbol kiri; Last + Chg% kanan)', JSON.stringify(al));
+    ok((await page.$$eval('#pg-watch .row.sel', r => r.map(x => x.dataset.key))).join() === 'BYBIT:BTCUSDT.P', 'baris simbol chart disorot (tepat satu)');
+    ok(/bybit/i.test(await page.getAttribute(rowSel('BYBIT:ETHUSDT.P'), 'title')) && /Perpetual/.test(await page.getAttribute(rowSel('BYBIT:ETHUSDT.P'), 'title')), 'tooltip baris: bursa + pasangan');
+    await page.click(rowSel('BYBIT:ETHUSDT.P'));
+    await sleep(350);
+    ok((await St(page)).symbol === 'BYBIT:ETHUSDT.P' && (await page.$$eval('#pg-watch .row.sel', r => r.map(x => x.dataset.key))).join() === 'BYBIT:ETHUSDT.P' && /ETHUSDT\.P/.test(await page.locator('.lt-top .sym').innerText()), 'klik baris: chart ganti simbol + sorotan pindah');
+    await page.click(rowSel('BYBIT:BTCUSDT.P'));
+    await sleep(350);
+
+    // --- sort ---
+    const T0 = await page.evaluate(() => Object.fromEntries([...__apo.tickers.map.entries()].map(([k, v]) => [k, { last: v.last, chg: v.chg }])));
+    ok(W0.every(k => T0[k] && isFinite(T0[k].last)), 'ticker semua simbol bawaan tersedia untuk uji sort', JSON.stringify(Object.keys(T0)));
+    const nums = c => page.$$eval('#pg-watch .wl .row', (rs, col) => rs.map(r => parseFloat(r.querySelector(col === 'last' ? '.wt-l' : '.wt-c').textContent.replace(/,/g, ''))), c);
+    const names = () => page.$$eval('#pg-watch .wl .row .wt-s b', b => b.map(x => x.textContent));
+    const colCls = c => cls(page, `.wt-col[data-col=${c}]`);
+    await page.click('.wt-col[data-col=last]');
+    let n = await nums('last');
+    ok((await St(page)).rps === 'last-' && n.every((x, i) => !i || n[i - 1] >= x) && JSON.stringify(await keys(page)) === JSON.stringify(L.sortKeys(W0, 'last-', k => T0[k])), 'klik Last: urut harga turun', JSON.stringify(n));
+    ok((await colCls('last')).includes('on') && !(await colCls('last')).includes('asc') && !(await colCls('chg')).includes('on'), 'penanda kolom: Last aktif, panah turun');
+    await page.click('.wt-col[data-col=last]');
+    n = await nums('last');
+    ok((await St(page)).rps === 'last+' && n.every((x, i) => !i || n[i - 1] <= x) && (await colCls('last')).includes('asc'), 'klik Last lagi: harga naik, panah berbalik', JSON.stringify(n));
+    await page.click('.wt-col[data-col=last]');
+    ok((await St(page)).rps === '' && JSON.stringify(await keys(page)) === JSON.stringify(W0) && !(await colCls('last')).includes('on'), 'klik Last ketiga: kembali ke urutan daftar, penanda hilang');
+    await page.click('.wt-col[data-col=chg]');
+    n = await nums('chg');
+    ok((await St(page)).rps === 'chg-' && n.every((x, i) => !i || n[i - 1] >= x) && JSON.stringify(await keys(page)) === JSON.stringify(L.sortKeys(W0, 'chg-', k => T0[k])), 'klik Chg%: urut perubahan turun', JSON.stringify(n));
+    await page.click('.wt-col[data-col=sym]');
+    let nm = await names();
+    ok((await St(page)).rps === 'sym+' && nm.every((x, i) => !i || nm[i - 1].localeCompare(x, 'en', { numeric: true, sensitivity: 'base' }) <= 0), 'klik Symbol: A-Z', JSON.stringify(nm));
+    await page.click('.wt-col[data-col=sym]');
+    nm = await names();
+    ok((await St(page)).rps === 'sym-' && nm.every((x, i) => !i || nm[i - 1].localeCompare(x, 'en', { numeric: true, sensitivity: 'base' }) >= 0), 'klik Symbol lagi: Z-A', JSON.stringify(nm));
+    ok(JSON.stringify((await St(page)).lists[0].syms) === JSON.stringify(W0), 'sort hanya mengubah tampilan: daftar tersimpan tetap berurutan semula');
+    await page.click('.wt-col[data-col=chg]');
+    await boot();
+    ok((await St(page)).rps === 'chg-' && (await colCls('chg')).includes('on') && JSON.stringify(await keys(page)) === JSON.stringify(L.sortKeys(W0, 'chg-', k => T0[k])), 'pilihan sort tersimpan setelah reload');
+    // nilai tersimpan rusak dibersihkan saat load
+    const corrupt = async (rpw, rps) => { await page.evaluate(([w, s]) => { const o = JSON.parse(localStorage.getItem('apo.state.v1')); o.rpw = w; o.rps = s; localStorage.setItem('apo.state.v1', JSON.stringify(o)); }, [rpw, rps]); await boot(); };
+    await corrupt(99999, 'bogus');
+    let sx = await St(page);
+    ok(sx.rps === '' && sx.rpw === 560 && (await geo(page, '.lt-right')).w === 560, 'state rusak: rps tidak valid -> kosong; rpw terlalu besar -> 560', JSON.stringify([sx.rps, sx.rpw]));
+    await corrupt('wide', 5);
+    sx = await St(page);
+    ok(sx.rps === '' && sx.rpw === 320 && (await geo(page, '.lt-right')).w === 320, 'state rusak: rpw bukan angka -> 320', JSON.stringify([sx.rps, sx.rpw]));
+    await corrupt(10, '');
+    sx = await St(page);
+    ok(sx.rpw === 260 && (await geo(page, '.lt-right')).w === 260, 'state rusak: rpw terlalu kecil -> 260', String(sx.rpw));
+    await corrupt(320, '');
+
+    // --- header: daftar, tambah simbol, menu, mode edit, bendera ---
+    await page.click('#pg-watch .wt-title');
+    await sleep(250);
+    const shg = await geo(page, '.sheet');
+    ok(/My lists/.test(await sheetTitle(page)) && (await page.locator('.sheet .lrow').count()) === 1 && shg.vis && Math.abs(shg.x + shg.w / 2 - 720) < 2, 'klik "Watchlist ▾": sheet My lists di tengah layar');
+    await page.locator('.sheet .more-row', { hasText: 'Add list' }).click();
+    await page.fill('.txt-in', 'Scalp');
+    await page.click('.sheet .btn.pri');
+    await sleep(300);
+    sx = await St(page);
+    ok(sx.lists.length === 2 && sx.list === 'l2' && (await page.locator('#pg-watch .wt-title').innerText()).trim() === 'Scalp' && (await page.locator('#pg-watch .wl .row').count()) === 0 && (await page.locator('#pg-watch .empty').count()) === 1, 'Add list dari header tabel: daftar Scalp aktif + kosong', JSON.stringify(sx.lists.map(l => l.name)));
+    await page.click('#pg-watch button[aria-label="Add symbol"]');
+    await sleep(300);
+    ok(/Add to Scalp/.test(await sheetTitle(page)), 'tombol +: sheet "Add to Scalp"');
+    await page.fill('.search-in', 'XRP');
+    await page.locator('.sheet .chip', { hasText: /^Bybit$/ }).click();
+    await page.locator('.sheet .chip', { hasText: /^Perp$/ }).click();
+    await page.locator('.sheet .search .list .row').first().click();
+    await page.evaluate(() => __apoBack());
+    await sleep(300);
+    sx = await St(page);
+    ok(JSON.stringify(sx.lists[1].syms) === '["BYBIT:XRPUSDT.P"]' && sx.lists[0].syms.length === 6 && JSON.stringify(await keys(page)) === '["BYBIT:XRPUSDT.P"]', 'simbol baru masuk daftar aktif saja dan tampil sebagai baris tabel', JSON.stringify(sx.lists));
+    await page.click('#pg-watch .wt-title');
+    await sleep(250);
+    ok((await page.locator('.sheet .lrow').count()) === 2, 'My lists memuat dua daftar');
+    await page.click('.sheet .lrow[data-list="l1"]');
+    await sleep(300);
+    ok((await St(page)).list === 'l1' && (await page.locator('#pg-watch .wt-title').innerText()).trim() === 'Watchlist' && (await page.locator('#pg-watch .wl .row').count()) === 6, 'pilih daftar lewat header: tabel berganti isi');
+
+    await page.click('#pg-watch button[aria-label="List menu"]');
+    await sleep(250);
+    ok(JSON.stringify(await page.$$eval('.sheet .more-row', b => b.map(x => x.textContent.trim()))) === '["Edit symbols","Rename list","Delete list"]', 'menu ···: Edit symbols, Rename list, Delete list');
+    await page.locator('.sheet .more-row', { hasText: 'Edit symbols' }).click();
+    await sleep(250);
+    ok((await page.locator('#pg-watch .wl .wedit').count()) === 6 && (await page.locator('#pg-watch .wl .wt-l').count()) === 0 && (await vis(page, '#pg-watch .wt-head .wdone')), 'mode edit: tombol bendera + hapus tiap baris; Done muncul di header');
+    await page.click(rowSel('BITGET:ETHUSDT.P') + ' .wfl');
+    await sleep(200);
+    sx = await St(page);
+    ok(JSON.stringify(sx.flags) === '["BITGET:ETHUSDT.P"]' && (await page.locator(rowSel('BITGET:ETHUSDT.P') + ' .wflag').count()) === 1, 'bendera dipasang lewat mode edit (penanda merah di baris)');
+    await page.click(rowSel('BYBIT:BTCUSDT') + ' .del');
+    await sleep(200);
+    ok((await page.locator('#pg-watch .wl .row').count()) === 5 && (await St(page)).lists[0].syms.length === 5, 'hapus simbol lewat mode edit');
+    await page.click('#pg-watch .wt-head .wdone');
+    await sleep(200);
+    ok((await page.locator('#pg-watch .wl .wedit').count()) === 0 && (await page.locator('#pg-watch .wl .wt-l').count()) === 5 && !(await vis(page, '#pg-watch .wt-head .wdone')), 'Done: kembali ke harga; tombol Done hilang');
+    await page.click('#pg-watch .wt-title');
+    await sleep(250);
+    ok((await page.locator('.sheet .lrow[data-list="flag"]').count()) === 1, 'My lists memuat "Flagged symbols" saat ada bendera');
+    await page.click('.sheet .lrow[data-list="flag"]');
+    await sleep(300);
+    ok((await St(page)).list === 'flag' && (await page.locator('#pg-watch .wt-title').innerText()).trim() === 'Flagged symbols' && JSON.stringify(await keys(page)) === '["BITGET:ETHUSDT.P"]' && !(await vis(page, '#pg-watch button[aria-label="Add symbol"]')), 'tab bendera: judul, hanya simbol berbendera, tombol + disembunyikan');
+    await page.click(rowSel('BITGET:ETHUSDT.P'), { button: 'right' });
+    await sleep(350);
+    ok(/ETHUSDT\.P/.test(await sheetTitle(page)) && (await page.locator('.sheet .more-row').count()) === 2, 'klik kanan baris: menu simbol (di tab bendera tanpa "Remove from list")');
+    await page.locator('.sheet .more-row', { hasText: 'Remove flag' }).click();
+    await sleep(300);
+    sx = await St(page);
+    ok(sx.flags.length === 0 && sx.list === 'l1' && (await page.locator('#pg-watch .wt-title').innerText()).trim() === 'Watchlist' && (await vis(page, '#pg-watch button[aria-label="Add symbol"]')), 'lepas bendera terakhir: kembali ke daftar pertama, tombol + muncul lagi', JSON.stringify([sx.flags, sx.list]));
+    await page.click(rowSel('BYBIT:SOLUSDT.P'), { button: 'right' });
+    await sleep(350);
+    ok((await page.locator('.sheet .more-row').count()) === 3, 'klik kanan baris di daftar biasa: Open chart, Flag symbol, Remove from list');
+    await page.evaluate(() => __apoBack());
+    await sleep(250);
+
+    // --- splitter ---
+    const sp = await geo(page, '.lt-split');
+    ok(sp && sp.vis && sp.w === 6 && Math.abs(sp.x - (1440 - 46 - 320)) <= 1 && sp.h === 834, 'splitter di tepi kiri panel (6 px, selaras tinggi panel)', JSON.stringify(sp));
+    ok((await page.getAttribute('.lt-split', 'role')) === 'separator' && (await page.getAttribute('.lt-split', 'aria-valuenow')) === '320' && (await page.getAttribute('.lt-split', 'aria-valuemin')) === '260' && (await page.getAttribute('.lt-split', 'aria-valuemax')) === '560' && (await page.getAttribute('.lt-split', 'tabindex')) === '0', 'splitter: role separator + nilai ARIA + bisa difokus');
+    const spx = 1440 - 46 - 320 + 3;
+    await page.mouse.move(spx, 450);
+    await page.mouse.down();
+    await page.mouse.move(spx - 60, 450, { steps: 4 });
+    await page.mouse.move(spx - 100, 450, { steps: 4 });
+    ok((await geo(page, '.lt-right')).w === 420 && (await St(page)).rpw === 320 && (await cls(page, '.lt-split')).includes('drag') && (await page.evaluate(() => document.documentElement.classList.contains('lt-dragging'))), 'seret mouse: lebar ikut langsung (420), belum disimpan sebelum dilepas');
+    ok((await fit(page)) <= 2 && (await geo(page, '.chart-wrap')).w === 1440 - 46 - 420 - 46, 'chart menyempit langsung mengikuti panel');
+    await page.mouse.up();
+    await sleep(250);
+    ok((await geo(page, '.lt-right')).w === 420 && (await St(page)).rpw === 420 && !(await cls(page, '.lt-split')).includes('drag') && !(await page.evaluate(() => document.documentElement.classList.contains('lt-dragging'))), 'lepas: 420 px tersimpan, penanda seret hilang');
+    ok((await page.getAttribute('.lt-split', 'aria-valuenow')) === '420', 'aria-valuenow ikut lebar');
+    const dragTo = async (fromX, toX) => { await page.mouse.move(fromX, 450); await page.mouse.down(); await page.mouse.move((fromX + toX) / 2, 450, { steps: 3 }); await page.mouse.move(toX, 450, { steps: 3 }); await page.mouse.up(); await sleep(250); };
+    await dragTo(1440 - 46 - 420 + 3, 50);
+    ok((await geo(page, '.lt-right')).w === 560 && (await St(page)).rpw === 560, 'seret sejauh mungkin ke kiri: dijepit 560 px');
+    await dragTo(1440 - 46 - 560 + 3, 1400);
+    ok((await geo(page, '.lt-right')).w === 260 && (await St(page)).rpw === 260 && (await fit(page)) <= 2, 'seret sejauh mungkin ke kanan: dijepit 260 px');
+    await page.dblclick('.lt-split');
+    await sleep(250);
+    ok((await geo(page, '.lt-right')).w === 320 && (await St(page)).rpw === 320, 'klik ganda splitter: kembali 320 px');
+    await page.focus('.lt-split');
+    await page.keyboard.press('ArrowLeft');
+    ok((await geo(page, '.lt-right')).w === 336 && (await St(page)).rpw === 336, 'keyboard: panah kiri melebarkan 16 px');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Shift+ArrowLeft');
+    ok((await geo(page, '.lt-right')).w === 368 && (await St(page)).rpw === 368, 'keyboard: panah kanan -16, Shift+kiri +48');
+    await page.evaluate(() => __apo.lt.setPanelW(400, true));
+    await boot();
+    ok((await geo(page, '.lt-right')).w === 400 && (await St(page)).rpw === 400, 'lebar panel tersimpan setelah reload');
+    await page.evaluate(() => __apo.lt.setPanelW(560, true));
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await sleep(500);
+    ok((await geo(page, '.lt-right')).w === 500 && (await St(page)).rpw === 560 && (await fit(page)) <= 2, 'jendela menyempit: tampilan dijepit 50% lebar (500), pilihan tersimpan tetap 560');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await sleep(500);
+    ok((await geo(page, '.lt-right')).w === 560, 'jendela melebar lagi: kembali 560');
+    await page.evaluate(() => __apo.lt.setPanelW(420, true));
+
+    // --- rail kanan: buka/tutup panel ---
+    await page.click('.lt-rail [data-act=watch]');
+    await sleep(300);
+    ok(!(await vis(page, '.lt-right')) && !(await vis(page, '.lt-split')) && (await vis(page, '.lt-rail')) && (await St(page)).rp === false && !(await cls(page, '.lt-rail [data-act=watch]')).includes('on') && (await page.getAttribute('.lt-rail [data-act=watch]', 'aria-pressed')) === 'false' && (await geo(page, '.chart-wrap')).w === 1440 - 46 - 46, 'rail Watchlist menutup panel (rail tetap ada), chart melebar');
+    await page.click('.lt-rail [data-act=watch]');
+    await sleep(300);
+    ok((await vis(page, '.lt-right')) && (await geo(page, '.lt-right')).w === 420 && (await geo(page, '.chart-wrap')).w === 1440 - 46 - 420 - 46 && (await page.locator('#pg-watch .wl .row').count()) === 5, 'dibuka lagi: lebar terakhir (420) dan isi tabel tetap');
+
+    // --- fullscreen ---
+    await page.click('.lt-top button[aria-label="Toggle fullscreen"]');
+    await sleep(350);
+    ok(!(await vis(page, '.lt-rail')) && !(await vis(page, '.lt-split')) && !(await vis(page, '.lt-right')), 'fullscreen: rail kanan, splitter dan panel tersembunyi');
+    await page.click('.lt-fsx');
+    await sleep(350);
+    ok((await vis(page, '.lt-rail')) && (await vis(page, '.lt-right')), 'keluar fullscreen: rail + panel kembali');
+
+    // --- bolak-balik Phone <-> Laptop ---
+    await page.click('.wt-col[data-col=last]');
+    await page.click('.lt-top button[aria-label="Layout"]');
+    await sleep(250);
+    await page.click('.sheet .seg button:has-text("Phone")');
+    await sleep(700);
+    ok((await page.locator('.lt-rail, .lt-split, .lt-right').count()) === 0, 'mode HP: rail kanan, splitter, panel dilepas dari DOM');
+    await page.click('.nav[data-p=watch]');
+    await sleep(350);
+    ok(!(await page.evaluate(() => document.getElementById('pg-watch').classList.contains('tbl'))) && (await page.locator('#pg-watch .wbar').count()) === 1 && (await page.locator('#pg-watch .wtabs').count()) === 1 && (await page.locator('#pg-watch .wt-head, #pg-watch .wt-cols').count()) === 0, 'halaman Watchlist HP: header F4 kembali, header tabel tidak ada');
+    ok((await geo(page, rowSel('BYBIT:ETHUSDT.P'))).h === 51 && (await page.locator('#pg-watch .row-main small').count()) === 5 && (await page.locator('#pg-watch button[aria-label="Add symbol"]').count()) === 1, 'baris HP: tinggi 51 px, dua baris teks, satu tombol Add Symbol');
+    ok((await St(page)).rps === 'last-' && JSON.stringify(await keys(page)) === JSON.stringify((await St(page)).lists[0].syms), 'HP tidak ikut sort tabel: urutan = urutan daftar');
+    await page.click('.nav[data-p=menu]');
+    await sleep(250);
+    await page.click('.set-row:has-text("Layout") .seg button:has-text("Laptop")');
+    await sleep(700);
+    ok((await page.evaluate(() => document.getElementById('pg-watch').classList.contains('tbl'))) && (await page.locator('.lt-split').count()) === 1 && (await geo(page, '.lt-right')).w === 420 && (await page.locator('#pg-watch .wt-x').count()) === 5, 'kembali ke laptop: tabel, splitter, lebar 420 pulih');
+    await page.click('#pg-menu .pm-x');
+    await sleep(200);
+    await page.screenshot({ path: OUT + '/f6-desktop.png' });
+    ok(errors.length === 0, 'tanpa error/warning konsol (desktop)', errors.slice(0, 4).join(' | '));
+    await ctx.close();
+  }
+
+  /* ================= Pixel 7 landscape (sentuh), laptop 1280 virtual ================= */
+  {
+    const { ctx, page, errors } = await mk({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true }, true);
+    await sleep(400);
+    const iw = await page.evaluate(() => innerWidth);
+    const R = await geo(page, '.lt-right'), RL = await geo(page, '.lt-rail');
+    ok(R.w === 320 && RL.x + RL.w <= iw + 1 && Math.abs(R.x + R.w - RL.x) <= 1, 'landscape: panel kanan 320 + rail kanan muat di viewport virtual', JSON.stringify([R, RL, iw]));
+    await page.tap('.wt-col[data-col=chg]');
+    await sleep(250);
+    ok((await St(page)).rps === 'chg-', 'ketuk header kolom = sort (sentuh)');
+    await page.tap(rowSel('BYBIT:ETHUSDT.P'));
+    await sleep(400);
+    ok((await St(page)).symbol === 'BYBIT:ETHUSDT.P' && (await page.$$eval('#pg-watch .row.sel', r => r.map(x => x.dataset.key))).join() === 'BYBIT:ETHUSDT.P', 'ketuk baris: buka simbol + sorotan pindah');
+    const cdp = await ctx.newCDPSession(page);
+    const rb = await geo(page, rowSel('BYBIT:SOLUSDT.P'));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: rb.x + 100, y: rb.y + rb.h / 2 }] });
+    await sleep(700);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(350);
+    ok(/SOLUSDT\.P/.test(await sheetTitle(page)) && (await page.locator('.sheet .more-row').count()) === 3, 'tekan-tahan baris: menu simbol (sentuh)');
+    await page.evaluate(() => __apoBack());
+    await sleep(300);
+    const sp = await geo(page, '.lt-split');
+    ok(sp.w === 14, 'pegangan splitter melebar 14 px di layar sentuh (pointer:coarse)', JSON.stringify(sp));
+    const y = sp.y + 200, x0 = sp.x + 7;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
+    for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 10, y }] }); await sleep(30); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(300);
+    ok((await geo(page, '.lt-right')).w === 400 && (await St(page)).rpw === 400 && (await fit(page)) <= 2, 'seret splitter dengan jari: 320 -> 400 px, tersimpan');
+    await page.tap('.lt-rail [data-act=watch]');
+    await sleep(300);
+    ok(!(await vis(page, '.lt-right')) && (await vis(page, '.lt-rail')), 'ketuk rail Watchlist menutup panel (sentuh)');
+    await page.tap('.lt-rail [data-act=watch]');
+    await sleep(300);
+    await page.screenshot({ path: OUT + '/f6-landscape.png' });
     ok(errors.length === 0, 'tanpa error/warning konsol (landscape)', errors.slice(0, 4).join(' | '));
     await ctx.close();
   }

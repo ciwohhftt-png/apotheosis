@@ -321,3 +321,47 @@ html[data-layout=laptop] .toast{top:52px}
 html.fs[data-layout=laptop] .lt-fsx{display:inline-flex}
 html.fs[data-layout=laptop] .lt-top,html.fs[data-layout=laptop] .lt-left,html.fs[data-layout=laptop] .lt-bottom,html.fs[data-layout=laptop] .lt-right{display:none}
 html.fs[data-layout=laptop] .legend{top:8px}
+/* ---- F6: panel kanan laptop = tabel watchlist (Simbol | Terakhir | Perub%) + splitter seret lebar + rail kanan. Grid 4 kolom: left | chart | right | rail-r ---- */
+html[data-layout=laptop] #pg-chart{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"top top top top" "left chart right rail-r" "bottom bottom bottom bottom"}
+.lt-right{position:relative}
+.lt-rail{grid-area:rail-r;width:46px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-left:1px solid var(--bd);background:var(--bg);min-height:0}
+html.fs[data-layout=laptop] .lt-rail{display:none}
+/* splitter: pegangan di tepi kiri DALAM panel (tidak menutupi sumbu harga chart) */
+.lt-split{position:absolute;left:0;top:0;bottom:0;width:6px;z-index:6;cursor:col-resize;touch-action:none;outline:none}
+.lt-split::after{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:transparent}
+.lt-split.drag::after,.lt-split:focus-visible::after{background:var(--acc)}
+@media (pointer:coarse){.lt-split{width:14px}}
+html.lt-dragging,html.lt-dragging *{cursor:col-resize!important;-webkit-user-select:none!important;user-select:none!important}
+/* header tabel: nama daftar ▾, Done, +, ··· ; lalu header kolom */
+.wt-head{flex:none;display:flex;align-items:center;gap:2px;height:38px;padding:0 6px 0 8px;border-bottom:1px solid var(--bd)}
+.wt-title{display:inline-flex;align-items:center;gap:4px;min-width:0;height:var(--ctl);padding:0 8px;border-radius:var(--r2);font-size:14px;font-weight:700;color:var(--fg)}
+.wt-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wt-b{flex:none;width:var(--ctl);height:var(--ctl);border-radius:var(--r2);display:inline-flex;align-items:center;justify-content:center;color:var(--fg)}
+.wt-b.hide{display:none}
+#pg-watch.tbl .wdone{height:24px;padding:0 10px;border-radius:12px;font-size:12px;margin-right:4px}
+.wt-cols,#pg-watch.tbl .row{display:grid;grid-template-columns:minmax(0,1fr) 76px 62px;column-gap:4px;align-items:center;padding:0 10px}
+.wt-cols{flex:none;height:26px;border-bottom:1px solid var(--bd)}
+.wt-col{display:inline-flex;align-items:center;gap:2px;min-width:0;height:100%;font-size:11.5px;font-weight:500;color:var(--mut);white-space:nowrap}
+.wt-col.r{justify-content:flex-end}
+.wt-col .ico{opacity:0;transition:transform .12s}
+.wt-col.on{color:var(--fg)}
+.wt-col.on .ico{opacity:1}
+.wt-col.asc .ico{transform:rotate(180deg)}
+/* baris tabel */
+#pg-watch.tbl .row{position:relative;height:28px;border-bottom:0;font-size:13px;cursor:default}
+#pg-watch.tbl .row.sel{background:var(--sel)}
+.wt-s{display:flex;align-items:center;gap:8px;min-width:0}
+.wt-s b{flex:0 1 auto;min-width:0;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wt-x{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-size:11px;font-weight:500}
+.wt-l,.wt-c{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#pg-watch.tbl .wedit{grid-column:2/4;justify-content:flex-end}
+#pg-watch.tbl .wedit button{width:26px;height:26px}
+#pg-watch.tbl .wflag{top:8px;width:8px;height:12px}
+#pg-watch.tbl .empty{padding:20px 12px;font-size:13px}
+@media (hover:hover){
+  .lt-split:hover::after{background:var(--acc)}
+  .wt-title:hover,.wt-b:hover{background:var(--hover)}
+  .wt-col:hover{color:var(--fg)}
+  #pg-watch.tbl .row:hover{background:var(--hover)}
+  #pg-watch.tbl .row.sel:hover{background:var(--sel)}
+}

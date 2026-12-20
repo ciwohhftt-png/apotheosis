@@ -1,4 +1,4 @@
-import { parseKey } from './types';
+import { nameOf, parseKey } from './types';
 
 /** Daftar pantau (F4): satu daftar = nama + kunci simbol (BYBIT:BTCUSDT.P). Bendera = tanda per simbol (lintas daftar). */
 export interface WList {
@@ -128,4 +128,46 @@ export function toggleFlag(s: ListSt, key: string): boolean {
   else if (s.lists.some(l => l.syms.includes(key))) s.flags.push(key);
   tidy(s);
   return s.flags.includes(key);
+}
+
+/* ---- urutan tabel watchlist laptop (F6): hanya urutan TAMPILAN, daftar tersimpan tidak berubah ---- */
+export type SortCol = 'sym' | 'last' | 'chg';
+
+/** Nilai `st.rps` yang valid: "sym+" "sym-" "last+" "last-" "chg+" "chg-" (+ = naik) atau "" (urutan daftar apa adanya). */
+export const cleanSort = (raw: unknown): string => (typeof raw === 'string' && /^(sym|last|chg)[+-]$/.test(raw) ? raw : '');
+
+/** Klik header kolom: kolom baru = arah pertama (simbol A-Z naik, angka turun); kolom yang sama = arah sebaliknya, lalu kembali ke urutan daftar. */
+export function nextSort(cur: string, col: SortCol): string {
+  const c = cleanSort(cur);
+  const first = col === 'sym' ? '+' : '-';
+  if (c.slice(0, -1) !== col) return col + first;
+  return c.endsWith(first) ? col + (first === '+' ? '-' : '+') : '';
+}
+
+/** Urutkan kunci simbol (salinan). Simbol tanpa ticker selalu di akhir (tak ikut arah); seri tetap urut semula (stabil). */
+export function sortKeys(keys: string[], sort: string, val: (k: string) => { last: number; chg: number } | undefined): string[] {
+  const s = cleanSort(sort);
+  if (!s) return keys.slice();
+  const col = s.slice(0, -1) as SortCol;
+  const dir = s.endsWith('+') ? 1 : -1;
+  const pos = new Map(keys.map((k, i) => [k, i] as const));
+  const nm = (k: string): string => {
+    const q = parseKey(k);
+    return q ? nameOf(q) : k;
+  };
+  const num = (k: string): number | null => {
+    const t = val(k);
+    const v = t ? (col === 'last' ? t.last : t.chg) : NaN;
+    return isFinite(v) ? v : null;
+  };
+  return keys.slice().sort((a, b) => {
+    let c = 0;
+    if (col === 'sym') c = nm(a).localeCompare(nm(b), 'en', { numeric: true, sensitivity: 'base' }) * dir;
+    else {
+      const x = num(a);
+      const y = num(b);
+      c = x === null || y === null ? (x === y ? 0 : x === null ? 1 : -1) : (x - y) * dir;
+    }
+    return c || (pos.get(a) as number) - (pos.get(b) as number);
+  });
 }

@@ -1,5 +1,6 @@
 /**
- * Mode laptop (F5): toolbar atas, rail gambar kiri (kategori + flyout), bar bawah (jam + Auto/Log/%) dan slot panel kanan.
+ * Mode laptop (F5): toolbar atas, rail gambar kiri (kategori + flyout), bar bawah (jam + Auto/Log/%) dan panel kanan.
+ * F6: panel kanan = tabel watchlist (watchui.ts) dengan splitter seret lebar (st.rpw) + rail kanan (tombol Watchlist).
  * Dibangun sekali di konstruktor, tetapi HANYA terpasang di DOM selama html[data-layout=laptop] (mount/unmount),
  * jadi DOM mode HP tidak berubah sama sekali. Komponen dipakai ulang, tidak digandakan: tombol simbol, bar skala dan
  * halaman watchlist dipindah ke slot laptop saat mount dan dikembalikan lewat ctx.restore() saat unmount.
@@ -10,6 +11,7 @@ import type { DrawKind } from './draw';
 import { TOOLS } from './drawui';
 import type { DrawController } from './drawui';
 import { EXCHANGES } from './exchanges';
+import { RP_DEF, RP_MAX, RP_MIN, clampRpw } from './store';
 import type { State } from './store';
 import { TFS } from './tf';
 import type { ChartType, Market, TF } from './types';
@@ -39,6 +41,8 @@ export interface LaptopCtx {
     layout: () => void;
     fullscreen: () => void;
     watch: () => void;
+    /** Simpan lebar panel kanan (px) setelah diseret / diatur keyboard / direset. */
+    panelWidth: (w: number) => void;
   };
 }
 
@@ -94,6 +98,7 @@ export class LaptopUi {
   readonly top: HTMLElement;
   readonly left: HTMLElement;
   readonly right: HTMLElement;
+  readonly rail: HTMLElement;
   readonly bottom: HTMLElement;
   readonly scrim: HTMLElement;
   readonly fsx: HTMLElement;
@@ -105,7 +110,9 @@ export class LaptopUi {
   private undoBtn: HTMLButtonElement;
   private redoBtn: HTMLButtonElement;
   private menuBtn: HTMLButtonElement;
-  private watchBtn: HTMLButtonElement;
+  private railWatch: HTMLButtonElement;
+  private split: HTMLElement;
+  private drag: { id: number; x0: number; w0: number } | null = null;
   private fsBtn: HTMLButtonElement;
   private cursorBtn: HTMLButtonElement;
   private magBtn: HTMLButtonElement;
@@ -134,7 +141,6 @@ export class LaptopUi {
     this.redoBtn = tb('Redo last change', 'tvredo', '', () => draw.redo(true), 'lb-i', 16);
     this.undoBtn.disabled = true;
     this.redoBtn.disabled = true;
-    this.watchBtn = tb('Watchlist', 'tvwatch', '', act.watch, 'lb-i', 18);
     this.fsBtn = tb('Toggle fullscreen', 'full', '', act.fullscreen, 'lb-i');
     const layBtn = tb('Layout', 'phone', '', act.layout, 'lb-i');
     this.top = h(
@@ -154,7 +160,6 @@ export class LaptopUi {
       this.undoBtn,
       this.redoBtn,
       h('span', { class: 'grow' }),
-      this.watchBtn,
       this.fsBtn,
       layBtn,
     );
@@ -187,7 +192,17 @@ export class LaptopUi {
     this.clock = h('span', { class: 'lt-clock', title: 'Chart time' });
     this.bottom = h('div', { class: 'lt-bottom' }, h('span', { class: 'grow' }), this.clock);
 
-    this.right = h('div', { class: 'lt-right' });
+    /* ---- panel kanan (tabel watchlist) + splitter seret lebar + rail kanan (F6; hanya ikon yang benar-benar berfungsi) ---- */
+    this.split = h('div', { class: 'lt-split', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize panel', title: 'Drag to resize (double-click to reset)', tabindex: '0', 'aria-valuemin': RP_MIN });
+    this.split.addEventListener('pointerdown', this.onSplitDown);
+    this.split.addEventListener('pointermove', this.onSplitMove);
+    this.split.addEventListener('pointerup', this.onSplitUp);
+    this.split.addEventListener('pointercancel', this.onSplitUp);
+    this.split.addEventListener('dblclick', () => this.setPanelW(RP_DEF, true));
+    this.split.addEventListener('keydown', this.onSplitKey);
+    this.right = h('div', { class: 'lt-right' }, this.split);
+    this.railWatch = rb('Watchlist', 'tvwatch', act.watch, { 'data-act': 'watch', 'aria-pressed': 'true' });
+    this.rail = h('div', { class: 'lt-rail', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': 'Side panels' }, this.railWatch);
     this.scrim = h('div', { class: 'lt-scrim', onClick: () => act.closeMenu() });
     this.fsx = h('button', { class: 'lt-fsx', 'aria-label': 'Exit fullscreen', title: 'Exit fullscreen', onClick: () => act.fullscreen() }, ico('unfull', 16, 2));
   }
@@ -201,7 +216,8 @@ export class LaptopUi {
     this.symSlot.append(c.symBtn);
     this.bottom.append(c.scaleBar);
     this.right.append(c.pgWatch);
-    pgChart.append(this.top, this.left, this.right, this.bottom);
+    pgChart.append(this.top, this.left, this.right, this.rail, this.bottom);
+    this.setPanelW(c.st.rpw, false);
     chartWrap.append(this.fsx);
     app.append(this.scrim);
     document.addEventListener('pointerdown', this.onDoc, true);
@@ -216,11 +232,12 @@ export class LaptopUi {
     if (!this.mounted) return;
     this.mounted = false;
     this.closeFly();
+    this.endDrag();
     window.clearInterval(this.timer);
     document.removeEventListener('pointerdown', this.onDoc, true);
     window.removeEventListener('keydown', this.onKey, true);
     window.removeEventListener('resize', this.onResize);
-    for (const e of [this.top, this.left, this.right, this.bottom, this.fsx, this.scrim]) e.remove();
+    for (const e of [this.top, this.left, this.right, this.rail, this.bottom, this.fsx, this.scrim]) e.remove();
     this.c.restore();
   }
 
@@ -257,7 +274,7 @@ export class LaptopUi {
 
     this.right.classList.toggle('off', !st.rp);
     this.c.pgWatch.classList.toggle('on', st.rp);
-    this.flip(this.watchBtn, st.rp, 'tvwatch', 'tvwatch', 18);
+    this.flip(this.railWatch, st.rp, 'tvwatch', 'tvwatch');
     this.flip(this.fsBtn, this.c.fs(), 'unfull', 'full');
     this.menuBtn.classList.toggle('on', this.c.page() === 'menu');
     this.tick();
@@ -292,6 +309,61 @@ export class LaptopUi {
     const t = clockText(this.c.st.tz);
     if (this.clock.textContent !== t) this.clock.textContent = t;
   }
+
+  /* ---------------- panel kanan: lebar + splitter (F6) ---------------- */
+
+  /** Lebar panel kanan (px), dijepit ke RP_MIN..min(RP_MAX, 50% lebar jendela). persist = simpan ke state lewat main.ts. */
+  private setPanelW(w: number, persist: boolean): void {
+    const max = Math.min(RP_MAX, Math.floor(window.innerWidth * 0.5));
+    const v = clampRpw(w, max);
+    this.right.style.width = v + 'px';
+    this.split.setAttribute('aria-valuenow', String(v));
+    this.split.setAttribute('aria-valuemax', String(Math.max(RP_MIN, max)));
+    if (persist) this.c.act.panelWidth(v);
+  }
+
+  private endDrag(): void {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    try {
+      this.split.releasePointerCapture(d.id);
+    } catch {
+      /* sudah lepas */
+    }
+    this.split.classList.remove('drag');
+    document.documentElement.classList.remove('lt-dragging');
+  }
+
+  private onSplitDown = (e: PointerEvent): void => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    this.closeFly();
+    this.split.setPointerCapture(e.pointerId);
+    this.drag = { id: e.pointerId, x0: e.clientX, w0: this.right.getBoundingClientRect().width };
+    this.split.classList.add('drag');
+    document.documentElement.classList.add('lt-dragging');
+  };
+
+  private onSplitMove = (e: PointerEvent): void => {
+    const d = this.drag;
+    if (d && e.pointerId === d.id) this.setPanelW(d.w0 + d.x0 - e.clientX, false);
+  };
+
+  private onSplitUp = (e: PointerEvent): void => {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    this.endDrag();
+    this.setPanelW(this.right.getBoundingClientRect().width, true);
+  };
+
+  private onSplitKey = (e: KeyboardEvent): void => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const step = e.shiftKey ? 48 : 16;
+    const w = this.right.getBoundingClientRect().width;
+    this.setPanelW(e.key === 'ArrowLeft' ? w + step : w - step, true);
+  };
 
   /* ---------------- flyout ---------------- */
 
@@ -376,5 +448,8 @@ export class LaptopUi {
     }
   };
 
-  private onResize = (): void => this.closeFly();
+  private onResize = (): void => {
+    this.closeFly();
+    this.setPanelW(this.c.st.rpw, false); // jendela menyempit: jepit tampilan saja, pilihan tersimpan tidak ditimpa
+  };
 }

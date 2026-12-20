@@ -1,5 +1,5 @@
-import { FLAG_TAB, MAX_LISTS, MAX_SYMS, NAME_MAX, activeList, activeSyms, addList, deleteList, removeSym, renameList, tidy, toggleFlag, toggleSym } from './lists';
-import type { WList } from './lists';
+import { FLAG_TAB, MAX_LISTS, MAX_SYMS, NAME_MAX, activeList, activeSyms, addList, cleanSort, deleteList, nextSort, removeSym, renameList, sortKeys, tidy, toggleFlag, toggleSym } from './lists';
+import type { SortCol, WList } from './lists';
 import type { Markets, TickerStore } from './market';
 import type { State } from './store';
 import { EX_NAME, keyOf, nameOf, parseKey } from './types';
@@ -24,33 +24,74 @@ export interface WatchCtx {
 
 type Sheet = { close: () => void };
 
-/** Halaman Watchlist mode HP (F4): tab daftar, baris ala TV (avatar + bendera), + Add Symbol, menu daftar. */
+/**
+ * Daftar pantau. Dua tampilan dari satu model: halaman Watchlist mode HP (F4: tab daftar, baris ala TV dengan avatar +
+ * bendera, + Add Symbol, menu daftar) dan tabel panel kanan mode laptop (F6: header "Watchlist ▾ + ···", kolom
+ * Simbol | Terakhir | Perub% yang bisa disortir, baris simbol chart disorot). Hanya satu set header ada di DOM pada satu
+ * waktu (setTable), jadi DOM mode HP sama persis seperti F4 dan label tombol tidak ganda.
+ */
 export class WatchPage {
   readonly el: HTMLElement;
   editing = false;
+  table = false;
   private scroller = h('div', { class: 'wscroll' });
   private list = h('div', { class: 'list wl' });
   private doneBtn: HTMLElement;
+  private tDone: HTMLElement;
   private menuBusy = false;
+  private pHead: HTMLElement[];
+  private tHead: HTMLElement[];
+  private tName = h('span', { class: 'wt-name' });
+  private tAdd: HTMLElement;
+  private cols = {} as Record<SortCol, HTMLElement>;
 
   constructor(private c: WatchCtx) {
+    const done = (): HTMLElement => h('button', { class: 'wdone hide', 'aria-label': 'Done editing', onClick: () => this.setEdit(false) }, 'Done');
+    /* ---- header halaman HP ---- */
     const menuBtn = h('button', { class: 'wbtn', 'aria-label': 'List menu', onClick: () => this.openMenu() }, ico('more', 26, 2.6));
-    this.doneBtn = h('button', { class: 'wdone hide', 'aria-label': 'Done editing', onClick: () => this.setEdit(false) }, 'Done');
+    this.doneBtn = done();
     const searchBtn = h('button', { class: 'wbtn', 'aria-label': 'Search symbol', onClick: () => c.searchChart() }, ico('search', 26, 2));
     const allBtn = h('button', { class: 'wall', 'aria-label': 'All lists', onClick: () => this.openLists() }, ico('menu', 24, 2.2));
-    this.el = h(
-      'section',
-      { class: 'page', id: 'pg-watch' },
+    this.pHead = [
       h('header', { class: 'wbar' }, menuBtn, h('div', { class: 'grow' }), this.doneBtn, h('div', { class: 'grow' }), searchBtn),
       h('div', { class: 'wtabs' }, allBtn, h('span', { class: 'wsep' }), this.scroller),
-      this.list,
-    );
+    ];
+    /* ---- header tabel laptop: nama daftar ▾ (pilih daftar), Done (mode edit), + (tambah simbol), ··· (menu daftar); lalu header kolom ---- */
+    this.tDone = done();
+    const title = h('button', { class: 'wt-title', 'aria-label': 'Lists', title: 'Switch list', onClick: () => this.openLists() }, this.tName, ico('down', 14, 2.4));
+    this.tAdd = h('button', { class: 'wt-b', 'aria-label': 'Add symbol', title: 'Add symbol', onClick: () => this.addSymbol() }, ico('plus', 18, 2));
+    const tMenu = h('button', { class: 'wt-b', 'aria-label': 'List menu', title: 'List menu', onClick: () => this.openMenu() }, ico('more', 18, 2.2));
+    const col = (id: SortCol, text: string, right: boolean): HTMLElement =>
+      (this.cols[id] = h('button', { class: 'wt-col' + (right ? ' r' : ''), 'data-col': id, 'aria-label': 'Sort by ' + text, title: 'Sort by ' + text, onClick: () => this.sortBy(id) }, h('span', null, text), ico('down', 12, 2.4)));
+    this.tHead = [
+      h('div', { class: 'wt-head' }, title, h('div', { class: 'grow' }), this.tDone, this.tAdd, tMenu),
+      h('div', { class: 'wt-cols' }, col('sym', 'Symbol', false), col('last', 'Last', true), col('chg', 'Chg%', true)),
+    ];
+    this.el = h('section', { class: 'page', id: 'pg-watch' }, ...this.pHead, this.list);
+  }
+
+  /** Tampilan tabel (panel kanan laptop) atau halaman HP: menukar set header di DOM lalu menggambar ulang. */
+  setTable(on: boolean): void {
+    if (this.table === on) return;
+    this.table = on;
+    this.editing = false;
+    this.el.classList.toggle('tbl', on);
+    this.el.replaceChildren(...(on ? this.tHead : this.pHead), this.list);
+    this.render();
   }
 
   render(): void {
-    this.renderTabs();
+    if (this.table) this.renderHead();
+    else this.renderTabs();
     this.renderRows();
-    this.doneBtn.classList.toggle('hide', !this.editing);
+    for (const b of [this.doneBtn, this.tDone]) b.classList.toggle('hide', !this.editing);
+  }
+
+  /** Sorot baris simbol yang sedang tampil di chart (tabel laptop) tanpa menggambar ulang. */
+  syncSel(): void {
+    if (!this.table) return;
+    const cur = this.c.st.symbol;
+    for (const r of this.list.querySelectorAll<HTMLElement>('.row')) r.classList.toggle('sel', r.dataset.key === cur);
   }
 
   setEdit(on: boolean): void {
@@ -91,33 +132,71 @@ export class WatchPage {
 
   /* ------------------------------ baris ------------------------------ */
 
-  private renderRows(): void {
+  /** Header tabel: nama daftar aktif, tombol + (tidak ada di tab bendera) dan penanda kolom yang sedang disortir. */
+  private renderHead(): void {
     const s = this.c.st;
+    const l = activeList(s);
+    this.tName.textContent = l ? l.name : 'Flagged symbols';
+    this.tAdd.classList.toggle('hide', !l);
+    const cur = cleanSort(s.rps);
+    for (const id of Object.keys(this.cols) as SortCol[]) {
+      const on = cur.slice(0, -1) === id;
+      this.cols[id].classList.toggle('on', on);
+      this.cols[id].classList.toggle('asc', on && cur.endsWith('+'));
+    }
+  }
+
+  /** Klik header kolom: hanya urutan tampilan (daftar tersimpan tidak berubah); pilihan tersimpan di st.rps. */
+  private sortBy(col: SortCol): void {
+    const s = this.c.st;
+    s.rps = nextSort(s.rps, col);
+    this.c.save();
+    this.render();
+  }
+
+  private renderRows(): void {
+    const c = this.c;
+    const s = c.st;
     const inFlag = s.list === FLAG_TAB;
-    const syms = activeSyms(s);
-    const kids: Node[] = syms.map(k => this.row(k, inFlag));
-    if (!syms.length) kids.push(h('div', { class: 'empty' }, inFlag ? 'No flagged symbols. Long-press a symbol in a list to flag it.' : 'This list is empty.'));
-    if (!inFlag) kids.push(h('div', { class: 'wadd' }, h('button', { class: 'wbtn2', 'aria-label': 'Add symbol', onClick: () => this.addSymbol() }, ico('plus', 20, 2.4), 'Add Symbol')));
+    const base = activeSyms(s);
+    const syms = this.table ? sortKeys(base, s.rps, k => c.tickers.map.get(k)) : base;
+    const kids: Node[] = syms.map(k => (this.table ? this.rowT(k, inFlag) : this.row(k, inFlag)));
+    if (!syms.length) kids.push(h('div', { class: 'empty' }, inFlag ? `No flagged symbols. ${this.table ? 'Right-click' : 'Long-press'} a symbol in a list to flag it.` : 'This list is empty.'));
+    if (!inFlag && !this.table) kids.push(h('div', { class: 'wadd' }, h('button', { class: 'wbtn2', 'aria-label': 'Add symbol', onClick: () => this.addSymbol() }, ico('plus', 20, 2.4), 'Add Symbol')));
     this.list.replaceChildren(...kids);
   }
 
-  private row(k: string, inFlag: boolean): HTMLElement {
+  /** Data satu baris (dipakai kedua tampilan); null bila kunci rusak. */
+  private info(k: string) {
     const c = this.c;
     const p = parseKey(k);
-    if (!p) return h('div');
+    if (!p) return null;
     const m = c.resolve(k);
     const t = c.tickers.map.get(k);
     const dec = c.markets.byKey.has(k) ? decimalsOf(m.tick) : t ? autoDecimals(t.last) : 2;
-    const flagged = c.st.flags.includes(k);
     const desc = `${EX_NAME[p.ex]} · ${m.base && m.quote ? `${m.base} / ${m.quote}` : m.id} ${p.type === 'perp' ? 'Perpetual' : 'Spot'}`;
+    return { p, m, t, dec, desc, flagged: c.st.flags.includes(k) };
+  }
+
+  /** Tombol mode edit satu baris: bendera + hapus (hapus tidak ada di tab bendera). */
+  private editBox(k: string, flagged: boolean, inFlag: boolean): HTMLElement {
+    const sz = this.table ? 16 : 20;
+    return h(
+      'div',
+      { class: 'wedit' },
+      h('button', { class: 'wfl' + (flagged ? ' on' : ''), 'aria-label': flagged ? 'Remove flag' : 'Flag symbol', onClick: (e: Event) => (e.stopPropagation(), this.flag(k)) }, ico('tvflag', sz, 2)),
+      inFlag ? null : h('button', { class: 'del', 'aria-label': 'Remove', onClick: (e: Event) => (e.stopPropagation(), this.remove(k)) }, ico('close', sz, 2)),
+    );
+  }
+
+  /** Baris halaman HP (F4). */
+  private row(k: string, inFlag: boolean): HTMLElement {
+    const i = this.info(k);
+    if (!i) return h('div');
+    const { p, m, t, dec, desc, flagged } = i;
     let right: HTMLElement;
     if (this.editing) {
-      right = h(
-        'div',
-        { class: 'wedit' },
-        h('button', { class: 'wfl' + (flagged ? ' on' : ''), 'aria-label': flagged ? 'Remove flag' : 'Flag symbol', onClick: (e: Event) => (e.stopPropagation(), this.flag(k)) }, ico('tvflag', 20, 2)),
-        inFlag ? null : h('button', { class: 'del', 'aria-label': 'Remove', onClick: (e: Event) => (e.stopPropagation(), this.remove(k)) }, ico('close', 20, 2)),
-      );
+      right = this.editBox(k, flagged, inFlag);
     } else {
       const prev = t && 1 + t.chg / 100 > 0 ? t.last / (1 + t.chg / 100) : t ? t.last : 0;
       let abs = t ? t.last - prev : 0;
@@ -130,8 +209,26 @@ export class WatchPage {
       );
     }
     const row = h('div', { class: 'row', 'data-key': k }, flagged ? h('span', { class: 'wflag' }) : null, avatar(m.base || m.id, 34), h('div', { class: 'row-main' }, h('b', null, nameOf(p)), h('small', null, desc)), right);
+    this.wire(row, k, inFlag);
+    return row;
+  }
 
-    // ketuk = buka chart; tekan-tahan (sentuh) / klik kanan (mouse) = menu simbol
+  /** Baris tabel laptop (F6): [bendera] avatar + nama | harga terakhir | perubahan 24j %; tooltip = bursa + pasangan; baris simbol chart disorot. */
+  private rowT(k: string, inFlag: boolean): HTMLElement {
+    const i = this.info(k);
+    if (!i) return h('div');
+    const { p, m, t, dec, desc, flagged } = i;
+    const cells: HTMLElement[] = this.editing
+      ? [this.editBox(k, flagged, inFlag)]
+      : [h('div', { class: 'wt-l' }, t ? fmtNum(t.last, dec) : '–'), h('div', { class: 'wt-c ' + (t ? (t.chg >= 0 ? 'up' : 'dn') : '') }, t ? fmtPct(t.chg) : '')];
+    const row = h('div', { class: 'row' + (k === this.c.st.symbol ? ' sel' : ''), 'data-key': k, title: desc }, flagged ? h('span', { class: 'wflag' }) : null, h('div', { class: 'wt-s' }, avatar(m.base || m.id, 18), h('b', null, nameOf(p)), h('small', { class: 'wt-x' }, EX_NAME[p.ex])), ...cells);
+    this.wire(row, k, inFlag);
+    return row;
+  }
+
+  /** Ketuk / klik = buka chart; tekan-tahan (sentuh) / klik kanan (mouse) = menu simbol. */
+  private wire(row: HTMLElement, k: string, inFlag: boolean): void {
+    const c = this.c;
     let timer = 0;
     let sx = 0;
     let sy = 0;
@@ -176,7 +273,6 @@ export class WatchPage {
       }
       if (!this.editing) c.openChart(k);
     });
-    return row;
   }
 
   private flag(k: string): void {

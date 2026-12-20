@@ -66,14 +66,14 @@ CSS grid: `top` (toolbar) / `left` (rail gambar 40-46 px) / `chart` / `right` (p
 - Tanpa library UI besar (tetap TS murni). Splitter/drag ditulis sendiri (kecil).
 
 ## 8. Checklist Tahap F (1 item = satu zip; urut; centang di sini dan di HANDOFF.md)
-- [~] (kode selesai sesi #25, tes HP menunggu; cadangan CSS zoom dibuang karena sentuh meleset) F0 `layout.ts` + `st.layout` + setelan Layout + spike laptop-di-HP (viewport A, cadangan B) + `setUseWideViewPort(true)`. Selesai bila: HP asli bisa pindah Auto/Phone/Laptop tanpa reload rusak; sentuh gambar tetap akurat di mode laptop. Butuh build APK + tes HP sebelum lanjut F5.
+- [x] (kode selesai sesi #25; tes HP: user sesi #32 "Ok aman lanjutkan" = dianggap lolos tanpa laporan rinci; cadangan CSS zoom dibuang karena sentuh meleset) F0 `layout.ts` + `st.layout` + setelan Layout + spike laptop-di-HP (viewport A, cadangan B) + `setUseWideViewPort(true)`. Selesai bila: HP asli bisa pindah Auto/Phone/Laptop tanpa reload rusak; sentuh gambar tetap akurat di mode laptop. Butuh build APK + tes HP sebelum lanjut F5.
 - [x] F1 Token CSS + ikon Lucide + refactor `style.css` ke token (tanpa ubah perilaku).
 - [x] F2 Tag harga sumbu, garis harga terakhir, countdown, format locale.
 - [x] F3 Mode HP: header baru, toolbar bawah, toolbar gambar melayang (seret), nav. (F3b sesi #28: header & toolbar bawah disamakan dgn foto TV asli.)
 - [x] F3d Sesi #29: ukuran header/toolbar bawah/nav/font sumbu = foto TV (1 CSS px = 1 dp), lebar fleksibel, ikon menu digambar ulang mirip TV.
 - [x] F4 Watchlist HP: multi daftar, baris TV-like, avatar huruf, bendera, Add Symbol. (Sesi #30: `lists.ts` + `watchui.ts`; menu ••• = Edit symbols / Rename list / Delete list; ≡ = sheet My lists; bendera lewat tekan-tahan/klik kanan atau mode edit; tab bendera = daftar turunan.)
 - [x] F5 Mode Laptop: grid, top toolbar, rail kiri + flyout, bar bawah (jam, skala). (Sesi #31: `laptop.ts`; TANPA tombol palsu = screenshot/range/Replay/Alert/Compare/gear TIDAK digambar (datang di F11/F7/Phase 2), ☰ Menu = dialog setelan tunggal; panel kanan SEMENTARA = watchlist HP dipakai ulang, F6 menggantinya; kunci semua / sembunyikan semua / magnet / hapus-flyout nyata; tes HP asli menunggu.)
-- [ ] F6 Panel kanan laptop: watchlist tabel, splitter, rail kanan.
+- [x] F6 Panel kanan laptop: watchlist tabel, splitter, rail kanan. (Sesi #32: `watchui.ts` `setTable` = tabel Symbol/Last/Chg% + sort, header "Watchlist ▾ + ···"; splitter seret lebar `st.rpw` bawaan 320, 260-560; rail kanan hanya tombol Watchlist (Object Tree = F10, Alert = Phase 2: tanpa ikon palsu).)
 - [ ] F7 Range 1D..All (set rentang + `loadOlder` sampai menutup).
 - [ ] F8 Mouse/keyboard laptop: pintasan, menu konteks, tooltip, Space-pan.
 - [ ] F9 Style gambar (model v2, toolbar melayang gambar terpilih, warna rect zona).
