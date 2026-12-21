@@ -18,6 +18,7 @@ import { DrawStore } from './draw';
 import { DrawLayer } from './drawview';
 import { Indicators } from './indview';
 import { AXIS_FS, LastBar } from './lastbar';
+import { MIN_VISIBLE, NEAR_EDGE, lowerBound } from './ranges';
 import { nextStart } from './tf';
 import type { Candle, ChartType, Market, TF } from './types';
 import { EX_NAME, keyOf, nameOf } from './types';
@@ -37,6 +38,8 @@ const UP_A = 'rgba(8,153,129,0.5)';
 const DN_A = 'rgba(242,54,69,0.5)';
 const SPACING = 7;
 const RIGHT_OFFSET = 6;
+/** Batas zoom-out biasa (px/bar); showFrom() menurunkannya sementara bila rentang yang diminta lebih rapat. */
+const MIN_SPACING = 0.3;
 
 export interface ChartOpts {
   theme: ThemeName;
@@ -130,9 +133,14 @@ export class ChartView {
   tick = 0.01;
   onNeedOlder: () => void = () => {};
   onAtEnd: (atEnd: boolean) => void = () => {};
+  /** Rentang terlihat berubah: jarak antar bar (px) dan offset kanan (bar kosong di kanan bar terakhir). Dipakai sorotan tombol rentang (F7).
+   *  Jarak bar (bukan jumlah bar terlihat) supaya perubahan lebar sumbu harga tidak dianggap pengguna menggeser/zoom. */
+  onVisible: (bs: number, ro: number) => void = () => {};
   /** Selama setData/prepend/refresh berjalan, perubahan rentang yang ditimbulkan app sendiri tidak boleh memicu muat-lama. */
   private quietUntil = 0;
   private quietT = 0;
+  /** showFrom() sengaja berhenti di ujung kiri data (batas bar / riwayat habis): jangan muat-lama otomatis sampai releaseOlder() (pengguna menyentuh chart). */
+  private holdOlder = false;
 
   private ha: Candle[] = [];
   private atEnd = true;
@@ -159,7 +167,7 @@ export class ChartView {
         secondsVisible: false,
         rightOffset: RIGHT_OFFSET,
         barSpacing: SPACING,
-        minBarSpacing: 0.3,
+        minBarSpacing: MIN_SPACING,
         tickMarkFormatter: (time: Time, type: TickMarkType) => this.tickFmt(time, type),
       },
       localization: { timeFormatter: (time: Time) => this.crossFmt(time) },
@@ -215,12 +223,14 @@ export class ChartView {
 
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
       if (!r || !this.data.length) return;
-      if (r.from < 40) this.needOlder();
+      if (r.from < NEAR_EDGE) this.needOlder();
       const end = r.to >= this.data.length - 2;
       if (end !== this.atEnd) {
         this.atEnd = end;
         this.onAtEnd(end);
       }
+      const w = this.chart.timeScale().width();
+      if (w > 0) this.onVisible(w / (r.to - r.from + 1), r.to - (this.data.length - 1));
     });
 
     // Hitung mundur: repaint label sekali per detik (hanya bila nyala dan halaman terlihat)
@@ -268,6 +278,7 @@ export class ChartView {
 
   /** Minta data lama; kalau sedang masa tenang (setelah setData/prepend), tunda lalu cek ulang rentang yang tampil. */
   private needOlder(): void {
+    if (this.holdOlder) return;
     const wait = this.quietUntil - performance.now();
     if (wait <= 0) {
       this.onNeedOlder();
@@ -277,7 +288,7 @@ export class ChartView {
     this.quietT = window.setTimeout(() => {
       this.quietT = 0;
       const r = this.chart.timeScale().getVisibleLogicalRange();
-      if (r && r.from < 40) this.onNeedOlder();
+      if (r && r.from < NEAR_EDGE && !this.holdOlder) this.onNeedOlder();
     }, wait + 20);
   }
 
@@ -305,9 +316,10 @@ export class ChartView {
 
   setData(cs: Candle[], reset = true): void {
     this.quietUntil = performance.now() + 250;
+    if (reset) this.holdOlder = false;
     // reset dulu SEBELUM data diganti: offset lama bisa jauh di kiri, dan scrollToRealTime() beranimasi
     // (frame-frame antara akan terlihat seperti "di ujung kiri" dan memicu muat-lama yang tak perlu).
-    if (reset) this.chart.timeScale().applyOptions({ barSpacing: SPACING, rightOffset: RIGHT_OFFSET });
+    if (reset) this.chart.timeScale().applyOptions({ barSpacing: SPACING, rightOffset: RIGHT_OFFSET, minBarSpacing: MIN_SPACING });
     this.data = cs;
     this.dataTf = this.tf;
     this.dataKey = this.market ? keyOf(this.market) : '';
@@ -423,6 +435,34 @@ export class ChartView {
 
   scrollToEnd(): void {
     this.chart.timeScale().scrollToRealTime();
+  }
+
+  /** Pengguna mengambil alih pandangan: muat-lama otomatis (dekat ujung kiri) berlaku lagi. */
+  releaseOlder(): void {
+    this.holdOlder = false;
+  }
+
+  /**
+   * Tampilkan bar dengan time >= fromMs sampai bar terakhir (+ RIGHT_OFFSET kosong di kanan); null = seluruh data (tombol rentang F7).
+   * Paling sedikit MIN_VISIBLE bar. Sumbu harga kembali otomatis. Batas zoom-out diturunkan bila rentang lebih rapat dari MIN_SPACING
+   * (dipulihkan saat simbol/TF berganti), jadi rentang tidak terpotong diam-diam. Mengembalikan jarak bar + offset kanan yang diharapkan.
+   */
+  showFrom(fromMs: number | null): { bs: number; ro: number } | null {
+    const n = this.data.length;
+    if (!n) return null;
+    const i0 = fromMs == null ? 0 : Math.max(0, Math.min(lowerBound(this.data, fromMs), n - MIN_VISIBLE));
+    const from = i0 - 0.5;
+    const to = n - 1 + RIGHT_OFFSET;
+    const ts = this.chart.timeScale();
+    const w = ts.width();
+    const bs = w > 0 ? w / (to - from + 1) : 0;
+    if (bs > 0 && bs < MIN_SPACING) ts.applyOptions({ minBarSpacing: Math.max(0.005, bs * 0.9) });
+    this.chart.priceScale('right').applyOptions({ autoScale: true });
+    this.quietUntil = performance.now() + 250;
+    this.holdOlder = from < NEAR_EDGE; // ujung kiri sengaja (batas bar / riwayat habis): tidak memuat halaman lama sendiri
+    ts.setVisibleLogicalRange({ from, to });
+    // getVisibleLogicalRange() tepat setelah ini masih mengembalikan rentang LAMA (LWC memperbarui di frame berikut): kembalikan nilai yang diharapkan
+    return bs > 0 ? { bs, ro: RIGHT_OFFSET } : null;
   }
 
   /* ----------------------------- internal ----------------------------- */

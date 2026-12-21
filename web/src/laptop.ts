@@ -5,12 +5,15 @@
  * jadi DOM mode HP tidak berubah sama sekali. Komponen dipakai ulang, tidak digandakan: tombol simbol, bar skala dan
  * halaman watchlist dipindah ke slot laptop saat mount dan dikembalikan lewat ctx.restore() saat unmount.
  * Logika (gambar, TF, tipe chart, indikator, fullscreen) tetap di main.ts / drawui.ts; modul ini hanya tampilan + pemanggil.
- * Tombol untuk fitur yang belum ada (Replay, Alert, Compare, screenshot, rentang 1D..All) sengaja TIDAK digambar.
+ * F7: bar bawah memuat rentang 1D 5D 1M 3M 6M YTD 1Y 5Y All (logika di rangectl.ts; di sini hanya tombol + sorotan).
+ * Tombol untuk fitur yang belum ada (Replay, Alert, Compare, screenshot, go-to, gear) sengaja TIDAK digambar.
  */
 import type { DrawKind } from './draw';
 import { TOOLS } from './drawui';
 import type { DrawController } from './drawui';
 import { EXCHANGES } from './exchanges';
+import { RANGES } from './ranges';
+import type { RangeId } from './ranges';
 import { RP_DEF, RP_MAX, RP_MIN, clampRpw } from './store';
 import type { State } from './store';
 import { TFS } from './tf';
@@ -31,6 +34,8 @@ export interface LaptopCtx {
   tf: () => TF;
   page: () => 'chart' | 'watch' | 'menu';
   fs: () => boolean;
+  /** Status tombol rentang (F7): active = menyala, busy = sedang memuat data. */
+  range: () => { active: RangeId | null; busy: RangeId | null };
   act: {
     setTf: (id: string) => void;
     allTf: () => void;
@@ -41,6 +46,7 @@ export interface LaptopCtx {
     layout: () => void;
     fullscreen: () => void;
     watch: () => void;
+    range: (id: RangeId) => void;
     /** Simpan lebar panel kanan (px) setelah diseret / diatur keyboard / direset. */
     panelWidth: (w: number) => void;
   };
@@ -119,6 +125,7 @@ export class LaptopUi {
   private lockBtn: HTMLButtonElement;
   private hideBtn: HTMLButtonElement;
   private clock: HTMLElement;
+  private rangeBtns: HTMLButtonElement[] = [];
   private cats: CatBtn[] = [];
   private tfSig = '';
   private fly: { el: HTMLElement; owner: HTMLElement } | null = null;
@@ -188,9 +195,12 @@ export class LaptopUi {
     const trash: HTMLButtonElement = rb('Remove drawings', 'trash', () => this.openTrash(trash), { 'data-act': 'trash' }, 'fly');
     this.left.append(this.magBtn, this.lockBtn, this.hideBtn, trash);
 
-    /* ---- bar bawah (bar skala dipasang saat mount; rentang 1D..All = F7) ---- */
+    /* ---- bar bawah: rentang 1D..All (F7) | jam | bar skala (dipasang saat mount) ---- */
+    this.rangeBtns = RANGES.map(r =>
+      h('button', { class: 'rg', 'data-r': r.id, title: r.title, 'aria-label': 'Range: ' + r.title, 'aria-pressed': 'false', 'aria-busy': 'false', onClick: () => act.range(r.id) }, r.id),
+    );
     this.clock = h('span', { class: 'lt-clock', title: 'Chart time' });
-    this.bottom = h('div', { class: 'lt-bottom' }, h('span', { class: 'grow' }), this.clock);
+    this.bottom = h('div', { class: 'lt-bottom' }, h('div', { class: 'lt-ranges', role: 'group', 'aria-label': 'Date range' }, ...this.rangeBtns), h('span', { class: 'grow' }), this.clock);
 
     /* ---- panel kanan (tabel watchlist) + splitter seret lebar + rail kanan (F6; hanya ikon yang benar-benar berfungsi) ---- */
     this.split = h('div', { class: 'lt-split', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize panel', title: 'Drag to resize (double-click to reset)', tabindex: '0', 'aria-valuemin': RP_MIN });
@@ -277,6 +287,16 @@ export class LaptopUi {
     this.flip(this.railWatch, st.rp, 'tvwatch', 'tvwatch');
     this.flip(this.fsBtn, this.c.fs(), 'unfull', 'full');
     this.menuBtn.classList.toggle('on', this.c.page() === 'menu');
+    const rs = this.c.range();
+    for (const b of this.rangeBtns) {
+      const id = b.getAttribute('data-r');
+      const on = rs.active === id;
+      const busy = rs.busy === id;
+      b.classList.toggle('on', on);
+      b.classList.toggle('busy', busy);
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-busy', String(busy));
+    }
     this.tick();
   }
 

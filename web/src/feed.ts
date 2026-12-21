@@ -4,6 +4,8 @@ import type { Candle, Market, TF, Tick } from './types';
 import { WS } from './ws';
 
 export type FeedStatus = 'loading' | 'live' | 'poll' | 'error';
+/** Hasil loadUntil: ok = tercapai; done = riwayat habis; cap = batas bar; fail = gagal berulang; stale = pasar/TF berganti; cancel = dibatalkan. */
+export type UntilResult = 'ok' | 'done' | 'cap' | 'fail' | 'stale' | 'cancel';
 
 /**
  * Sumber candle: halaman awal + halaman lama (geser ke kiri) + live.
@@ -108,6 +110,39 @@ export class Feed {
         this.olderAfter = Date.now() + 2000;
       }
     }
+  }
+
+  /**
+   * Muat halaman lama berulang sampai bar tertua <= untilMs (tombol rentang F7). Berhenti lebih awal bila: riwayat habis ('done'),
+   * jumlah bar >= maxBars ('cap'), 3x gagal beruntun ('fail'), pasar/TF berganti ('stale') atau cancelled() true ('cancel').
+   * Tiap halaman tetap lewat onPrepend (pandangan chart dipertahankan), jadi hasil sebagian tidak hilang bila berhenti di tengah.
+   */
+  async loadUntil(untilMs: number, maxBars: number, cancelled: () => boolean): Promise<UntilResult> {
+    const gen = this.gen;
+    let fails = 0;
+    for (;;) {
+      if (gen !== this.gen || !this.candles.length) return 'stale';
+      if (cancelled()) return 'cancel';
+      if (this.candles[0].time <= untilMs) return 'ok';
+      if (this.exhausted()) return 'done';
+      if (this.candles.length >= maxBars) return 'cap';
+      // loadOlder lain (dipicu geser chart) sedang jalan, atau masa tunggu setelah gagal: tunggu, lalu cek ulang semuanya
+      const wait = this.older === 'busy' ? 40 : this.olderAfter - Date.now();
+      if (wait > 0) {
+        await new Promise(r => setTimeout(r, Math.min(wait, 500)));
+        continue;
+      }
+      const n0 = this.candles.length;
+      await this.loadOlder();
+      if (gen !== this.gen) return 'stale';
+      if (this.candles.length > n0 || this.exhausted()) fails = 0;
+      else if (++fails >= 3) return 'fail';
+    }
+  }
+
+  /** Riwayat lama habis (halaman terakhir kosong). Lewat metode supaya TS tidak menyempitkan this.older melewati await. */
+  private exhausted(): boolean {
+    return this.older === 'done';
   }
 
   /* --------------------------- live --------------------------- */

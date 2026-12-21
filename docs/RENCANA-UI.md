@@ -74,7 +74,7 @@ CSS grid: `top` (toolbar) / `left` (rail gambar 40-46 px) / `chart` / `right` (p
 - [x] F4 Watchlist HP: multi daftar, baris TV-like, avatar huruf, bendera, Add Symbol. (Sesi #30: `lists.ts` + `watchui.ts`; menu ••• = Edit symbols / Rename list / Delete list; ≡ = sheet My lists; bendera lewat tekan-tahan/klik kanan atau mode edit; tab bendera = daftar turunan.)
 - [x] F5 Mode Laptop: grid, top toolbar, rail kiri + flyout, bar bawah (jam, skala). (Sesi #31: `laptop.ts`; TANPA tombol palsu = screenshot/range/Replay/Alert/Compare/gear TIDAK digambar (datang di F11/F7/Phase 2), ☰ Menu = dialog setelan tunggal; panel kanan SEMENTARA = watchlist HP dipakai ulang, F6 menggantinya; kunci semua / sembunyikan semua / magnet / hapus-flyout nyata; tes HP asli menunggu.)
 - [x] F6 Panel kanan laptop: watchlist tabel, splitter, rail kanan. (Sesi #32: `watchui.ts` `setTable` = tabel Symbol/Last/Chg% + sort, header "Watchlist ▾ + ···"; splitter seret lebar `st.rpw` bawaan 320, 260-560; rail kanan hanya tombol Watchlist (Object Tree = F10, Alert = Phase 2: tanpa ikon palsu).)
-- [ ] F7 Range 1D..All (set rentang + `loadOlder` sampai menutup).
+- [x] F7 Range 1D..All (set rentang + `loadOlder` sampai menutup). (Sesi #33: `ranges.ts` murni + `rangectl.ts` + `feed.loadUntil` + `chart.showFrom`; 9 tombol di bar bawah laptop; batas 20000 bar -> berhenti + toast; TF tidak diganti otomatis; sorotan padam bila digeser/di-zoom.)
 - [ ] F8 Mouse/keyboard laptop: pintasan, menu konteks, tooltip, Space-pan.
 - [ ] F9 Style gambar (model v2, toolbar melayang gambar terpilih, warna rect zona).
 - [ ] F10 Alat Posisi Long/Short TP1..TP4 + Object Tree.

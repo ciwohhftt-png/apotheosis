@@ -365,3 +365,14 @@ html.lt-dragging,html.lt-dragging *{cursor:col-resize!important;-webkit-user-sel
   #pg-watch.tbl .row:hover{background:var(--hover)}
   #pg-watch.tbl .row.sel:hover{background:var(--sel)}
 }
+/* ---- F7: rentang 1D 5D 1M 3M 6M YTD 1Y 5Y All di bar bawah laptop ---- */
+.lt-ranges{display:flex;align-items:center;gap:0;flex:none}
+.rg{flex:none;height:24px;min-width:30px;padding:0 7px;border-radius:var(--r1);font-size:12px;font-weight:500;color:var(--mut);white-space:nowrap}
+.rg.on{color:var(--acc);background:var(--sel)}
+.rg.busy{animation:rgpulse 1s ease-in-out infinite}
+@keyframes rgpulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.rg.busy{animation:none;opacity:.55}}
+@media (hover:hover){
+  .rg:hover{background:var(--hover);color:var(--fg)}
+  .rg.on:hover{background:var(--sel);color:var(--acc)}
+}

@@ -4,6 +4,7 @@ import { DrawController } from './drawui';
 import { EXCHANGES } from './exchanges';
 import { Feed } from './feed';
 import { LaptopUi } from './laptop';
+import { RangeCtl } from './rangectl';
 import { initLayout, layoutMode, setLayoutPref } from './layout';
 import type { LayoutMode } from './layout';
 import type { FeedStatus } from './feed';
@@ -189,6 +190,7 @@ const lt = new LaptopUi({
   tf: () => tf,
   page: () => page,
   fs: () => fs,
+  range: () => ranges,
   act: {
     setTf: id => setTf(id),
     allTf: () => openAllTf(),
@@ -199,11 +201,21 @@ const lt = new LaptopUi({
     layout: () => openLayout(),
     fullscreen: () => toggleFs(),
     watch: () => setRp(!st.rp),
+    range: id => void ranges.go(id),
     panelWidth: w => {
       st.rpw = w;
       save();
     },
   },
+});
+/* Tombol rentang bar bawah (F7): muat data lama sampai menutup + atur pandangan; sorotan padam bila pandangan berubah. */
+const ranges: RangeCtl = new RangeCtl({
+  feed,
+  view,
+  tz: () => st.tz,
+  changed: () => lt.sync(),
+  notify: m => toast(m),
+  applied: () => syncAuto(),
 });
 draw.onSync = () => {
   undoBtn.disabled = !draw.canUndo;
@@ -265,8 +277,19 @@ function placeBar(): void {
 const syncAuto = () => void setTimeout(() => scaleBtns[0].classList.toggle('on', st.scale === 'auto' && view.isAuto()), 50);
 chartEl.addEventListener('touchend', syncAuto);
 chartEl.addEventListener('pointerup', syncAuto);
+/* Pengguna menyentuh / memutar roda chart saat rentang masih memuat = mengambil alih pandangan: batalkan penerapannya. */
+for (const ev of ['pointerdown', 'wheel'] as const)
+  chartEl.addEventListener(
+    ev,
+    () => {
+      ranges.cancel(true);
+      view.releaseOlder();
+    },
+    { passive: true },
+  );
 
 feed.onReset = cs => {
+  ranges.cancel();
   view.setData(cs, true);
   msgEl.textContent = '';
   updateHeader();
@@ -772,4 +795,4 @@ void markets
   });
 void refreshTickers();
 
-(window as any).__apo = { feed, view, st, draw, markets, tickers, watch: watchPage, lt, openMarket, setTf, setType, showPage, setRp, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };
+(window as any).__apo = { feed, view, st, draw, markets, tickers, watch: watchPage, lt, ranges, openMarket, setTf, setType, showPage, setRp, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };

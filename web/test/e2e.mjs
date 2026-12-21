@@ -64,6 +64,12 @@ if (process.env.TEST_ONLY === 'f6') {
   finish();
 }
 
+if (process.env.TEST_ONLY === 'f7') {
+  section('S F7');
+  await f7Suite();
+  finish();
+}
+
 if (process.env.TEST_ONLY === 'f') {
   section('P Tahap F');
   await fSuite();
@@ -71,6 +77,7 @@ if (process.env.TEST_ONLY === 'f') {
   await f4Suite();
   await f5Suite();
   await f6Suite();
+  await f7Suite();
   finish();
 }
 
@@ -507,6 +514,7 @@ await f3Suite();
 await f4Suite();
 await f5Suite();
 await f6Suite();
+await f7Suite();
 finish();
 
 /* ============ P. Tahap F: layout phone/laptop ============ */
@@ -2881,6 +2889,329 @@ async function f6Suite() {
     await page.tap('.lt-rail [data-act=watch]');
     await sleep(300);
     await page.screenshot({ path: OUT + '/f6-landscape.png' });
+    ok(errors.length === 0, 'tanpa error/warning konsol (landscape)', errors.slice(0, 4).join(' | '));
+    await ctx.close();
+  }
+  await browser.close();
+  mock.close();
+}
+
+async function f7Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F7 ' + n, x);
+  // ---- unit: ranges.ts ----
+  await build({ entryPoints: [path.join(HERE, '../src/ranges.ts')], bundle: true, format: 'esm', outfile: path.join(OUT, 'ranges7.mjs'), logLevel: 'silent' });
+  const R = await import(pathToFileURL(path.join(OUT, 'ranges7.mjs')).href);
+  const U = (y, m, d, h = 0, mi = 0) => Date.UTC(y, m - 1, d, h, mi);
+  {
+    ok(R.RANGES.map(r => r.id).join() === '1D,5D,1M,3M,6M,YTD,1Y,5Y,All' && R.RANGES.every(r => r.title.length > 2), 'unit: daftar rentang 1D 5D 1M 3M 6M YTD 1Y 5Y All + judul', R.RANGES.map(r => r.id).join());
+    const e = U(2026, 12, 21, 18);
+    ok(R.rangeStart('1D', e, 'utc') === e - 864e5 && R.rangeStart('5D', e, 'utc') === e - 5 * 864e5, 'unit: 1D/5D = 24/120 jam persis');
+    ok(R.rangeStart('1M', e, 'utc') === U(2026, 11, 21, 18) && R.rangeStart('3M', e, 'utc') === U(2026, 9, 21, 18) && R.rangeStart('6M', e, 'utc') === U(2026, 6, 21, 18) && R.rangeStart('1Y', e, 'utc') === U(2025, 12, 21, 18) && R.rangeStart('5Y', e, 'utc') === U(2021, 12, 21, 18), 'unit: bulan/tahun = kalender UTC, jam tetap');
+    ok(R.rangeStart('1M', U(2026, 3, 31, 12), 'utc') === U(2026, 2, 28, 12) && R.rangeStart('1M', U(2028, 3, 31, 12), 'utc') === U(2028, 2, 29, 12), 'unit: 1M dijepit ke akhir bulan (28/29 Feb)');
+    ok(R.rangeStart('3M', U(2026, 5, 31), 'utc') === U(2026, 2, 28) && R.rangeStart('6M', U(2026, 8, 31), 'utc') === U(2026, 2, 28) && R.rangeStart('1M', U(2026, 1, 15), 'utc') === U(2025, 12, 15) && R.rangeStart('3M', U(2026, 1, 31), 'utc') === U(2025, 10, 31), 'unit: 3M/6M dijepit dan melewati pergantian tahun');
+    ok(R.rangeStart('1Y', U(2028, 2, 29), 'utc') === U(2027, 2, 28) && R.rangeStart('5Y', U(2028, 2, 29), 'utc') === U(2023, 2, 28), 'unit: 1Y/5Y dari 29 Feb jatuh ke 28 Feb');
+    ok(R.rangeStart('YTD', e, 'utc') === U(2026, 1, 1) && R.rangeStart('YTD', U(2027, 1, 1), 'utc') === U(2026, 1, 1) && R.rangeStart('YTD', U(2027, 1, 1, 1), 'utc') === U(2027, 1, 1), 'unit: YTD = 1 Jan tahun bar terakhir; ujung bar tepat 1 Jan masih milik tahun lalu');
+    ok(R.rangeStart('All', e, 'utc') === null && R.rangeStart('All', e, 'local') === null, 'unit: All = null (semua data)');
+    const D4 = [{ time: 10 }, { time: 20 }, { time: 30 }, { time: 40 }];
+    ok([5, 10, 11, 20, 40, 41].map(v => R.lowerBound(D4, v)).join() === '0,0,1,1,3,4' && R.lowerBound([], 7) === 0, 'unit: lowerBound = indeks bar pertama dengan waktu >= nilai');
+    ok(R.RANGE_MAX_BARS === 20000 && R.NEAR_EDGE === 40 && R.EDGE_BARS > R.NEAR_EDGE && R.MIN_VISIBLE === 10, 'unit: konstanta (batas 20000 bar; cadangan > ambang muat-lama 40)');
+  }
+
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const mk = async (opts, droid = false) => {
+    const ctx = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'Asia/Jakarta', locale: 'en-US', ...opts });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
+    await page.addInitScript(d => { if (d) window.ApoAndroid = { setBars() {}, openExternal() {}, setLandscape() {} }; }, droid);
+    await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+    await page.goto(mock.url);
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    await sleep(700);
+    return { ctx, page, errors };
+  };
+  const H1 = 3600e3;
+  const D1 = 864e5;
+  const olderReqs = () => mock.requests.filter(u => u.includes('/v5/market/kline') && /[?&]end=/.test(u)).length;
+  const geo = (page, sel) => page.evaluate(s => {
+    const e = document.querySelector(s);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height, vis: getComputedStyle(e).display !== 'none' && r.width > 0 && r.height > 0 };
+  }, sel);
+  /** Status tombol + data + rentang terlihat. */
+  const S = page => page.evaluate(() => {
+    const d = __apo.view.data;
+    const q = c => [...document.querySelectorAll('.rg' + c)].map(b => b.dataset.r);
+    return { n: __apo.feed.candles.length, vn: d.length, on: q('.on'), busy: q('.busy'), pressed: q('[aria-pressed=true]'), tf: __apo.st.tf, status: __apo.feed.status };
+  });
+  /** Bar terlihat pertama (indeks pembulatan atas dari tepi kiri) + tepi kanan. */
+  const V = page => page.evaluate(() => {
+    const r = __apo.view.chart.timeScale().getVisibleLogicalRange();
+    const d = __apo.view.data;
+    const i = Math.max(0, Math.ceil(r.from));
+    return { from: r.from, to: r.to, i, t: d[i].time, prev: i > 0 ? d[i - 1].time : null, n: d.length };
+  });
+  const settle = (page, id, ms = 25000) => waitFor(async () => { const s = await S(page); return s.on.join() === id && !s.busy.length; }, ms);
+  const startOk = async (page, id, ms, tz = 'local') => {
+    const last = await page.evaluate(() => __apo.feed.candles[__apo.feed.candles.length - 1].time);
+    const start = R.rangeStart(id, last + ms, tz);
+    const v = await V(page);
+    return start == null ? v.i === 0 : v.t >= start && (v.prev === null || v.prev < start);
+  };
+  const toTf = async (page, id, min = 1000) => {
+    await page.evaluate(id => __apo.setTf(id), id);
+    return waitFor(async () => { const s = await S(page); return s.tf === id && s.n >= Math.min(min, 100) && s.status !== 'loading'; }, 12000);
+  };
+  const noGaps = (page, ms) => page.evaluate(ms => { const d = __apo.view.data; for (let i = 1; i < d.length; i++) if (d[i].time - d[i - 1].time !== ms) return false; return true; }, ms);
+  const toastText = page => page.evaluate(() => document.querySelector('.toast.on')?.textContent || '');
+  /** Muat ulang TF (via TF lain) supaya kembali hanya 1000 bar. */
+  const fresh = async (page, id = '1h') => ((await toTf(page, id === '4h' ? '1h' : '4h')) && (await toTf(page, id)));
+
+  /* ================= Desktop 1440x900 (mouse) ================= */
+  {
+    const { ctx, page, errors } = await mk({ viewport: { width: 1440, height: 900 } });
+    ok((await page.evaluate(() => document.documentElement.dataset.layout)) === 'laptop', 'layar lebar = mode laptop');
+    // --- bar ---
+    const ids = await page.$$eval('.lt-bottom .rg', b => b.map(x => x.textContent));
+    ok(ids.join() === '1D,5D,1M,3M,6M,YTD,1Y,5Y,All', 'bar bawah: 9 tombol rentang berurutan', ids.join());
+    ok((await page.getAttribute('.lt-ranges', 'role')) === 'group' && (await page.getAttribute('.lt-ranges', 'aria-label')) === 'Date range', 'kelompok rentang: role=group + label');
+    ok((await page.getAttribute('.rg[data-r="YTD"]', 'title')) === 'Year to date' && (await page.getAttribute('.rg[data-r="All"]', 'aria-label')) === 'Range: All data' && (await page.getAttribute('.rg[data-r="1D"]', 'aria-label')) === 'Range: 1 day', 'title + aria-label tiap tombol');
+    let s = await S(page);
+    ok(!s.on.length && !s.busy.length && !s.pressed.length, 'awal: tidak ada tombol menyala / sibuk / aria-pressed');
+    const gr = await geo(page, '.lt-ranges'), gb = await geo(page, '.lt-bottom'), gc = await geo(page, '.lt-clock'), gs = await geo(page, '.lt-bottom .scales');
+    ok(gr.vis && gb.h === 28 && gr.x < 30 && gr.x + gr.w < gc.x && gc.x + gc.w <= gs.x + 1 && gr.h <= 28, 'tata letak: rentang di kiri, lalu jam, lalu Auto/Log/% (tanpa tumpang tindih; tinggi bar tetap 28)', JSON.stringify({ gr, gb, gc, gs }));
+
+    // --- 1D / 5D / 1M: sudah ada di 1000 bar awal ---
+    const q0 = olderReqs();
+    await page.click('.rg[data-r="1D"]');
+    ok(await settle(page, '1D'), '1D: tombol menyala');
+    await sleep(250);
+    s = await S(page);
+    let v = await V(page);
+    ok(s.on.length === 1 && s.pressed.join() === '1D' && !s.busy.length, '1D: hanya satu tombol menyala + aria-pressed');
+    ok(await startOk(page, '1D', H1), '1D: bar terlihat pertama = bar pertama dengan waktu >= akhir - 24 jam', JSON.stringify(v));
+    ok(Math.abs(v.to - (s.n - 1 + 6)) < 0.6 && Math.abs(v.to - v.from - 29.5) < 0.6, '1D: tepi kanan = bar terakhir + 6 bar kosong (24 bar + sisa)', JSON.stringify(v));
+    for (const id of ['5D', '1M']) {
+      await page.click(`.rg[data-r="${id}"]`);
+      ok(await settle(page, id), `${id}: menyala (tombol sebelumnya padam)`);
+      await sleep(250);
+      ok(await startOk(page, id, H1), `${id}: awal rentang tepat`, JSON.stringify(await V(page)));
+    }
+    ok(olderReqs() === q0 && (await S(page)).n === 1000, '1D/5D/1M muat di 1000 bar awal: tanpa permintaan halaman lama');
+    ok((await page.evaluate(() => __apo.view.isAuto())) === true, 'sumbu harga otomatis setelah rentang diterapkan');
+
+    // --- 3M: perlu memuat 2 halaman; tombol sibuk selama memuat ---
+    mock.ctl.delay = 300;
+    await page.click('.rg[data-r="3M"]');
+    ok(await waitFor(async () => (await S(page)).busy.join() === '3M', 2000), '3M: tombol sibuk (.busy) selama memuat');
+    s = await S(page);
+    ok(!s.on.length && (await page.getAttribute('.rg[data-r="3M"]', 'aria-busy')) === 'true', '3M: selama memuat tanpa sorotan; aria-busy=true');
+    ok(await settle(page, '3M'), '3M: selesai = menyala, tidak sibuk');
+    mock.ctl.delay = 0;
+    await sleep(300);
+    s = await S(page);
+    ok(s.n === 3000 && s.vn === 3000, '3M: dimuat 2 halaman (1000 -> 3000) dan chart menerimanya', String(s.n));
+    ok((await page.getAttribute('.rg[data-r="3M"]', 'aria-busy')) === 'false', '3M: aria-busy kembali false');
+    ok(await startOk(page, '3M', H1), '3M: awal rentang tepat', JSON.stringify(await V(page)));
+    ok(await noGaps(page, H1), '3M: data urut naik tanpa celah/duplikat setelah 2 halaman');
+    const q1 = olderReqs();
+    await sleep(900);
+    ok(olderReqs() === q1 && (await S(page)).n === 3000, '3M: menerapkan rentang tidak memicu muat-lama tambahan (cadangan bar > ambang)');
+    ok((await S(page)).on.join() === '3M', '3M: sorotan bertahan setelah halaman diprepend');
+
+    // --- klik tombol lain saat memuat = batal ---
+    mock.ctl.delay = 350;
+    await page.click('.rg[data-r="1Y"]');
+    ok(await waitFor(async () => (await S(page)).busy.join() === '1Y', 2000), '1Y: mulai memuat (sibuk)');
+    await sleep(500);
+    await page.click('.rg[data-r="1D"]');
+    ok(await waitFor(async () => { const x = await S(page); return x.on.join() === '1D' && !x.busy.length; }, 3000), 'klik 1D saat 1Y memuat: 1Y batal, 1D langsung menyala');
+    const qb = olderReqs();
+    await sleep(1700);
+    s = await S(page);
+    ok(olderReqs() === qb && s.n < 9000, 'pemuatan 1Y berhenti setelah dibatalkan (tak ada permintaan baru)', `${olderReqs() - qb} baru, n=${s.n}`);
+    ok(s.on.join() === '1D' && !s.busy.length, 'halaman yang masih terbang tidak memadamkan 1D (pandangan dipertahankan saat prepend)', JSON.stringify(s));
+    mock.ctl.delay = 0;
+
+    // --- menyentuh chart saat memuat = ambil alih pandangan ---
+    ok(await fresh(page), 'TF 1h dimuat ulang (1000 bar)');
+    mock.ctl.delay = 350;
+    await page.click('.rg[data-r="6M"]');
+    ok(await waitFor(async () => (await S(page)).busy.join() === '6M', 2000), '6M: sibuk');
+    await page.mouse.move(400, 300);
+    await page.mouse.down();
+    await page.mouse.up();
+    ok(await waitFor(async () => !(await S(page)).busy.length, 2000), 'menyentuh chart saat memuat: pemuatan batal (tidak sibuk)');
+    await sleep(1200);
+    s = await S(page);
+    ok(!s.on.length && !s.busy.length, 'dibatalkan oleh chart: rentang tidak diterapkan, tanpa sorotan', JSON.stringify(s));
+    mock.ctl.delay = 0;
+
+    // --- geser / zoom memadamkan sorotan; lebar chart berubah tidak ---
+    await page.click('.rg[data-r="1M"]');
+    ok(await settle(page, '1M'), '1M menyala lagi');
+    await sleep(300);
+    await page.focus('.lt-split');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
+    await sleep(700);
+    ok((await S(page)).on.join() === '1M', 'splitter: chart menyempit 64 px TIDAK memadamkan sorotan (jarak bar + offset kanan tetap)');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+    await sleep(500);
+    ok((await S(page)).on.join() === '1M', 'splitter dikembalikan: sorotan tetap');
+    await page.evaluate(() => __apo.view.chart.timeScale().scrollToPosition(-40, false));
+    ok(await waitFor(async () => !(await S(page)).on.length, 2500), 'menggeser chart memadamkan sorotan');
+    await page.click('.rg[data-r="1M"]');
+    ok(await settle(page, '1M'), '1M diterapkan ulang setelah digeser');
+    await sleep(300);
+    await page.evaluate(() => __apo.view.chart.timeScale().applyOptions({ barSpacing: 3 }));
+    ok(await waitFor(async () => !(await S(page)).on.length, 2500), 'zoom (jarak bar berubah) memadamkan sorotan');
+
+    // --- keyboard ---
+    await page.focus('.rg[data-r="5D"]');
+    await page.keyboard.press('Enter');
+    ok(await settle(page, '5D'), 'keyboard: Enter pada tombol terfokus menerapkan rentang');
+    await page.focus('.rg[data-r="1M"]');
+    await page.keyboard.press('Space');
+    ok(await settle(page, '1M'), 'keyboard: Space pada tombol terfokus menerapkan rentang');
+
+    // --- ganti TF memadamkan sorotan; TF besar: rentang lebih sempit dari MIN_VISIBLE ---
+    ok(await toTf(page, '4h'), 'TF 4h termuat');
+    ok(!(await S(page)).on.length, 'ganti TF memadamkan sorotan');
+    await page.click('.rg[data-r="3M"]');
+    ok(await settle(page, '3M'), '3M pada 4h menyala (540 bar, sudah ada)');
+    await sleep(250);
+    ok(await startOk(page, '3M', 4 * H1), '3M pada 4h: awal rentang tepat', JSON.stringify(await V(page)));
+    ok(await toTf(page, '1D'), 'TF 1D termuat');
+    await page.click('.rg[data-r="1D"]');
+    ok(await settle(page, '1D'), '1D pada TF 1D menyala');
+    await sleep(250);
+    v = await V(page);
+    ok(v.to - v.from >= 15 && v.i === v.n - 10, '1D pada TF 1D: minimal 10 bar terlihat (bukan 1 candle raksasa)', JSON.stringify(v));
+
+    // --- 5Y / All pada TF 1D: riwayat habis ---
+    await page.click('.rg[data-r="5Y"]');
+    ok(await settle(page, '5Y'), '5Y pada 1D: menyala');
+    await sleep(250);
+    s = await S(page);
+    v = await V(page);
+    const nBars = Math.floor((startOf(Date.now(), D1) - LISTED) / D1) + 1;
+    ok(s.n === nBars && v.i === 0 && v.from < 0 && Math.abs(v.to - (s.n - 1 + 6)) < 0.6, '5Y pada 1D: riwayat habis (sejak listing) -> seluruh data terlihat', JSON.stringify({ n: s.n, nBars, v }));
+    ok(!(await toastText(page)), '5Y: riwayat habis = tanpa pemberitahuan (bukan batas/kegagalan)', await toastText(page));
+    await page.click('.rg[data-r="All"]');
+    ok(await settle(page, 'All'), 'All pada 1D: menyala (5Y padam)');
+    const qd = olderReqs();
+    await sleep(800);
+    s = await S(page);
+    ok(s.n === nBars && olderReqs() === qd, 'riwayat habis: tidak ada permintaan lagi, jumlah bar tetap', JSON.stringify({ n: s.n, nBars }));
+
+    // --- YTD mengikuti zona waktu chart (pada TF 1h) ---
+    ok(await toTf(page, '1h'), 'TF 1h termuat');
+    await page.click('.rg[data-r="YTD"]');
+    ok(await settle(page, 'YTD', 30000), 'YTD menyala');
+    await sleep(250);
+    {
+      const x = await page.evaluate(() => {
+        const d = __apo.view.data;
+        const end = d[d.length - 1].time + 3600e3;
+        const y = new Date(end - 1).getFullYear();
+        const r = __apo.view.chart.timeScale().getVisibleLogicalRange();
+        const i = Math.max(0, Math.ceil(r.from));
+        return { y, start: new Date(y, 0, 1).getTime(), t: d[i].time, prev: i ? d[i - 1].time : null };
+      });
+      ok(x.t >= x.start && x.prev < x.start && x.start === Date.UTC(x.y - 1, 11, 31, 17), 'YTD (zona lokal Jakarta): mulai 1 Jan 00:00 WIB = 31 Des 17:00 UTC', JSON.stringify(x));
+      await page.evaluate(() => { __apo.st.tz = 'utc'; });
+      await page.click('.rg[data-r="YTD"]');
+      ok(await settle(page, 'YTD'), 'YTD (UTC) menyala');
+      await sleep(250);
+      const z = await page.evaluate(() => {
+        const d = __apo.view.data;
+        const r = __apo.view.chart.timeScale().getVisibleLogicalRange();
+        const i = Math.max(0, Math.ceil(r.from));
+        return { t: d[i].time, prev: d[i - 1].time };
+      });
+      ok(z.t === Date.UTC(x.y, 0, 1) && z.prev === Date.UTC(x.y - 1, 11, 31, 23), 'YTD (zona UTC): mulai 1 Jan 00:00 UTC', JSON.stringify(z));
+      await page.evaluate(() => { __apo.st.tz = 'local'; });
+    }
+
+    // --- gagal muat: pesan + tetap menampilkan apa yang ada ---
+    ok(await fresh(page), 'TF 1h dimuat ulang (1000 bar)');
+    await sleep(300);
+    mock.ctl.failKline = true;
+    await page.click('.rg[data-r="1Y"]');
+    ok(await waitFor(async () => (await S(page)).busy.join() === '1Y', 2000), 'gagal muat: tombol sibuk saat mencoba');
+    ok(await settle(page, '1Y', 20000), 'gagal muat: berhenti setelah 3x gagal, tetap menerapkan yang ada');
+    ok(/Couldn't load all older data/.test(await toastText(page)), 'gagal muat: pemberitahuan', await toastText(page));
+    s = await S(page);
+    v = await V(page);
+    ok(s.n === 1000 && v.i === 0 && v.from < 0, 'gagal muat: seluruh 1000 bar yang ada ditampilkan', JSON.stringify({ n: s.n, v }));
+    mock.ctl.failKline = false;
+    ok(await waitFor(async () => (await S(page)).status !== 'error', 15000), 'koneksi pulih setelah server normal lagi');
+
+    // --- All pada TF 1m: berhenti di batas bar ---
+    ok(await toTf(page, '1m'), 'TF 1m termuat');
+    await page.click('.rg[data-r="All"]');
+    ok(await settle(page, 'All', 90000), 'All pada 1m: berhenti dan menerapkan');
+    s = await S(page);
+    ok(s.n === 20000 && s.vn === 20000, 'All pada 1m: berhenti tepat di batas 20000 bar (tidak ratusan ribu, tidak ada halaman ekstra)', String(s.n));
+    ok(/^Loaded 20,000 bars \(limit\)\. Use a larger timeframe for All\.$/.test(await toastText(page)), 'All pada 1m: pemberitahuan batas', await toastText(page));
+    v = await V(page);
+    ok(v.i === 0 && v.from < 0 && v.to - v.from > 19000, 'All pada 1m: ke-20000 bar terlihat sekaligus (batas zoom-out diturunkan)', JSON.stringify(v));
+    ok((await page.evaluate(() => __apo.view.chart.timeScale().options().minBarSpacing)) < 0.3, 'minBarSpacing diturunkan agar rentang tidak terpotong');
+    const qe = olderReqs();
+    await sleep(900);
+    ok(olderReqs() === qe && (await S(page)).n === 20000, 'batas bar: chart tidak memuat halaman lama sendiri sesudahnya (ditahan)');
+    await page.mouse.move(400, 300);
+    await page.mouse.down();
+    await page.mouse.up();
+    await sleep(300);
+    await page.evaluate(() => __apo.view.chart.timeScale().setVisibleLogicalRange({ from: 5, to: 105 }));
+    ok(await waitFor(async () => (await S(page)).n === 21000, 6000), 'sesudah pengguna menyentuh chart, muat-lama otomatis berlaku lagi');
+    ok(await toTf(page, '1h'), 'kembali ke 1h');
+    ok(Math.abs((await page.evaluate(() => __apo.view.chart.timeScale().options().minBarSpacing)) - 0.3) < 1e-9, 'ganti TF memulihkan batas zoom-out 0.3');
+
+    // --- HP: tidak ada di DOM; kembali ke laptop: ada lagi ---
+    await page.evaluate(() => __apo.setLayout('phone'));
+    await sleep(500);
+    ok((await page.locator('.lt-bottom, .lt-ranges, .rg').count()) === 0, 'mode HP: bar rentang tidak ada di DOM');
+    await page.evaluate(() => __apo.setLayout('laptop'));
+    await sleep(600);
+    ok((await page.locator('.lt-bottom .rg').count()) === 9, 'kembali ke laptop: 9 tombol ada lagi');
+    await page.click('.rg[data-r="5D"]');
+    ok(await settle(page, '5D'), 'setelah bolak-balik HP/laptop: tombol masih berfungsi');
+
+    // --- bar live baru menggeser pandangan 1 bar: sorotan bertahan ---
+    await page.click('.rg[data-r="1M"]');
+    ok(await settle(page, '1M'), '1M menyala sebelum bar live');
+    await sleep(300);
+    await page.evaluate(() => {
+      const cs = __apo.feed.candles;
+      const l = cs[cs.length - 1];
+      const nb = { time: l.time + 3600e3, open: l.close, high: l.close + 5, low: l.close - 5, close: l.close + 1, volume: 1 };
+      cs.push(nb);
+      __apo.view.update(nb);
+    });
+    await sleep(600);
+    ok((await S(page)).on.join() === '1M', 'bar live baru (pandangan ikut bergeser 1 bar) tidak memadamkan sorotan');
+    await page.screenshot({ path: OUT + '/f7-desktop.png' });
+    ok(errors.length === 0, 'tanpa error/warning konsol (desktop)', errors.slice(0, 4).join(' | '));
+    await ctx.close();
+  }
+
+  /* ================= Pixel 7 landscape (sentuh), auto -> laptop ================= */
+  {
+    const { ctx, page, errors } = await mk({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+    ok((await page.evaluate(() => document.documentElement.dataset.layout)) === 'laptop' && (await page.locator('.lt-bottom .rg').count()) === 9, 'landscape: mode laptop + 9 tombol rentang');
+    await page.tap('.rg[data-r="1M"]');
+    ok(await settle(page, '1M'), 'ketuk 1M: menyala');
+    await sleep(250);
+    ok(await startOk(page, '1M', H1), 'ketuk 1M: awal rentang tepat', JSON.stringify(await V(page)));
+    await page.tap('.rg[data-r="3M"]');
+    ok(await settle(page, '3M'), 'ketuk 3M: memuat lalu menyala');
+    ok((await S(page)).n === 3000, 'ketuk 3M: 3000 bar', String((await S(page)).n));
+    await page.screenshot({ path: OUT + '/f7-landscape.png' });
     ok(errors.length === 0, 'tanpa error/warning konsol (landscape)', errors.slice(0, 4).join(' | '));
     await ctx.close();
   }
