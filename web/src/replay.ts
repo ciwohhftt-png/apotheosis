@@ -139,7 +139,7 @@ export class Replay {
     if (this.mode === 'off') return;
     void this.stopRec();
     this.pause();
-    this.anim = null;
+    this.dropAnim();
     this.cam.release();
     this.mode = 'off';
     this.shown = [];
@@ -154,7 +154,7 @@ export class Replay {
   private pick(): void {
     void this.stopRec();
     this.pause();
-    this.anim = null;
+    this.dropAnim();
     this.cam.release();
     this.e.picking();
     // pilih ulang: tampilkan lagi seluruh data supaya titik mana pun bisa diketuk
@@ -203,9 +203,15 @@ export class Replay {
     this.anim = { full: all[i], t: 0, dur, step };
     const c = forming(all[i], 0);
     this.shown.push(c);
+    this.e.view.replayLeft = 1;
     this.e.view.update(c);
     this.sync();
     return true;
+  }
+
+  private dropAnim(): void {
+    this.anim = null;
+    this.e.view.replayLeft = null;
   }
 
   private grow(dt: number): void {
@@ -213,8 +219,10 @@ export class Replay {
     a.t = Math.min(a.dur, a.t + dt);
     const c = forming(a.full, a.t / a.dur);
     this.shown[this.shown.length - 1] = c;
+    const done = a.t >= a.dur;
+    this.e.view.replayLeft = done ? (this.playing ? 0 : null) : 1 - a.t / a.dur;
     this.e.view.update(c);
-    if (a.t >= a.dur) this.anim = null;
+    if (done) this.anim = null;
   }
 
   private advance(dt: number): void {
@@ -291,7 +299,7 @@ export class Replay {
     await frame();
     let rec: Recorder | null = null;
     try {
-      rec = await Recorder.create({ panes: () => view.paneCanvases(), bg: () => THEMES[view.theme].bg, line: () => THEMES[view.theme].border });
+      rec = await Recorder.create({ panes: () => view.paneCanvases(), title: () => view.title, fg: () => (view.theme === 'dark' ? '#D1D4DC' : '#131722'), bg: () => THEMES[view.theme].bg, line: () => THEMES[view.theme].border });
     } catch {
       rec = null;
     }
@@ -338,7 +346,7 @@ export class Replay {
 
   private back(): void {
     if (this.mode !== 'on' || this.shown.length <= MIN_BARS) return;
-    this.anim = null;
+    this.dropAnim();
     this.shown.pop();
     this.e.view.refresh(this.shown);
     this.sync();

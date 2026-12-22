@@ -1,4 +1,8 @@
 # HANDOFF — Apotheosis
+<!--S43-->
+**Sesi #43 (2026-12-22) — isi video ditambah (permintaan user).** Video kini memuat judul (simbol · TF · bursa), sumbu harga kanan + label harga, dan hitung mundur. Hitung mundur saat replay disimulasikan mengikuti pembentukan candle (`ChartView.replayLeft`), ikut setelan 'Bar countdown'. Sumbu waktu tetap tidak direkam. HASIL: tsc bersih, build OK, suite base/f/draw 0 gagal, rekam dicek di Chromium. BELUM dites di HP.
+<!--/S43-->
+
 <!--S42-->
 **Sesi #42 (2026-12-22) — Replay: kamera ikut harga + rekam video (permintaan user).** `camera.ts` BARU (skala harga + geser halus; tombol Follow price, mati saat chart digeser 1 jari); candle terbentuk bertahap (`forming` di `replay.ts`; urutan O-L-H-C hanya animasi). `recorder.ts` BARU: hanya kanvas pane (tanpa sumbu/legenda/tombol; gambar user ikut) -> MP4 120 fps (WebCodecs + mp4-muxer 5.2.2), waktu video = hitungan frame, maks 3 menit; layar < 120 Hz = merekam lebih lambat dari nyata, hasil tetap normal. Java: `beginVideo/appendVideo/endVideo` (Movies/Apotheosis, Android 10+) + `setRecording` (layar menyala, refresh tertinggi). HASIL: tsc bersih, build OK, suite lama 0 gagal, check-android OK; replay+rekam diuji skrip sementara di Chromium. BELUM dites di HP (encoder H.264, simpan ke Galeri, kecepatan rekam).
 <!--/S42-->

@@ -120,12 +120,21 @@ export class ChartView {
   readonly lastBar = new LastBar({
     price: () => this.lastPrice(),
     color: () => this.lastColor(),
-    remain: () => (!this.replaying && this.data.length && this.dataTf ? nextStart(this.data[this.data.length - 1].time, this.dataTf) - Date.now() : null),
+    remain: () => {
+      if (!this.data.length || !this.dataTf) return null;
+      const t = this.data[this.data.length - 1].time;
+      const end = nextStart(t, this.dataTf);
+      // replay: hitung mundur mengikuti candle yang sedang terbentuk
+      if (this.replaying) return this.replayLeft === null ? null : (end - t) * this.replayLeft;
+      return end - Date.now();
+    },
     on: () => this.cdOn,
   });
   private cdOn: boolean;
-  /** Bar Replay aktif: hitung mundur disembunyikan. */
+  /** Bar Replay aktif: hitung mundur jam asli tidak berlaku. */
   replaying = false;
+  /** Replay: bagian bar yang belum terbentuk (1..0); null = tidak ada bar berjalan. */
+  replayLeft: number | null = null;
   private baseVal = 0;
   type: ChartType;
   private candle: CandleColors;
@@ -396,9 +405,18 @@ export class ChartView {
     this.ind.setLabels(!on);
   }
 
-  /** Kanvas tiap pane (tanpa sumbu harga/waktu): sel tengah baris tabel LWC. */
-  paneCanvases(): HTMLCanvasElement[][] {
-    return this.chart.panes().map(p => Array.from(p.getHTMLElement()?.children[1]?.querySelectorAll('canvas') ?? []));
+  /** Kanvas tiap pane: sel chart (tengah) dan sel sumbu harga kanan pada baris tabel LWC. */
+  paneCanvases(): Array<{ pane: HTMLCanvasElement[]; axis: HTMLCanvasElement[] }> {
+    return this.chart.panes().map(p => {
+      const cells = p.getHTMLElement()?.children;
+      const list = (i: number): HTMLCanvasElement[] => Array.from(cells?.[i]?.querySelectorAll('canvas') ?? []);
+      return { pane: list(1), axis: list(2) };
+    });
+  }
+
+  /** Judul legenda: simbol · TF · bursa. */
+  get title(): string {
+    return (this.lg.title.textContent ?? '').trim();
   }
 
   /** Foto chart (termasuk gambar di lapisan atas). */
