@@ -1,4 +1,16 @@
 # HANDOFF — Apotheosis
+<!--S47-->
+**Sesi #47 (2026-12-22): panel Pengaturan dibentuk mirip TV (screenshot user):** tab ikon samping, checkbox + kotak warna + dropdown, •••/Batal/Ok (X = batal). HASIL: tsc bersih, build OK, f11 16 ok, f12 11 ok, panel dicek screenshot. base/f tidak diulang sesi ini. Belum ada: tab Trading/Peringatan/Kalender. Belum dites di HP.
+<!--/S47-->
+
+<!--S46-->
+**Sesi #46 (2026-12-22): tampilan bawaan disamakan dengan setelan TV user** (`applyLook` di store.ts, `st.look=1`, berlaku sekali juga ke data lama); teks hitung mundur kontras. Sebagian cek base/f masih mengharapkan tampilan lama (lulus bila applyLook dimatikan: lihat hasil sesi). Belum dites di HP.
+<!--/S46-->
+
+<!--S45-->
+**Sesi #45 (2026-12-22): Chart settings bertab ala TradingView (screenshot user).** `web/src/chartset.ts` BARU (tab Candles/Legend/Scale/Canvas, `st.prefs`), `ChartView.setPrefs`. Tab Alerts/Events tidak dibuat (fiturnya belum ada). HASIL: tsc bersih, build OK, suite base/f/f11/f12 0 gagal (tes F11 disesuaikan). Belum dicek visual, belum dites di HP.
+<!--/S45-->
+
 <!--S44-->
 **Sesi #44 (2026-12-22) — tampilan grafik dirapikan (permintaan user "lebih bagus").** Latar gelap bergradasi, grid lebih halus, jarak bar 7->8, volume lebih pendek/transparan, pane harga stretch 3->4, judul video dua baris. HASIL: tsc bersih, build OK, suite base/draw/f/f8 0 gagal (tes F8 disesuaikan ke 8 px/bar). Menunggu pendapat user soal gaya.
 <!--/S44-->

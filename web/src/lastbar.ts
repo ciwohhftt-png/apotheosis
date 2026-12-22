@@ -31,6 +31,7 @@ export function axisLabelH(fontSize = AXIS_FS): number {
 export class LastBar implements ISeriesPrimitive<Time> {
   private p: any = null;
   private show = false;
+  fs = AXIS_FS;
   private fy = 0;
   private txt = '';
   private col = '#787B86';
@@ -41,7 +42,7 @@ export class LastBar implements ISeriesPrimitive<Time> {
     coordinate: () => -1e6,
     fixedCoordinate: () => this.fy,
     text: () => this.txt,
-    textColor: () => '#FFFFFF',
+    textColor: () => (parseInt(this.col.slice(1, 3), 16) * 0.3 + parseInt(this.col.slice(3, 5), 16) * 0.59 + parseInt(this.col.slice(5, 7), 16) * 0.11 > 160 ? '#000000' : '#FFFFFF'),
     backColor: () => this.col,
     visible: () => this.show,
     tickVisible: () => false,
@@ -69,7 +70,7 @@ export class LastBar implements ISeriesPrimitive<Time> {
     if (pr === null || rem === null || rem < 0) return;
     const y = p.series.priceToCoordinate(pr);
     if (y === null || y < 0 || y > p.chart.paneSize(0).height) return;
-    this.fy = y + axisLabelH();
+    this.fy = y + axisLabelH(this.fs);
     this.txt = fmtCountdown(rem);
     this.col = e.color();
     this.show = true;

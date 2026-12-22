@@ -13,12 +13,15 @@ import {
   PriceScaleMode,
   TickMarkType,
   createChart,
+  createTextWatermark,
 } from 'lightweight-charts';
 import type { IChartApi, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts';
 import type { IndCfg } from './indicators';
 import { DrawStore } from './draw';
 import { DrawLayer } from './drawview';
 import { Indicators } from './indview';
+import { PREF_DEF } from './chartset';
+import type { Prefs } from './chartset';
 import { AXIS_FS, LastBar } from './lastbar';
 import { MIN_VISIBLE, NEAR_EDGE, lowerBound } from './ranges';
 import { nextStart } from './tf';
@@ -141,6 +144,8 @@ export class ChartView {
   private baseVal = 0;
   type: ChartType;
   private candle: CandleColors;
+  private prefs: Prefs = PREF_DEF;
+  private mark: { detach(): void } | null = null;
   theme: ThemeName;
   tz: 'local' | 'utc';
   market: Market | null = null;
@@ -291,7 +296,8 @@ export class ChartView {
     const c = this.data[i];
     if (t === 'baseline') return c.close >= this.baseVal ? UP : DN;
     const b = t === 'ha' && this.ha[i] ? this.ha[i] : c;
-    return b.close >= b.open ? k.bUp : k.bDn;
+    const ref = this.prefs.prev ? (t === 'ha' ? this.ha[i - 1]?.close : this.data[i - 1]?.close) : undefined;
+    return b.close >= (ref ?? b.open) ? k.bUp : k.bDn;
   }
 
   /** Minta data lama; kalau sedang masa tenang (setelah setData/prepend), tunda lalu cek ulang rentang yang tampil. */
@@ -318,10 +324,11 @@ export class ChartView {
     this.chart.priceScale('right').applyOptions({ autoScale: true });
     this.tf = tf;
     this.tick = m.tick;
-    this.dec = decimalsOf(m.tick);
+    this.dec = this.prefs.prec ? this.prefs.prec - 1 : decimalsOf(m.tick);
     this.applyPriceFormat();
     this.chart.timeScale().applyOptions({ timeVisible: tf.ms < 864e5 });
     this.lg.title.textContent = ` ${nameOf(m)} · ${tf.id} · ${EX_NAME[m.ex]}`;
+    this.applyMark();
   }
 
   setStatus(s: string): void {
@@ -337,7 +344,7 @@ export class ChartView {
     if (reset) this.holdOlder = false;
     // reset dulu SEBELUM data diganti: offset lama bisa jauh di kiri, dan scrollToRealTime() beranimasi
     // (frame-frame antara akan terlihat seperti "di ujung kiri" dan memicu muat-lama yang tak perlu).
-    if (reset) this.chart.timeScale().applyOptions({ barSpacing: SPACING, rightOffset: RIGHT_OFFSET, minBarSpacing: MIN_SPACING });
+    if (reset) this.chart.timeScale().applyOptions({ barSpacing: SPACING, rightOffset: this.prefs.right, minBarSpacing: MIN_SPACING });
     this.data = cs;
     this.dataTf = this.tf;
     this.dataKey = this.market ? keyOf(this.market) : '';
@@ -383,11 +390,64 @@ export class ChartView {
   /** Ganti warna candle: seri harga, volume, label harga terakhir, legenda. */
   setCandle(k: CandleColors): void {
     this.candle = k;
-    if (this.type !== 'line' && this.type !== 'area' && this.type !== 'baseline') this.main.applyOptions(candleOpts(this.type, k));
+    this.styleMain();
+    this.main.setData(this.mainData());
     this.vol.setData(this.data.map(c => volBar(c, k)));
     this.syncLast();
     this.lastBar.refresh();
     this.showBar(this.data.length - 1);
+  }
+
+  setPrefs(p: Prefs): void {
+    this.prefs = p;
+    const t = THEMES[this.theme];
+    const bg = !p.grad ? { type: ColorType.Solid as const, color: p.bg || t.bg } : p.bg ? { type: ColorType.VerticalGradient as const, topColor: t.top, bottomColor: p.bg } : background(t);
+    const line = { color: p.cross || '#758696', style: p.crossStyle as LineStyle };
+    this.chart.applyOptions({
+      layout: { background: bg, textColor: p.text || t.mut, fontSize: p.fs || AXIS_FS, panes: { separatorColor: p.sep || t.border } },
+      grid: { vertLines: { color: p.gridC || t.grid }, horzLines: { color: p.gridHC || t.grid } },
+      crosshair: { vertLine: line, horzLine: line },
+      rightPriceScale: { scaleMargins: { top: p.top / 100, bottom: p.bottom / 100 }, alignLabels: p.align, borderColor: p.line || t.border },
+      timeScale: { rightOffset: p.right, borderColor: p.line || t.border },
+    });
+    if (this.market) {
+      this.dec = p.prec ? p.prec - 1 : decimalsOf(this.market.tick);
+      this.applyPriceFormat();
+    }
+    this.lastBar.fs = p.fs || AXIS_FS;
+    this.styleMain();
+    this.main.setData(this.mainData());
+    const lg = this.lg.title.parentElement!;
+    lg.style.display = p.title ? '' : 'none';
+    this.lg.ohlc.style.display = p.ohlc ? '' : 'none';
+    this.lg.ind.style.display = p.indv ? '' : 'none';
+    lg.parentElement!.style.background = p.lgBg ? `rgba(0,0,0,${p.lgBg / 40})` : '';
+    this.applyMark();
+    this.lastBar.refresh();
+  }
+
+  private styleMain(): void {
+    const p = this.prefs;
+    this.main.applyOptions({ lastValueVisible: p.lastLbl, priceLineVisible: p.lastLine });
+    if (this.type !== 'candles' && this.type !== 'ha' && this.type !== 'hollow') return;
+    this.main.applyOptions({ ...candleOpts(this.type, this.candle), ...(p.body ? {} : { upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)' }), borderVisible: p.border, wickVisible: p.wick });
+  }
+
+  /** Warnai per bar berdasarkan close sebelumnya. */
+  private tint(bar: any, prevClose: number | undefined): any {
+    const t = this.type;
+    if (!this.prefs.prev || prevClose === undefined || !(t === 'candles' || t === 'ha' || t === 'bars')) return bar;
+    const k = this.candle;
+    const up = bar.close >= prevClose;
+    if (t === 'bars') return { ...bar, color: up ? k.bUp : k.bDn };
+    return { ...bar, color: !this.prefs.body ? 'rgba(0,0,0,0)' : up ? k.up : k.dn, borderColor: up ? k.bUp : k.bDn, wickColor: up ? k.wUp : k.wDn };
+  }
+
+  private applyMark(): void {
+    this.mark?.detach();
+    this.mark = this.prefs.mark && this.market
+      ? createTextWatermark(this.chart.panes()[0], { lines: [{ text: `${nameOf(this.market)} ${this.tf?.id ?? ''}`, color: 'rgba(120,123,134,0.18)', fontSize: 34 }] })
+      : null;
   }
 
   get element(): HTMLElement {
@@ -437,6 +497,7 @@ export class ChartView {
     this.ind.attach(this.main);
     this.main.attachPrimitive(this.drawLayer);
     this.main.attachPrimitive(this.lastBar);
+    this.styleMain();
     this.updateBaseline();
     this.syncLast();
   }
@@ -467,6 +528,7 @@ export class ChartView {
       rightPriceScale: { borderColor: t.border },
       timeScale: { borderColor: t.border },
     });
+    this.setPrefs(this.prefs);
   }
 
   /** Lebar sumbu harga kanan (px CSS): dipakai tata letak header supaya tombol kanan berhenti di tepi pane. */
@@ -476,7 +538,7 @@ export class ChartView {
 
   setGrid(on: boolean): void {
     const t = THEMES[this.theme];
-    this.chart.applyOptions({ grid: { vertLines: { color: t.grid, visible: on }, horzLines: { color: t.grid, visible: on } } });
+    this.chart.applyOptions({ grid: { vertLines: { visible: on && this.prefs.gridV }, horzLines: { visible: on && this.prefs.gridH } } });
   }
 
   setVolume(on: boolean): void {
@@ -505,7 +567,7 @@ export class ChartView {
   /** Reset tampilan waktu: zoom bawaan + gulir ke bar terakhir (menu klik kanan laptop). Sumbu harga diatur pemanggil. */
   resetView(): void {
     const ts = this.chart.timeScale();
-    ts.applyOptions({ barSpacing: SPACING, rightOffset: RIGHT_OFFSET });
+    ts.applyOptions({ barSpacing: SPACING, rightOffset: this.prefs.right });
     ts.scrollToRealTime();
     this.holdOlder = false;
   }
@@ -564,17 +626,17 @@ export class ChartView {
     if (t === 'ha') {
       this.ha = [];
       haFrom(this.data, this.ha, 0);
-      return this.ha.map(ohlc);
+      return this.ha.map((c, i) => this.tint(ohlc(c), this.ha[i - 1]?.close));
     }
-    return this.data.map(ohlc);
+    return this.data.map((c, i) => this.tint(ohlc(c), this.data[i - 1]?.close));
   }
 
   private barAt(i: number): any {
     const t = this.type;
     const c = this.data[i];
     if (t === 'line' || t === 'area' || t === 'baseline') return { time: toT(c.time), value: c.close };
-    if (t === 'ha') return ohlc(this.ha[i]);
-    return ohlc(c);
+    if (t === 'ha') return this.tint(ohlc(this.ha[i]), this.ha[i - 1]?.close);
+    return this.tint(ohlc(c), this.data[i - 1]?.close);
   }
 
   /** Harga yang bisa ditempeli magnet pada bar i, sesuai tipe chart yang tampil: garis/area/baseline = close, Heikin Ashi = OHLC HA, lainnya = OHLC asli. */

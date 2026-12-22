@@ -1,5 +1,7 @@
-import { CANDLE_DEF, cleanCandle } from './candle';
+import { CANDLE_DEF, CANDLE_TV, cleanCandle } from './candle';
 import type { CandleColors } from './candle';
+import { PREF_DEF, cleanPrefs } from './chartset';
+import type { Prefs } from './chartset';
 import { IND_DEFAULTS } from './indicators';
 import type { IndCfg } from './indicators';
 import { cleanSort, normLists, tidy } from './lists';
@@ -37,6 +39,9 @@ export interface State {
   /** Zoom tampilan dalam persen (10..300). */
   zoom: number;
   candle: CandleColors;
+  prefs: Prefs;
+  /** Versi tampilan bawaan; naikkan untuk menerapkan sekali ke data lama. */
+  look: number;
   /** Posisi toolbar gambar melayang (mode HP), pecahan 0..1 dari area chart; null = bawaan. */
   dbar: { x: number; y: number } | null;
   /** Legend OHLC dilipat (mode HP). */
@@ -81,6 +86,8 @@ export const DEFAULTS: State = {
   cd: true,
   zoom: 100,
   candle: CANDLE_DEF,
+  prefs: PREF_DEF,
+  look: 0,
   dbar: null,
   lgOff: true,
   rp: true,
@@ -90,6 +97,15 @@ export const DEFAULTS: State = {
 };
 
 const KEY = 'apo.state.v1';
+
+/** Tampilan sesuai setelan TradingView milik user (screenshot 2026-12-22). */
+function applyLook(o: State): void {
+  o.look = 1;
+  o.candle = CANDLE_TV;
+  o.vol = false;
+  o.grid = false;
+  o.prefs = { ...o.prefs, prev: true, ohlc: false, bg: '#0F0F0F', text: '#B8B8B8', cross: '#9B9B9B', top: 10, bottom: 8, right: 10 };
+}
 
 export function loadState(): State {
   try {
@@ -107,6 +123,8 @@ export function loadState(): State {
     if (!['en', 'id'].includes(o.lang)) o.lang = 'en';
     o.cd = o.cd !== false;
     o.candle = cleanCandle(o.candle);
+    o.prefs = cleanPrefs(o.prefs);
+    if (o.look !== 1) applyLook(o);
     o.lgOff = o.lgOff === true;
     o.rp = o.rp !== false;
     if (o.rpTab !== 'tree') o.rpTab = 'watch';

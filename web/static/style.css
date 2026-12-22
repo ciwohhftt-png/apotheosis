@@ -433,3 +433,35 @@ html[data-layout=laptop] .ot-name,html[data-layout=laptop] .ot-b{min-height:30px
 .zoom-ask{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:1000;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;width:max-content;max-width:96vw;background:var(--panel);color:var(--fg);border:1px solid var(--bd);border-radius:var(--r2);padding:8px;box-shadow:var(--shadow-1)}
 .zoom-ask button{min-height:36px;padding:0 12px;border:1px solid var(--bd);border-radius:var(--r2);background:none;color:var(--fg);font:inherit}
 .zoom-ask .zoom-keep{background:#2962FF;border-color:#2962FF;color:#fff}
+
+.cs-tabs,.cs-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px}
+.cs-row>label,.cs-row>span:first-child{display:flex;align-items:center;gap:10px;flex:1;min-width:130px}
+.cs-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.cs-btn{padding:7px 12px;border:1px solid var(--bd);border-radius:var(--r2)}
+.cs-btn.on{border-color:var(--acc);color:var(--acc)}
+.cs-sw{width:30px;height:30px;border-radius:var(--r2);border:1px solid var(--mut)}
+.cs-sw.auto{background:linear-gradient(135deg,#000 50%,#fff 50%)}
+.cs-pop .on{outline:2px solid var(--acc);outline-offset:2px}
+.cs-pick{display:contents}
+.cs-pop{order:9;flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
+.cs-hex,.cs-num{width:96px;padding:6px 8px;background:transparent;color:inherit;border:1px solid var(--bd);border-radius:var(--r2)}
+
+.sheet .chartset{display:flex;flex-direction:column;flex:1;overflow:hidden}
+.cs-body{display:flex;flex:1;min-height:0}
+.cs-nav{display:flex;flex-direction:column;gap:8px;padding:6px 10px;border-right:2px solid var(--bd);overflow-y:auto}
+.cs-nav button{padding:11px;border-radius:var(--r3)}
+.cs-nav button.on{background:var(--bd)}
+.cs-main{flex:1;overflow-y:auto}
+.cs-head{padding:14px 14px 4px;font-size:12px;color:var(--mut)}
+.cs-main .cs-row{min-height:52px}
+.cs-main .cs-row>label,.cs-main .cs-row>span:first-child{min-width:100px}
+.cs-row em{font-style:normal}
+.cs-in{padding:9px 10px;background:var(--panel);color:inherit;border:1px solid var(--bd);border-radius:var(--r3);max-width:100%}
+.cs-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;width:100%}
+.cs-c{aspect-ratio:1;border-radius:3px;border:1px solid var(--bd)}
+.cs-c.on{outline:2px solid var(--acc)}
+.cs-pop input[type=range]{width:100%}
+.cs-foot{display:flex;gap:10px;padding:10px 14px}
+.cs-foot i{flex:1}
+.cs-foot .cs-btn{min-width:58px;padding:10px 16px}
+.cs-btn.ok{background:var(--tx,#fff);color:var(--panel)}

@@ -3783,14 +3783,17 @@ async function f11Suite() {
       await sleep(400);
     };
     await open();
+    await page.locator('.chartset').getByRole('button', { name: '•••' }).click();
     await page.locator('.chartset').getByRole('button', { name: 'White / Magenta' }).click();
     ok((await page.evaluate(() => __apo.st.candle.dn)) === '#FF00B8', name + ' preset tersimpan');
+    await page.click('.chartset [aria-label="Body up"]');
     await page.click('.chartset [aria-label="Body up #2962FF"]');
     ok((await page.evaluate(() => __apo.st.candle.up)) === '#2962FF', name + ' warna badan naik');
+    await page.click('.chartset [aria-label="Body up"]');
     ok((await page.locator('.chartset [aria-label="Body up #2962FF"].on').count()) === 1, name + ' pilihan disorot');
     await page.screenshot({ path: path.join(OUT, `f11-${name}-set.png`) });
     await page.keyboard.press('Escape');
-    await page.evaluate(() => document.querySelector('.sheet .x')?.click());
+    await page.locator('.chartset').getByRole('button', { name: 'Ok' }).click();
     await sleep(300);
     await page.screenshot({ path: path.join(OUT, `f11-${name}.png`) });
     for (const t of ['hollow', 'bars', 'ha', 'line', 'candles']) await page.evaluate(t => __apo.setType(t), t);

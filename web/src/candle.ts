@@ -11,7 +11,9 @@ export interface CandleColors {
 const two = (up: string, dn: string): CandleColors => ({ up, dn, bUp: up, bDn: dn, wUp: up, wDn: dn });
 
 export const CANDLE_DEF = two('#089981', '#F23645');
+export const CANDLE_TV: CandleColors = { up: '#B8B8B8', dn: '#2962FF', bUp: '#FFFFFF', bDn: '#5B9CF6', wUp: '#FFFFFF', wDn: '#90BFF9' };
 export const PRESETS: Array<{ id: string; label: string; c: CandleColors }> = [
+  { id: 'tv', label: 'White / Blue', c: CANDLE_TV },
   { id: 'classic', label: 'Classic', c: CANDLE_DEF },
   { id: 'magenta', label: 'White / Magenta', c: two('#FFFFFF', '#FF00B8') },
   { id: 'mono', label: 'Mono', c: two('#FFFFFF', '#787B86') },
@@ -26,7 +28,7 @@ export function cleanCandle(v: unknown): CandleColors {
   if (v && typeof v === 'object')
     for (const [k] of CANDLE_FIELDS) {
       const c = (v as CandleColors)[k];
-      if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) o[k] = c.toUpperCase();
+      if (typeof c === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c)) o[k] = c.toUpperCase();
     }
   return o;
 }

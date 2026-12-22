@@ -17,8 +17,7 @@ import type { IndCfg } from './indicators';
 import { TFS, tfById } from './tf';
 import { keyOf, nameOf, parseKey, EX_NAME } from './types';
 import type { ChartType, Market } from './types';
-import { CANDLE_FIELDS, CANDLE_PALETTE, PRESETS } from './candle';
-import type { CandleColors } from './candle';
+import { chartSettingsBody } from './chartset';
 import { composeShot, saveShot, snap4k } from './shot';
 import { ObjTree } from './objtree';
 import type { TreeCtx } from './objtree';
@@ -190,6 +189,8 @@ const view = new ChartView(chartEl, legendEl, {
   cd: st.cd,
   candle: st.candle,
 });
+view.setPrefs(st.prefs);
+view.setGrid(st.grid);
 
 const draw = new DrawController(view.drawLayer, view.drawStore, chartEl, view.chart);
 draw.setSymbol(st.symbol);
@@ -470,54 +471,52 @@ function toggleFs(): void {
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
-/** Setelan chart: warna candle (preset + per bagian), grid, volume, hitung mundur. */
 function openChartSettings(): void {
-  const body = h('div', { class: 'settings chartset' });
-  const onOff: Array<['on' | 'off', string]> = [['on', 'On'], ['off', 'Off']];
-  const paint = (c: CandleColors): void => {
-    st.candle = c;
+  const before = { prefs: st.prefs, candle: st.candle, vol: st.vol, grid: st.grid, cd: st.cd, tz: st.tz, scale: st.scale };
+  let ok = false;
+  const apply = (): void => {
     save();
-    view.setCandle(c);
-    render();
+    view.setCandle(st.candle);
+    view.setVolume(st.vol);
+    view.setCountdown(st.cd);
+    view.setTz(st.tz);
+    view.setScale(st.scale);
+    view.setPrefs(st.prefs);
+    view.setGrid(st.grid);
   };
-  const same = (a: CandleColors, b: CandleColors): boolean => CANDLE_FIELDS.every(([k]) => a[k] === b[k]);
-  const swatches = (k: keyof CandleColors, label: string): HTMLElement =>
-    h(
-      'div',
-      { class: 'cc-row' },
-      h('span', null, label),
-      h(
-        'div',
-        { class: 'cc-sw' },
-        ...CANDLE_PALETTE.map(hex => {
-          const b = h('button', { class: 'cc' + (st.candle[k] === hex ? ' on' : ''), 'aria-label': `${label} ${hex}`, onClick: () => paint({ ...st.candle, [k]: hex }) });
-          b.style.background = hex;
-          return b;
-        }),
-      ),
-    );
-  const render = (): void => {
-    const y = body.parentElement?.scrollTop ?? 0;
-    body.replaceChildren(
-      seg<string>('Candle preset', PRESETS.map(p => [p.id, p.label]), PRESETS.find(p => same(p.c, st.candle))?.id ?? '', id => paint({ ...PRESETS.find(p => p.id === id)!.c })),
-      ...CANDLE_FIELDS.map(([k, label]) => swatches(k, label)),
-      seg('Grid', onOff, st.grid ? 'on' : 'off', v => {
-        st.grid = v === 'on';
-        save();
-        view.setGrid(st.grid);
-        render();
-      }),
-      seg('Volume', onOff, st.vol ? 'on' : 'off', v => {
-        st.vol = v === 'on';
-        save();
-        view.setVolume(st.vol);
-        render();
-      }),
-    );
-    if (body.parentElement) body.parentElement.scrollTop = y;
-  };
-  render();
-  openSheet('Chart settings', body, { tall: true });
+  let sheet: { close: () => void } | null = null;
+  const body = chartSettingsBody({
+    done: v => {
+      ok = v;
+      sheet?.close();
+    },
+    prefs: () => st.prefs,
+    setPrefs: p => {
+      st.prefs = p;
+      save();
+      view.setPrefs(p);
+      view.setGrid(st.grid);
+    },
+    candle: () => st.candle,
+    setCandle: c => {
+      st.candle = c;
+      save();
+      view.setCandle(c);
+    },
+    flags: () => st,
+    setFlag: (k, v) => {
+      Object.assign(st, { [k]: v });
+      apply();
+    },
+  });
+  sheet = openSheet('Pengaturan', body, {
+    tall: true,
+    onClose: () => {
+      if (ok) return;
+      Object.assign(st, before);
+      apply();
+    },
+  });
 }
 
 function openMore(): void {
