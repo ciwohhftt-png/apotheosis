@@ -202,6 +202,11 @@ const lt = new LaptopUi({
     fullscreen: () => toggleFs(),
     watch: () => setRp(!st.rp),
     range: id => void ranges.go(id),
+    resetView: () => {
+      view.resetView();
+      view.setScale(st.scale);
+      syncAuto();
+    },
     panelWidth: w => {
       st.rpw = w;
       save();

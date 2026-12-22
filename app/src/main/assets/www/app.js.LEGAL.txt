@@ -17,6 +17,7 @@ lucide/dist/esm/icons/chart-spline.mjs:
 lucide/dist/esm/icons/check.mjs:
 lucide/dist/esm/icons/chevron-down.mjs:
 lucide/dist/esm/icons/chevrons-right.mjs:
+lucide/dist/esm/icons/copy.mjs:
 lucide/dist/esm/icons/ellipsis.mjs:
 lucide/dist/esm/icons/eye-off.mjs:
 lucide/dist/esm/icons/eye.mjs:
@@ -34,6 +35,7 @@ lucide/dist/esm/icons/pen-line.mjs:
 lucide/dist/esm/icons/pencil.mjs:
 lucide/dist/esm/icons/plus.mjs:
 lucide/dist/esm/icons/redo-2.mjs:
+lucide/dist/esm/icons/rotate-ccw.mjs:
 lucide/dist/esm/icons/ruler.mjs:
 lucide/dist/esm/icons/search.mjs:
 lucide/dist/esm/icons/settings.mjs:

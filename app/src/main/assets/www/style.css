@@ -376,3 +376,12 @@ html.lt-dragging,html.lt-dragging *{cursor:col-resize!important;-webkit-user-sel
   .rg:hover{background:var(--hover);color:var(--fg)}
   .rg.on:hover{background:var(--sel);color:var(--acc)}
 }
+/* ---- F8: kursor per alat / Space-geser (kelas cur-* dipasang drawui.ts hanya di mode laptop), chip pintasan + pemisah di menu ---- */
+.chart.cur-cross,.chart.cur-cross *{cursor:crosshair!important}
+.chart.cur-grab,.chart.cur-grab *{cursor:grab!important}
+.chart.cur-grabbing,.chart.cur-grabbing *{cursor:grabbing!important}
+.chart.cur-move,.chart.cur-move *{cursor:move!important}
+.chart.cur-pick,.chart.cur-pick *{cursor:pointer!important}
+.fi .fk{padding-left:14px;color:var(--mut);font-size:12px;white-space:nowrap}
+.fsep{height:1px;margin:4px 6px;background:var(--bd)}
+.fi:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}

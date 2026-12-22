@@ -437,6 +437,14 @@ export class ChartView {
     this.chart.timeScale().scrollToRealTime();
   }
 
+  /** Reset tampilan waktu: zoom bawaan + gulir ke bar terakhir (menu klik kanan laptop). Sumbu harga diatur pemanggil. */
+  resetView(): void {
+    const ts = this.chart.timeScale();
+    ts.applyOptions({ barSpacing: SPACING, rightOffset: RIGHT_OFFSET });
+    ts.scrollToRealTime();
+    this.holdOlder = false;
+  }
+
   /** Pengguna mengambil alih pandangan: muat-lama otomatis (dekat ujung kiri) berlaku lagi. */
   releaseOlder(): void {
     this.holdOlder = false;

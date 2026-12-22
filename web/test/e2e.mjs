@@ -64,9 +64,21 @@ if (process.env.TEST_ONLY === 'f6') {
   finish();
 }
 
+if (process.env.TEST_ONLY === 'f8') {
+  section('T F8');
+  await f8Suite();
+  finish();
+}
+
 if (process.env.TEST_ONLY === 'f7') {
   section('S F7');
   await f7Suite();
+  finish();
+}
+
+if (process.env.TEST_ONLY === 'f0') {
+  section('P F0/F2');
+  await fSuite();
   finish();
 }
 
@@ -78,6 +90,7 @@ if (process.env.TEST_ONLY === 'f') {
   await f5Suite();
   await f6Suite();
   await f7Suite();
+  await f8Suite();
   finish();
 }
 
@@ -515,6 +528,7 @@ await f4Suite();
 await f5Suite();
 await f6Suite();
 await f7Suite();
+await f8Suite();
 finish();
 
 /* ============ P. Tahap F: layout phone/laptop ============ */
@@ -664,7 +678,9 @@ async function fSuite() {
     await waitFor(async () => /^\d\d:\d\d$/.test(await cdText()), 8000);
 
     // tag harga sumbu: hline selalu; titik gambar terpilih
-    const geo = () => page.evaluate(() => { const v = __apo.view; const r = document.querySelector('.chart').getBoundingClientRect(); return { x: r.x, y: r.y, pw: v.drawLayer.pane().w, dec: v.dec, y1: v.main.priceToCoordinate(84500), y2: v.main.priceToCoordinate(83500), y3: v.main.priceToCoordinate(86000) }; });
+    // harga uji dipilih dari rentang yang TERLIHAT (harga tiruan bergeser tiap hari; angka tetap bisa jatuh di luar layar)
+    const PX = await page.evaluate(() => { const v = __apo.view, h = v.drawLayer.pane().h, f = k => Math.round(v.main.coordinateToPrice(h * k) / 100) * 100; return { h: f(0.5), lo: f(0.68), hi: f(0.32) }; });
+    const geo = () => page.evaluate(PX => { const v = __apo.view; const r = document.querySelector('.chart').getBoundingClientRect(); return { x: r.x, y: r.y, pw: v.drawLayer.pane().w, dec: v.dec, y1: v.main.priceToCoordinate(PX.h), y2: v.main.priceToCoordinate(PX.lo), y3: v.main.priceToCoordinate(PX.hi) }; }, PX);
     const black = async (x0, y0, w, hh) => {
       const b = (await page.screenshot()).toString('base64');
       return page.evaluate(async ([b, x0, y0, w, hh]) => {
@@ -679,16 +695,16 @@ async function fSuite() {
     let G = await geo();
     const probe = async y => black(G.x + G.pw + 4, G.y + y - 6, 46, 12);
     ok((await probe(G.y1)) === 0, 'sumbu: tanpa gambar tidak ada pil putih di y hline');
-    await page.evaluate(() => { const v = __apo.view, c = v.data[v.data.length - 30]; v.drawStore.add({ id: 'f2h', kind: 'hline', pts: [{ t: c.time / 1000, p: 84500 }] }); v.drawStore.add({ id: 'f2t', kind: 'trend', pts: [{ t: c.time / 1000, p: 83500 }, { t: v.data[v.data.length - 5].time / 1000, p: 86000 }] }); v.drawLayer.sel = null; v.drawLayer.refresh(); });
+    await page.evaluate(PX => { const v = __apo.view, c = v.data[v.data.length - 30]; v.drawStore.add({ id: 'f2h', kind: 'hline', pts: [{ t: c.time / 1000, p: PX.h }] }); v.drawStore.add({ id: 'f2t', kind: 'trend', pts: [{ t: c.time / 1000, p: PX.lo }, { t: v.data[v.data.length - 5].time / 1000, p: PX.hi }] }); v.drawLayer.sel = null; v.drawLayer.refresh(); }, PX);
     await sleep(400);
     G = await geo(); // skala bisa bergeser setelah gambar ditambah
     let tg = await page.evaluate(() => __apo.view.drawLayer.axisTags().map(t => t.text));
-    ok(tg.length === 1 && tg[0] === (84500).toFixed(G.dec), 'tag harga: hline tanpa dipilih = 1 tag', JSON.stringify(tg));
+    ok(tg.length === 1 && tg[0] === PX.h.toFixed(G.dec), 'tag harga: hline tanpa dipilih = 1 tag', JSON.stringify(tg));
     { const pv = await probe(G.y1); ok(pv > 80, 'tag harga hline tergambar (pil putih di sumbu)', pv + ' ' + JSON.stringify(G)); }
     await page.evaluate(() => { __apo.view.drawLayer.sel = 'f2t'; __apo.view.drawLayer.refresh(); });
     await sleep(400);
     tg = await page.evaluate(() => __apo.view.drawLayer.axisTags().map(t => t.text).sort());
-    ok(JSON.stringify(tg) === JSON.stringify([(83500).toFixed(G.dec), (84500).toFixed(G.dec), (86000).toFixed(G.dec)]), 'tag harga: gambar terpilih menambah tag tiap titik', JSON.stringify(tg));
+    ok(JSON.stringify(tg) === JSON.stringify([PX.lo, PX.h, PX.hi].map(p => p.toFixed(G.dec)).sort()), 'tag harga: gambar terpilih menambah tag tiap titik', JSON.stringify(tg));
     G = await geo();
     { const yl = await page.evaluate(() => { const v = __apo.view; return v.main.priceToCoordinate(v.data[v.data.length - 1].close); });
       const a = await probe(G.y2), b = Math.abs(G.y3 - yl) < 14 ? 999 : await probe(G.y3); // y3 tertutup pil harga terakhir bila berdekatan
@@ -704,7 +720,7 @@ async function fSuite() {
     await page.click('.nav[data-p=chart]');
     await sleep(500);
     tg = await page.evaluate(() => __apo.view.drawLayer.axisTags().map(t => t.text).sort());
-    ok(tg.includes('84500,0'), 'format id: tag harga pakai koma', JSON.stringify(tg));
+    ok(tg.includes(PX.h.toFixed(G.dec).replace('.', ',')), 'format id: tag harga pakai koma', JSON.stringify(tg));
     const pr = await page.evaluate(() => document.querySelector('.lg-ohlc').textContent);
     ok(/\d{2}\.\d{3},\d/.test(pr), 'format id: harga legend 86.726,5', pr);
     ok((await page.evaluate(() => __apo.st.numfmt)) === 'id', 'numfmt tersimpan di state');
@@ -2948,12 +2964,16 @@ async function f7Suite() {
     return { n: __apo.feed.candles.length, vn: d.length, on: q('.on'), busy: q('.busy'), pressed: q('[aria-pressed=true]'), tf: __apo.st.tf, status: __apo.feed.status };
   });
   /** Bar terlihat pertama (indeks pembulatan atas dari tepi kiri) + tepi kanan. */
-  const V = page => page.evaluate(() => {
-    const r = __apo.view.chart.timeScale().getVisibleLogicalRange();
-    const d = __apo.view.data;
-    const i = Math.max(0, Math.ceil(r.from));
-    return { from: r.from, to: r.to, i, t: d[i].time, prev: i > 0 ? d[i - 1].time : null, n: d.length };
-  });
+  const V = async page => {
+    // LWC baru menerapkan setVisibleLogicalRange di frame berikutnya: tunggu 2 frame supaya yang dibaca = rentang TERBARU (tanpa ini, kadang terbaca rentang lama)
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    return page.evaluate(() => {
+      const r = __apo.view.chart.timeScale().getVisibleLogicalRange();
+      const d = __apo.view.data;
+      const i = Math.max(0, Math.ceil(r.from));
+      return { from: r.from, to: r.to, i, t: d[i].time, prev: i > 0 ? d[i - 1].time : null, n: d.length };
+    });
+  };
   const settle = (page, id, ms = 25000) => waitFor(async () => { const s = await S(page); return s.on.join() === id && !s.busy.length; }, ms);
   const startOk = async (page, id, ms, tz = 'local') => {
     const last = await page.evaluate(() => __apo.feed.candles[__apo.feed.candles.length - 1].time);
@@ -3212,6 +3232,329 @@ async function f7Suite() {
     ok(await settle(page, '3M'), 'ketuk 3M: memuat lalu menyala');
     ok((await S(page)).n === 3000, 'ketuk 3M: 3000 bar', String((await S(page)).n));
     await page.screenshot({ path: OUT + '/f7-landscape.png' });
+    ok(errors.length === 0, 'tanpa error/warning konsol (landscape)', errors.slice(0, 4).join(' | '));
+    await ctx.close();
+  }
+  await browser.close();
+  mock.close();
+}
+
+async function f8Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F8 ' + n, x);
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const mk = async (opts, droid = false) => {
+    const ctx = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'Asia/Jakarta', locale: 'en-US', ...opts });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/Failed to load resource/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
+    await page.addInitScript(d => { if (d) window.ApoAndroid = { setBars() {}, openExternal() {}, setLandscape() {} }; }, droid);
+    await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+    await page.goto(mock.url);
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    await sleep(700);
+    return { ctx, page, errors };
+  };
+  const geo = (page, sel) => page.evaluate(s => {
+    const e = document.querySelector(s);
+    if (!e) return null;
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height, vis: getComputedStyle(e).display !== 'none' && r.width > 0 && r.height > 0 };
+  }, sel);
+  const cls = (page, sel) => page.evaluate(s => document.querySelector(s)?.className || '', sel);
+  const tool = page => page.evaluate(() => __apo.draw.tool);
+  const nItems = page => page.evaluate(() => __apo.draw.store.items.length);
+  const selId = page => page.evaluate(() => __apo.draw.layer.sel);
+  const curCls = page => page.evaluate(() => [...document.querySelector('.chart').classList].filter(c => c.startsWith('cur-')).join());
+  const cursorAt = (page, x, y) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y]);
+  const wipe = page => page.evaluate(() => { const s = __apo.draw.store; s.items.length = 0; s.un = []; s.re = []; s.commit(); __apo.draw.layer.sel = null; });
+  const menuKeys = page => page.$$eval('.lt-fly .fi', b => b.map(x => x.dataset.k).join());
+  const range = page => page.evaluate(() => { const r = __apo.view.chart.timeScale().getVisibleLogicalRange(); return { from: r.from, to: r.to }; });
+  const mid = (page, id) => page.evaluate(id => {
+    const L = __apo.draw.layer;
+    const d = __apo.draw.store.items.find(i => i.id === id);
+    const a = L.toScreen(d.pts[0]);
+    const b = L.toScreen(d.pts[1]);
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }, id);
+
+  /* ================= Desktop 1440x900 (mouse + keyboard) ================= */
+  {
+    const { ctx, page, errors } = await mk({ viewport: { width: 1440, height: 900 } });
+    ok((await page.evaluate(() => document.documentElement.dataset.layout)) === 'laptop', 'layar lebar = mode laptop');
+    const cb = await geo(page, '.chart');
+    const PW = await page.evaluate(() => __apo.draw.layer.pane().w);
+    const PH = await page.evaluate(() => __apo.draw.layer.pane().h);
+    const px = f => cb.x + PW * f;
+    const py = f => cb.y + PH * f;
+    const trend = async (a, b) => {
+      await page.keyboard.press('Alt+KeyT');
+      await page.mouse.click(px(a[0]), py(a[1]));
+      await sleep(120);
+      await page.mouse.click(px(b[0]), py(b[1]));
+      await sleep(250);
+      return selId(page);
+    };
+
+    // --- tooltip tombol ---
+    ok((await page.getAttribute('.lt-top [aria-label="Undo last change"]', 'title')) === 'Undo (Ctrl+Z)' && (await page.getAttribute('.lt-top [aria-label="Redo last change"]', 'title')) === 'Redo (Ctrl+Y)', 'tooltip Undo/Redo memuat pintasan (aria-label tetap)');
+    ok((await page.getAttribute('.lt-left [data-cat=cursor]', 'title')) === 'Cursor (Esc)' && (await page.getAttribute('.lt-left [data-cat=cursor]', 'aria-label')) === 'Cursor', 'tooltip Kursor = Cursor (Esc), aria-label tetap');
+
+    // --- pintasan alat ---
+    for (const [key, k] of [['KeyT', 'trend'], ['KeyH', 'hline'], ['KeyV', 'vline'], ['KeyF', 'fib']]) {
+      await page.keyboard.press('Alt+' + key);
+      ok((await tool(page)) === k, `Alt+${key.slice(3)} memilih alat ${k}`, String(await tool(page)));
+    }
+    ok((await cls(page, '.lt-left [data-cat=fib]')).includes('on'), 'rail menyala mengikuti alat dari pintasan');
+    await page.keyboard.press('Alt+KeyF');
+    ok((await tool(page)) === 'fib', 'pintasan yang sama dua kali: alat tetap (tidak bergantian)');
+    await page.keyboard.press('Escape');
+    ok((await tool(page)) === null, 'Esc melepas alat');
+    await page.keyboard.press('KeyT');
+    await page.keyboard.press('Control+Alt+KeyT');
+    await page.keyboard.press('Alt+Shift+KeyT');
+    ok((await tool(page)) === null, 'tanpa Alt / dengan Ctrl / dengan Shift: bukan pintasan');
+    await page.evaluate(() => { const i = document.createElement('input'); i.id = 'tmpin'; document.body.append(i); i.focus(); });
+    await page.keyboard.press('Alt+KeyT');
+    ok((await tool(page)) === null, 'fokus di kolom isian: pintasan tidak mencuri tombol');
+    await page.evaluate(() => document.getElementById('tmpin').remove());
+    await page.evaluate(() => { const b = document.createElement('div'); b.className = 'backdrop'; b.id = 'tmpbd'; document.body.append(b); });
+    await page.keyboard.press('Alt+KeyT');
+    ok((await tool(page)) === null, 'dialog terbuka (.backdrop): pintasan diabaikan');
+    await page.evaluate(() => document.getElementById('tmpbd').remove());
+    await page.click('.lt-top button[aria-label="Menu"]');
+    await sleep(300);
+    await page.keyboard.press('Alt+KeyT');
+    ok((await tool(page)) === null, 'halaman Menu terbuka: pintasan diabaikan');
+    await page.mouse.click(cb.x + 30, 5);
+    await sleep(300);
+    await page.keyboard.press('Alt+KeyH');
+    ok((await tool(page)) === 'hline', 'setelah Menu ditutup pintasan bekerja lagi');
+    await page.keyboard.press('Escape');
+
+    // --- chip pintasan di flyout ---
+    await page.click('.lt-left [data-cat=trend]');
+    const chips = await page.$$eval('.lt-fly .fi', b => Object.fromEntries(b.map(x => [x.dataset.k, x.querySelector('.fk')?.textContent || ''])));
+    ok(chips.trend === 'Alt+T' && chips.hline === 'Alt+H' && chips.vline === 'Alt+V' && chips.ray === '' && chips.channel === '', 'flyout Trend: chip Alt+T / Alt+H / Alt+V, alat lain tanpa chip', JSON.stringify(chips));
+    await page.keyboard.press('Escape');
+    await page.click('.lt-left [data-cat=fib]');
+    const chips2 = await page.$$eval('.lt-fly .fi', b => Object.fromEntries(b.map(x => [x.dataset.k, x.querySelector('.fk')?.textContent || ''])));
+    ok(chips2.fib === 'Alt+F' && chips2.fibext === '', 'flyout Fibonacci: chip Alt+F pada Fib retracement saja', JSON.stringify(chips2));
+    await page.keyboard.press('Escape');
+    await page.click('.lt-left [data-act=trash]');
+    ok((await page.textContent('.lt-fly [data-k=del] .fk')) === 'Del', 'menu hapus: chip Del');
+    await page.keyboard.press('Escape');
+
+    // --- kursor per alat ---
+    ok((await curCls(page)) === '', 'tanpa alat: tidak ada kelas kursor');
+    await page.keyboard.press('Alt+KeyT');
+    ok((await curCls(page)) === 'cur-cross' && (await cursorAt(page, px(0.5), py(0.5))) === 'crosshair', 'alat aktif: kursor crosshair', await curCls(page));
+    await page.keyboard.press('Escape');
+    ok((await curCls(page)) === '', 'Esc: kursor kembali bawaan');
+    const A = await trend([0.3, 0.6], [0.6, 0.45]);
+    const B = await trend([0.3, 0.2], [0.6, 0.25]);
+    ok((await nItems(page)) === 2 && A && B && A !== B, 'dua trend line digambar lewat pintasan + dua klik', `${await nItems(page)}`);
+    await page.keyboard.press('Escape'); // lepas pilihan
+    const mA = await mid(page, A);
+    const mB = await mid(page, B);
+    await page.mouse.move(cb.x + mB.x, cb.y + mB.y);
+    ok((await curCls(page)) === 'cur-pick' && (await cursorAt(page, cb.x + mB.x, cb.y + mB.y)) === 'pointer', 'hover gambar yang belum dipilih: kursor pointer', await curCls(page));
+    await page.mouse.click(cb.x + mA.x, cb.y + mA.y);
+    await sleep(150);
+    ok((await selId(page)) === A, 'klik gambar tanpa alat = memilih');
+    await page.mouse.move(cb.x + mA.x + 1, cb.y + mA.y + 1);
+    ok((await curCls(page)) === 'cur-move' && (await cursorAt(page, cb.x + mA.x + 1, cb.y + mA.y + 1)) === 'move', 'hover gambar terpilih: kursor move', await curCls(page));
+    await page.mouse.move(px(0.85), py(0.85));
+    ok((await curCls(page)) === '', 'hover ruang kosong: kursor bawaan', await curCls(page));
+    await page.mouse.move(cb.x + mA.x, cb.y + mA.y);
+    await page.mouse.move(cb.x - 40, cb.y + 100);
+    ok((await curCls(page)) === '', 'mouse keluar chart: kelas kursor dilepas', await curCls(page));
+
+    // --- Space + seret = geser ---
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('Alt+KeyT');
+    const n0 = await nItems(page);
+    const r0 = await range(page);
+    await page.keyboard.down('Space');
+    ok((await curCls(page)) === 'cur-grab' && (await cursorAt(page, px(0.5), py(0.5))) === 'grab', 'Space ditahan: kursor grab', await curCls(page));
+    await page.mouse.move(px(0.4), py(0.5));
+    await page.mouse.down();
+    ok((await curCls(page)) === 'cur-grabbing', 'Space + tombol mouse: kursor grabbing', await curCls(page));
+    await page.mouse.move(px(0.7), py(0.5), { steps: 8 });
+    await page.mouse.up();
+    await sleep(200);
+    const r1 = await range(page);
+    ok(Math.abs(r1.from - r0.from) > 5 && (await nItems(page)) === n0 && (await page.evaluate(() => __apo.draw.layer.cur)) === null, 'Space + seret saat alat trend aktif: chart bergeser, TIDAK menggambar', JSON.stringify({ r0, r1, n: await nItems(page) }));
+    ok((await curCls(page)) === 'cur-grab', 'lepas mouse: kembali grab', await curCls(page));
+    await page.keyboard.up('Space');
+    ok((await curCls(page)) === 'cur-cross' && (await tool(page)) === 'trend', 'lepas Space: kembali crosshair, alat tetap aktif', await curCls(page));
+    await page.mouse.move(px(0.4), py(0.7));
+    await page.mouse.down();
+    await page.mouse.move(px(0.55), py(0.75), { steps: 6 });
+    await page.mouse.up();
+    await sleep(250);
+    const r2 = await range(page);
+    ok((await nItems(page)) === n0 + 1 && Math.abs(r2.from - r1.from) < 0.01, 'tanpa Space: seret dengan alat trend menggambar (tidak menggeser)', JSON.stringify({ n: await nItems(page), r1, r2 }));
+    // Space + seret di atas badan gambar terpilih: gambar tidak ikut bergeser (gambar hasil seret tadi masih terpilih)
+    const C = await selId(page);
+    const ptsBefore = await page.evaluate(id => JSON.stringify(__apo.draw.store.items.find(i => i.id === id).pts), C);
+    const mC = await mid(page, C);
+    await page.mouse.move(cb.x + mC.x, cb.y + mC.y);
+    await page.keyboard.down('Space');
+    await page.mouse.down();
+    await page.mouse.move(cb.x + mC.x - 120, cb.y + mC.y, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Space');
+    await sleep(200);
+    const r3 = await range(page);
+    ok((await page.evaluate(id => JSON.stringify(__apo.draw.store.items.find(i => i.id === id).pts), C)) === ptsBefore && Math.abs(r3.from - r2.from) > 5, 'Space + seret di atas gambar terpilih: chart bergeser, gambar tidak');
+    // Space tidak aktif saat fokus tombol / kolom isian
+    await page.focus('.rg[data-r="5D"]');
+    await page.keyboard.down('Space');
+    ok((await curCls(page)) === '', 'Space di tombol terfokus: bukan mode geser (tetap klik tombol)', await curCls(page));
+    await page.keyboard.up('Space');
+    ok(await waitFor(async () => (await page.$$eval('.rg.on', b => b.map(x => x.dataset.r).join())) === '5D', 4000), 'Space di tombol terfokus menekan tombol (5D menyala)');
+    await page.evaluate(() => { const i = document.createElement('input'); i.id = 'tmpin'; document.body.append(i); i.focus(); });
+    await page.keyboard.down('Space');
+    ok((await curCls(page)) === '', 'Space di kolom isian: bukan mode geser', await curCls(page));
+    await page.keyboard.up('Space');
+    await page.evaluate(() => document.getElementById('tmpin').remove());
+
+    // --- menu klik kanan: gambar ---
+    await wipe(page);
+    const D = await trend([0.3, 0.6], [0.6, 0.45]);
+    await page.keyboard.press('Escape');
+    const mD = await mid(page, D);
+    await page.evaluate(() => { window.__cp = null; window.addEventListener('contextmenu', e => { window.__cp = e.defaultPrevented; }); });
+    await page.mouse.click(cb.x + mD.x, cb.y + mD.y, { button: 'right' });
+    await sleep(200);
+    ok((await menuKeys(page)) === 'clone,del' && (await selId(page)) === D, 'klik kanan gambar: menu Clone + Delete, gambar terpilih', await menuKeys(page));
+    ok((await page.evaluate(() => window.__cp)) === true, 'menu bawaan browser ditekan (preventDefault)');
+    const fm = await geo(page, '.lt-fly');
+    ok(Math.abs(fm.x - (cb.x + mD.x + 2)) <= 3 && Math.abs(fm.y - (cb.y + mD.y + 2)) <= 3, 'menu muncul di titik kursor', JSON.stringify({ fm, mD }));
+    ok((await page.evaluate(() => document.activeElement?.dataset?.k)) === 'clone', 'fokus langsung ke item pertama');
+    ok((await page.textContent('.lt-fly [data-k=del] .fk')) === 'Del', 'item Delete memuat chip Del');
+    await page.click('.lt-fly [data-k=clone]');
+    await sleep(200);
+    const E = await selId(page);
+    ok((await nItems(page)) === 2 && E && E !== D && !(await page.$('.lt-fly')), 'Clone: gambar bertambah, salinan terpilih, menu tertutup');
+    const dd = await page.evaluate(([a, b]) => { const L = __apo.draw.layer; const it = id => __apo.draw.store.items.find(i => i.id === id); const p = L.toScreen(it(a).pts[0]); const q = L.toScreen(it(b).pts[0]); return { dx: q.x - p.x, dy: q.y - p.y, same: it(a).kind === it(b).kind }; }, [D, E]);
+    ok(Math.abs(dd.dx - 14) < 2.5 && Math.abs(dd.dy - 14) < 2.5 && dd.same, 'salinan bergeser ~14 px kanan-bawah dan sejenis', JSON.stringify(dd));
+    await page.keyboard.press('Control+KeyZ');
+    await sleep(150);
+    ok((await nItems(page)) === 1, 'Ctrl+Z membatalkan Clone');
+    await page.mouse.click(cb.x + mD.x, cb.y + mD.y, { button: 'right' });
+    await sleep(150);
+    await page.keyboard.press('ArrowDown');
+    ok((await page.evaluate(() => document.activeElement?.dataset?.k)) === 'del', 'ArrowDown memindah fokus ke Delete');
+    await page.keyboard.press('ArrowDown');
+    ok((await page.evaluate(() => document.activeElement?.dataset?.k)) === 'clone', 'ArrowDown dari item terakhir berputar ke pertama');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await sleep(200);
+    ok((await nItems(page)) === 0 && !(await page.$('.lt-fly')), 'ArrowUp + Enter pada Delete: gambar terhapus, menu tertutup');
+
+    // --- menu klik kanan: area kosong ---
+    await page.mouse.click(px(0.8), py(0.9), { button: 'right' });
+    await sleep(150);
+    ok((await menuKeys(page)) === 'reset,clear,lock,hide', 'klik kanan area kosong: Reset / Remove all / Lock / Hide', await menuKeys(page));
+    ok((await page.$eval('.lt-fly [data-k=clear]', b => b.disabled)) === true && (await page.$$('.lt-fly .fsep')).length === 1, 'Remove all nonaktif tanpa gambar; ada satu pemisah');
+    ok(JSON.stringify(await page.$$eval('.lt-fly .fl', s => s.map(x => x.textContent))) === '["Reset chart view","Remove all drawings","Lock all drawings","Hide all drawings"]', 'label menu area kosong');
+    await page.keyboard.press('Escape');
+    ok(!(await page.$('.lt-fly')), 'Esc menutup menu klik kanan');
+    await page.keyboard.press('Alt+KeyH');
+    await page.mouse.click(px(0.5), py(0.3));
+    await sleep(200);
+    const Hh = await selId(page);
+    await page.mouse.click(px(0.8), py(0.9), { button: 'right' });
+    await sleep(150);
+    ok((await page.$eval('.lt-fly [data-k=clear]', b => b.disabled)) === false, 'Remove all aktif bila ada gambar');
+    await page.click('.lt-fly [data-k=lock]');
+    ok((await page.evaluate(() => __apo.draw.locked)) === true, 'menu: Lock all drawings mengunci');
+    const hy = await page.evaluate(id => __apo.view.main.priceToCoordinate(__apo.draw.store.items.find(i => i.id === id).pts[0].p), Hh);
+    await page.mouse.click(px(0.9), cb.y + hy, { button: 'right' });
+    await sleep(150);
+    ok((await menuKeys(page)) === 'reset,clear,lock,hide' && (await page.textContent('.lt-fly [data-k=lock] .fl')) === 'Unlock all drawings', 'terkunci: klik kanan garis = menu area kosong, item jadi Unlock', await menuKeys(page));
+    await page.click('.lt-fly [data-k=lock]');
+    ok((await page.evaluate(() => __apo.draw.locked)) === false, 'menu: Unlock membuka kunci');
+    await page.mouse.click(px(0.8), py(0.9), { button: 'right' });
+    await sleep(150);
+    await page.click('.lt-fly [data-k=hide]');
+    ok((await page.evaluate(() => __apo.draw.hideAll)) === true, 'menu: Hide all drawings menyembunyikan');
+    await page.mouse.click(px(0.8), py(0.9), { button: 'right' });
+    await sleep(150);
+    ok((await page.textContent('.lt-fly [data-k=hide] .fl')) === 'Show all drawings', 'tersembunyi: item jadi Show all drawings');
+    await page.click('.lt-fly [data-k=hide]');
+    ok((await page.evaluate(() => __apo.draw.hideAll)) === false, 'menu: Show all drawings');
+    // reset tampilan
+    await page.evaluate(() => { const ts = __apo.view.chart.timeScale(); ts.applyOptions({ barSpacing: 3 }); ts.scrollToPosition(-60, false); __apo.view.chart.priceScale('right').applyOptions({ autoScale: false }); });
+    await sleep(200);
+    await page.mouse.click(px(0.8), py(0.9), { button: 'right' });
+    await sleep(150);
+    await page.click('.lt-fly [data-k=reset]');
+    await sleep(1200); // scrollToRealTime beranimasi
+    const rr = await page.evaluate(() => { const r = __apo.view.chart.timeScale().getVisibleLogicalRange(); return { n: __apo.view.data.length, to: r.to, span: r.to - r.from + 1, pw: __apo.draw.layer.pane().w, auto: __apo.view.isAuto() }; });
+    ok(Math.abs(rr.to - (rr.n - 1 + 6)) < 0.8 && Math.abs(rr.span - rr.pw / 7) < 2 && rr.auto === true, 'Reset chart view: zoom bawaan, bar terakhir di kanan (+6), sumbu harga otomatis', JSON.stringify(rr));
+    // klik di luar menutup; alat aktif / sumbu harga / sentuhan tidak memunculkan menu
+    await page.mouse.click(px(0.8), py(0.9), { button: 'right' });
+    await sleep(150);
+    await page.mouse.click(px(0.2), py(0.2));
+    await sleep(150);
+    ok(!(await page.$('.lt-fly')), 'klik di luar menutup menu');
+    await page.keyboard.press('Alt+KeyT');
+    await page.mouse.click(px(0.8), py(0.9), { button: 'right' });
+    await sleep(150);
+    ok(!(await page.$('.lt-fly')), 'klik kanan saat alat aktif: tanpa menu');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(cb.x + PW + 25, py(0.5), { button: 'right' });
+    await sleep(150);
+    ok(!(await page.$('.lt-fly')), 'klik kanan di sumbu harga: tanpa menu');
+    const touched = await page.evaluate(([x, y]) => {
+      const t = document.elementFromPoint(x, y);
+      const ev = new PointerEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: 'touch' });
+      t.dispatchEvent(ev);
+      return { prevented: ev.defaultPrevented, menu: !!document.querySelector('.lt-fly') };
+    }, [px(0.8), py(0.9)]);
+    ok(!touched.menu && !touched.prevented, 'contextmenu dari sentuhan (tekan-tahan) diabaikan', JSON.stringify(touched));
+
+    // --- HP: semua fitur F8 mati ---
+    await page.evaluate(() => __apo.setLayout('phone'));
+    await sleep(500);
+    await page.keyboard.press('Alt+KeyT');
+    ok((await tool(page)) === null, 'mode HP: pintasan Alt+T tidak aktif');
+    await page.evaluate(() => { __apo.draw.pick('trend'); });
+    ok((await curCls(page)) === '', 'mode HP: tanpa kelas kursor walau alat aktif');
+    await page.keyboard.down('Space');
+    ok((await curCls(page)) === '', 'mode HP: Space tidak mengubah kursor');
+    await page.keyboard.up('Space');
+    await page.evaluate(() => { __apo.draw.cursor(); window.__cp = null; });
+    await page.mouse.click(px(0.8), py(0.9), { button: 'right' });
+    await sleep(150);
+    ok(!(await page.$('.lt-fly')) && (await page.evaluate(() => window.__cp)) === false, 'mode HP: klik kanan tidak memunculkan menu dan tidak ditekan');
+    await page.evaluate(() => __apo.setLayout('laptop'));
+    await sleep(600);
+    await page.keyboard.press('Alt+KeyH');
+    ok((await tool(page)) === 'hline', 'kembali ke laptop: pintasan aktif lagi');
+    await page.keyboard.press('Escape');
+    await page.screenshot({ path: OUT + '/f8-desktop.png' });
+    ok(errors.length === 0, 'tanpa error/warning konsol (desktop)', errors.slice(0, 4).join(' | '));
+    await ctx.close();
+  }
+
+  /* ================= Pixel 7 landscape (sentuh): F8 tidak mengganggu ================= */
+  {
+    const { ctx, page, errors } = await mk({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+    ok((await page.evaluate(() => document.documentElement.dataset.layout)) === 'laptop', 'landscape: mode laptop');
+    await page.tap('.lt-left [data-cat=trend]');
+    await page.tap('.lt-fly [data-k=hline]');
+    ok((await tool(page)) === 'hline' && (await curCls(page)) === 'cur-cross', 'ketuk flyout memilih alat (kursor cross tidak merusak sentuhan)', await curCls(page));
+    const cb = await geo(page, '.chart');
+    const pw = await page.evaluate(() => __apo.draw.layer.pane());
+    await page.touchscreen.tap(cb.x + pw.w * 0.5, cb.y + pw.h * 0.4);
+    await sleep(300);
+    ok((await nItems(page)) === 1 && (await tool(page)) === null, 'ketuk chart menaruh H-line seperti sebelumnya');
+    await page.screenshot({ path: OUT + '/f8-landscape.png' });
     ok(errors.length === 0, 'tanpa error/warning konsol (landscape)', errors.slice(0, 4).join(' | '));
     await ctx.close();
   }

@@ -6,9 +6,11 @@
  * halaman watchlist dipindah ke slot laptop saat mount dan dikembalikan lewat ctx.restore() saat unmount.
  * Logika (gambar, TF, tipe chart, indikator, fullscreen) tetap di main.ts / drawui.ts; modul ini hanya tampilan + pemanggil.
  * F7: bar bawah memuat rentang 1D 5D 1M 3M 6M YTD 1Y 5Y All (logika di rangectl.ts; di sini hanya tombol + sorotan).
+ * F8: pintasan alat Alt+T/H/V/F, chip pintasan di flyout + tooltip tombol, menu klik kanan chart (gambar: Clone/Delete; area kosong: reset tampilan,
+ * hapus/kunci/sembunyikan semua gambar), navigasi panah di menu. Space+seret dan kursor per alat ada di drawui.ts. Hanya aktif saat mode laptop terpasang.
  * Tombol untuk fitur yang belum ada (Replay, Alert, Compare, screenshot, go-to, gear) sengaja TIDAK digambar.
  */
-import type { DrawKind } from './draw';
+import type { DrawKind, Drawing } from './draw';
 import { TOOLS } from './drawui';
 import type { DrawController } from './drawui';
 import { EXCHANGES } from './exchanges';
@@ -49,8 +51,21 @@ export interface LaptopCtx {
     range: (id: RangeId) => void;
     /** Simpan lebar panel kanan (px) setelah diseret / diatur keyboard / direset. */
     panelWidth: (w: number) => void;
+    /** Menu klik kanan: zoom bawaan + gulir ke bar terakhir + sumbu harga otomatis. */
+    resetView: () => void;
   };
 }
+
+/** Pintasan alat (Alt + huruf; `code` = tombol fisik supaya tidak terpengaruh tata letak / Alt di macOS). */
+export const TOOL_KEYS: Partial<Record<DrawKind, { code: string; label: string }>> = {
+  trend: { code: 'KeyT', label: 'Alt+T' },
+  hline: { code: 'KeyH', label: 'Alt+H' },
+  vline: { code: 'KeyV', label: 'Alt+V' },
+  fib: { code: 'KeyF', label: 'Alt+F' },
+};
+
+/** Sedang mengetik di kolom isian: pintasan huruf tidak boleh mencuri tombol. */
+const typing = (t: EventTarget | null): boolean => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 /** Nama lengkap alat di flyout (TOOLS.label hanya untuk tray HP yang sempit). */
 export const TOOL_NAME: Record<DrawKind, string> = {
@@ -85,6 +100,10 @@ interface FlyItem {
   icon: string;
   label: string;
   k?: string;
+  /** Chip pintasan di kanan (mis. Alt+T). */
+  kb?: string;
+  /** Garis pemisah di atas item. */
+  sep?: boolean;
   on?: boolean;
   disabled?: boolean;
   run: () => void;
@@ -128,13 +147,13 @@ export class LaptopUi {
   private rangeBtns: HTMLButtonElement[] = [];
   private cats: CatBtn[] = [];
   private tfSig = '';
-  private fly: { el: HTMLElement; owner: HTMLElement } | null = null;
+  private fly: { el: HTMLElement; owner: HTMLElement | null } | null = null;
   private timer = 0;
 
   constructor(private c: LaptopCtx) {
     const { act, draw } = c;
-    const tb = (label: string, icon: string, text: string, fn: () => void, cls = '', isz = 18): HTMLButtonElement =>
-      h('button', { class: ('lb ' + cls).trim(), 'aria-label': label, title: label, onClick: fn }, ico(icon, isz, 2), text ? h('span', null, text) : null);
+    const tb = (label: string, icon: string, text: string, fn: () => void, cls = '', isz = 18, tip = label): HTMLButtonElement =>
+      h('button', { class: ('lb ' + cls).trim(), 'aria-label': label, title: tip, onClick: fn }, ico(icon, isz, 2), text ? h('span', null, text) : null);
     const sep = (): HTMLElement => h('span', { class: 'lt-sep' });
 
     /* ---- toolbar atas ---- */
@@ -144,8 +163,8 @@ export class LaptopUi {
     const allTf = tb('All timeframes', 'down', '', act.allTf, 'lb-i lb-s', 14);
     this.typeBtn = tb('Chart type', 'candles', '', act.chartType, 'lb-ty');
     const indBtn = tb('Indicators', 'tvind', 'Indicators', act.indicators);
-    this.undoBtn = tb('Undo last change', 'tvundo', '', () => draw.undo(true), 'lb-i', 16);
-    this.redoBtn = tb('Redo last change', 'tvredo', '', () => draw.redo(true), 'lb-i', 16);
+    this.undoBtn = tb('Undo last change', 'tvundo', '', () => draw.undo(true), 'lb-i', 16, 'Undo (Ctrl+Z)');
+    this.redoBtn = tb('Redo last change', 'tvredo', '', () => draw.redo(true), 'lb-i', 16, 'Redo (Ctrl+Y)');
     this.undoBtn.disabled = true;
     this.redoBtn.disabled = true;
     this.fsBtn = tb('Toggle fullscreen', 'full', '', act.fullscreen, 'lb-i');
@@ -172,9 +191,9 @@ export class LaptopUi {
     );
 
     /* ---- rail kiri ---- */
-    const rb = (label: string, icon: string, fn: () => void, extra: Record<string, string> = {}, cls = ''): HTMLButtonElement =>
-      h('button', { class: ('rb ' + cls).trim(), 'aria-label': label, title: label, ...extra, onClick: fn }, ico(icon, 20, 1.8));
-    this.cursorBtn = rb('Cursor', 'cursor', () => draw.cursor(), { 'data-cat': 'cursor' });
+    const rb = (label: string, icon: string, fn: () => void, extra: Record<string, string> = {}, cls = '', tip = label): HTMLButtonElement =>
+      h('button', { class: ('rb ' + cls).trim(), 'aria-label': label, title: tip, ...extra, onClick: fn }, ico(icon, 20, 1.8));
+    this.cursorBtn = rb('Cursor', 'cursor', () => draw.cursor(), { 'data-cat': 'cursor' }, '', 'Cursor (Esc)');
     this.left = h('div', { class: 'lt-left', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': 'Drawing tools' }, this.cursorBtn);
     for (const cat of CATS) {
       const direct = cat.kinds.length === 1;
@@ -215,6 +234,7 @@ export class LaptopUi {
     this.rail = h('div', { class: 'lt-rail', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': 'Side panels' }, this.railWatch);
     this.scrim = h('div', { class: 'lt-scrim', onClick: () => act.closeMenu() });
     this.fsx = h('button', { class: 'lt-fsx', 'aria-label': 'Exit fullscreen', title: 'Exit fullscreen', onClick: () => act.fullscreen() }, ico('unfull', 16, 2));
+    draw.onContext = (x, y, d) => this.openCtx(x, y, d);
   }
 
   /* ---------------- pasang / lepas ---------------- */
@@ -397,6 +417,7 @@ export class LaptopUi {
         icon: iconOf(k),
         label: TOOL_NAME[k],
         k,
+        kb: TOOL_KEYS[k]?.label,
         on: draw.tool === k,
         run: () => {
           if (draw.tool !== k) draw.pick(k);
@@ -408,19 +429,16 @@ export class LaptopUi {
   private openTrash(btn: HTMLElement): void {
     const draw = this.c.draw;
     this.openFly(btn, [
-      { icon: 'trash', label: 'Delete selected drawing', k: 'del', disabled: !draw.layer.sel, run: () => draw.del() },
+      { icon: 'trash', label: 'Delete selected drawing', k: 'del', kb: 'Del', disabled: !draw.layer.sel, run: () => draw.del() },
       { icon: 'clear', label: 'Remove all drawings', k: 'clear', disabled: !draw.store.items.length, run: () => draw.clearAll() },
     ]);
   }
 
-  private openFly(owner: HTMLElement, items: FlyItem[]): void {
-    const again = this.fly?.owner === owner;
-    this.closeFly();
-    if (again) return; // ketuk tombol yang sama = tutup
-    const el = h(
-      'div',
-      { class: 'lt-fly', role: 'menu' },
-      ...items.map(it =>
+  private buildFly(items: FlyItem[]): HTMLElement {
+    const kids: Array<HTMLElement | null> = [];
+    for (const it of items) {
+      if (it.sep) kids.push(h('div', { class: 'fsep', role: 'separator' }));
+      kids.push(
         h(
           'button',
           {
@@ -435,10 +453,19 @@ export class LaptopUi {
           },
           ico(it.icon, 18, 1.8),
           h('span', { class: 'fl' }, it.label),
+          it.kb ? h('span', { class: 'fk' }, it.kb) : null,
           it.on ? ico('check', 16, 2.2) : null,
         ),
-      ),
-    );
+      );
+    }
+    return h('div', { class: 'lt-fly', role: 'menu' }, ...kids);
+  }
+
+  private openFly(owner: HTMLElement, items: FlyItem[]): void {
+    const again = this.fly?.owner === owner;
+    this.closeFly();
+    if (again) return; // ketuk tombol yang sama = tutup
+    const el = this.buildFly(items);
     document.body.append(el);
     const r = owner.getBoundingClientRect();
     el.style.left = Math.round(r.right + 4) + 'px';
@@ -447,25 +474,79 @@ export class LaptopUi {
     this.fly = { el, owner };
   }
 
+  /** Menu di titik kursor (klik kanan chart), dijepit ke dalam jendela; fokus ke item pertama supaya panah/Enter langsung bekerja. */
+  private openMenuAt(x: number, y: number, items: FlyItem[]): void {
+    this.closeFly();
+    const el = this.buildFly(items);
+    document.body.append(el);
+    el.style.left = Math.max(4, Math.min(Math.round(x) + 2, window.innerWidth - el.offsetWidth - 6)) + 'px';
+    el.style.top = Math.max(4, Math.min(Math.round(y) + 2, window.innerHeight - el.offsetHeight - 6)) + 'px';
+    this.fly = { el, owner: null };
+    el.querySelector<HTMLElement>('.fi:not(:disabled)')?.focus();
+  }
+
+  /** Menu klik kanan chart: pada gambar = Clone / Delete; pada area kosong = reset tampilan + hapus / kunci / sembunyikan semua gambar. */
+  private openCtx(x: number, y: number, d: Drawing | null): void {
+    if (!this.mounted) return;
+    const { draw, act } = this.c;
+    if (d) {
+      this.openMenuAt(x, y, [
+        { icon: 'copy', label: 'Clone', k: 'clone', run: () => draw.clone() },
+        { icon: 'trash', label: 'Delete', k: 'del', kb: 'Del', run: () => draw.del() },
+      ]);
+      return;
+    }
+    this.openMenuAt(x, y, [
+      { icon: 'reset', label: 'Reset chart view', k: 'reset', run: () => act.resetView() },
+      { icon: 'clear', label: 'Remove all drawings', k: 'clear', sep: true, disabled: !draw.store.items.length, run: () => draw.clearAll() },
+      { icon: draw.locked ? 'unlock' : 'lock', label: draw.locked ? 'Unlock all drawings' : 'Lock all drawings', k: 'lock', run: () => draw.setLock(!draw.locked, true) },
+      { icon: draw.hideAll ? 'eye' : 'eyeoff', label: draw.hideAll ? 'Show all drawings' : 'Hide all drawings', k: 'hide', run: () => draw.setHide(!draw.hideAll, true) },
+    ]);
+  }
+
   closeFly(): void {
     if (!this.fly) return;
     this.fly.el.remove();
-    this.fly.owner.classList.remove('open');
+    this.fly.owner?.classList.remove('open');
     this.fly = null;
   }
 
   private onDoc = (e: PointerEvent): void => {
     if (!this.fly) return;
     const t = e.target as Node | null;
-    if (t && (this.fly.el.contains(t) || this.fly.owner.contains(t))) return;
+    if (t && (this.fly.el.contains(t) || this.fly.owner?.contains(t))) return;
     this.closeFly();
   };
+
+  /** Panah atas/bawah, Home, End memindahkan fokus antar item menu yang terbuka. */
+  private flyNav(e: KeyboardEvent): boolean {
+    if (!this.fly || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return false;
+    const items = [...this.fly.el.querySelectorAll<HTMLElement>('.fi:not(:disabled)')];
+    if (!items.length) return false;
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    const n = items.length;
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : e.key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n;
+    e.preventDefault();
+    e.stopPropagation();
+    items[to].focus();
+    return true;
+  }
 
   private onKey = (e: KeyboardEvent): void => {
     if (e.key === 'Escape' && this.fly) {
       e.stopPropagation();
       this.closeFly();
+      return;
     }
+    if (this.flyNav(e)) return;
+    // Alt+T/H/V/F = pilih alat (seperti memilih dari flyout; Esc / tombol kursor melepas). Tidak saat mengetik, ada dialog, atau halaman Menu.
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || typing(e.target) || this.c.page() !== 'chart' || document.querySelector('.backdrop')) return;
+    const k = (Object.keys(TOOL_KEYS) as DrawKind[]).find(x => TOOL_KEYS[x]?.code === e.code);
+    if (!k) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.closeFly();
+    if (this.c.draw.tool !== k) this.c.draw.pick(k);
   };
 
   private onResize = (): void => {

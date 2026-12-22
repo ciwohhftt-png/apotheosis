@@ -84,12 +84,30 @@ export class DrawController {
   private magBtn!: HTMLButtonElement;
   /** Pegangan seret toolbar melayang (disembunyikan CSS di luar mode HP). */
   grip!: HTMLElement;
-  /** true = toolbar gambar dianggap selalu terbuka (mode laptop: rail kiri selalu ada; tray HP disembunyikan CSS, kelasnya tidak disentuh). */
-  alwaysOn = false;
+  private on = false;
+  /** Space ditahan (laptop): seret mouse = geser chart, alat / pegangan gambar tidak mengambil alih. */
+  panKey = false;
+  private panDown = false;
+  private curCls = '';
+  /** Klik kanan mouse di pane harga (hanya mode laptop, tanpa alat aktif): d = gambar di bawah kursor (sudah terpilih) atau null. */
+  onContext: (cx: number, cy: number, d: Drawing | null) => void = () => {};
   /** Kunci semua gambar: tidak bisa dipilih/digeser lewat chart (alat gambar tetap bisa menaruh gambar baru). Hanya tampilan, tidak disimpan. */
   locked = false;
   /** Semua gambar disembunyikan (layer.hideAll). Memilih alat gambar menampilkannya lagi, seperti TV. Tidak disimpan. */
   hideAll = false;
+
+  /** true = toolbar gambar dianggap selalu terbuka (mode laptop: rail kiri selalu ada; tray HP disembunyikan CSS, kelasnya tidak disentuh). Juga menyalakan fitur mouse/keyboard laptop (F8). */
+  get alwaysOn(): boolean {
+    return this.on;
+  }
+  set alwaysOn(v: boolean) {
+    this.on = v;
+    if (!v) {
+      this.panKey = false;
+      this.panDown = false;
+    }
+    this.setCur(this.baseCur());
+  }
 
   constructor(readonly layer: DrawLayer, readonly store: DrawStore, private el: HTMLElement, private chart: IChartApi) {
     const cap = { capture: true, passive: false } as const;
@@ -100,8 +118,17 @@ export class DrawController {
     el.addEventListener('mousedown', this.onMd, true);
     window.addEventListener('mousemove', this.onMm, true);
     window.addEventListener('mouseup', this.onMu, true);
+    el.addEventListener('contextmenu', this.onCtx);
+    el.addEventListener('mouseleave', () => {
+      if (!this.g && !this.panDown) this.setCur(this.baseCur());
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space') this.spaceKey(null, false);
+    });
+    window.addEventListener('blur', () => this.spaceKey(null, false));
     window.addEventListener('keydown', e => {
       if (this.busy) return;
+      if (e.code === 'Space') return this.spaceKey(e, true);
       if (e.key === 'Escape') this.cancel();
       else if ((e.key === 'Delete' || e.key === 'Backspace') && !(e.target instanceof HTMLInputElement)) this.del();
       else if ((e.ctrlKey || e.metaKey) && !(e.target instanceof HTMLInputElement)) {
@@ -222,6 +249,7 @@ export class DrawController {
   }
 
   private sync(): void {
+    this.setCur(this.baseCur());
     for (const [k, b] of this.btn) b.classList.toggle('on', this.tool === k);
     this.delBtn.disabled = !this.layer.sel;
     this.undoBtn.disabled = !this.store.canUndo;
@@ -259,6 +287,85 @@ export class DrawController {
     this.layer.sel = null;
     this.store.remove(id);
   }
+
+  /** Gandakan gambar terpilih (digeser 14 px ke kanan-bawah supaya terlihat); salinan menjadi pilihan. Bisa di-undo. */
+  clone(): void {
+    const L = this.layer;
+    const d = L.sel ? this.store.items.find(i => i.id === L.sel) : undefined;
+    if (!d || this.hidden() || this.locked || this.hideAll) return;
+    const S0 = L.screenPts(d.pts);
+    const moved = S0 ? S0.map((s, i) => { const q = L.fromScreen(s.x + 14, s.y + 14); return q ? lock(d.kind, d.pts[i], q) : null; }) : null;
+    const pts = moved && moved.every(p => p) ? (moved as DPt[]) : d.pts.map(p => ({ ...p }));
+    const n: Drawing = { id: newId(), kind: d.kind, pts };
+    if (d.txt !== undefined) n.txt = d.txt;
+    if (!this.store.add(n)) return void toast(`Limit reached: ${MAX_DRAW} drawings per symbol`);
+    L.sel = n.id;
+    L.refresh();
+    this.sync();
+  }
+
+  /** Kelas kursor dasar: Space = geser (grab/grabbing), alat aktif = crosshair, selain itu '' (bawaan chart). */
+  private baseCur(): string {
+    return this.panKey ? (this.panDown ? 'grabbing' : 'grab') : this.tool ? 'cross' : '';
+  }
+
+  /** Pasang kelas kursor `cur-*` di elemen chart (hanya mode laptop). */
+  private setCur(c: string): void {
+    if (!this.on) c = '';
+    if (c === this.curCls) return;
+    if (this.curCls) this.el.classList.remove('cur-' + this.curCls);
+    this.curCls = c;
+    if (c) this.el.classList.add('cur-' + c);
+  }
+
+  /** Kursor saat mouse bergerak tanpa alat / Space: move = pegangan / badan gambar terpilih, pick = gambar lain yang bisa dipilih. */
+  private hoverCur(x: number, y: number): void {
+    let c = this.baseCur();
+    if (!c && this.on && !this.busy && !this.locked && !this.hideAll && this.inPane(x, y)) {
+      const L = this.layer;
+      const q = { x, y };
+      const sel = L.sel ? this.store.items.find(i => i.id === L.sel) : undefined;
+      if (sel && (L.hitPoint(sel, q, GRAB_PT) >= 0 || L.dist(sel, q) <= GRAB_BODY)) c = 'move';
+      else if (L.hitBody(q, PICK_PX)) c = 'pick';
+    }
+    this.setCur(c);
+  }
+
+  /** Space ditekan / dilepas. Diabaikan saat mengetik atau fokus di tombol (Space = klik tombol). */
+  private spaceKey(e: KeyboardEvent | null, down: boolean): void {
+    if (down) {
+      const t = e?.target;
+      if (!e || !this.on || (t instanceof Element && t.closest('input, textarea, select, button, a, [contenteditable=""], [contenteditable="true"], [role="button"], [role="menuitem"]'))) return;
+      e.preventDefault();
+      if (this.panKey) return;
+      this.panKey = true;
+    } else {
+      if (!this.panKey) return;
+      this.panKey = false;
+      this.panDown = false;
+    }
+    this.setCur(this.baseCur());
+  }
+
+  /** Klik kanan mouse (laptop): tanpa alat aktif, pilih gambar di bawah kursor lalu minta menu lewat onContext. Sentuhan tekan-tahan diabaikan. */
+  private onCtx = (e: MouseEvent): void => {
+    if (!this.on) return;
+    if ((e as PointerEvent).pointerType === 'touch' || performance.now() - this.lastTouch < 1500) return;
+    e.preventDefault();
+    if (this.busy || this.tool || this.layer.cur || this.g) return;
+    const q = this.local(e.clientX, e.clientY);
+    if (!this.inPane(q.x, q.y)) return;
+    let hit: Drawing | null = null;
+    if (!this.locked && !this.hideAll) {
+      hit = this.layer.hitBody(q, PICK_PX);
+      if (hit && this.layer.sel !== hit.id) {
+        this.layer.sel = hit.id;
+        this.layer.refresh();
+        this.sync();
+      }
+    }
+    this.onContext(e.clientX, e.clientY, hit);
+  };
 
   /** Undo: gambar yang sedang dibuat dibuang dulu; kalau tidak ada, kembalikan satu perubahan. */
   undo(force = false): void {
@@ -581,6 +688,11 @@ export class DrawController {
     if (e.button !== 0 || performance.now() - this.lastTouch < MOUSE_GUARD) return;
     const q = this.local(e.clientX, e.clientY);
     this.tap = null;
+    if (this.panKey) {
+      this.panDown = true; // Space + seret: LWC menggeser chart; alat / pegangan gambar tidak mengambil alih
+      this.setCur('grabbing');
+      return;
+    }
     if (!this.begin(q.x, q.y)) {
       this.tap = { x: q.x, y: q.y, t: performance.now() };
       return;
@@ -594,13 +706,21 @@ export class DrawController {
     const q = this.local(e.clientX, e.clientY);
     if (this.tap && Math.hypot(q.x - this.tap.x, q.y - this.tap.y) > TAP_PX) this.tap = null;
     if (this.g) {
+      this.setCur(this.g.edit ? 'move' : this.baseCur());
       this.move(q.x, q.y);
       e.stopPropagation();
       e.preventDefault();
-    } else this.hover(q.x, q.y);
+    } else {
+      this.hover(q.x, q.y);
+      if (!this.panDown) this.hoverCur(q.x, q.y);
+    }
   };
 
   private onMu = (e: MouseEvent): void => {
+    if (this.panDown) {
+      this.panDown = false;
+      this.setCur(this.baseCur());
+    }
     if (performance.now() - this.lastTouch < MOUSE_GUARD) return;
     this.endTap(e.clientX, e.clientY);
     if (!this.g) return;
