@@ -1,7 +1,10 @@
 import type { IChartApi } from 'lightweight-charts';
 import { MAX_DRAW, NEED, newId } from './draw';
-import type { DPt, DrawKind, Drawing, DrawStore } from './draw';
+import type { DPt, DStyle, DrawKind, Drawing, DrawStore } from './draw';
+import { STYLABLE, handlePts, styleOf } from './drawview';
 import type { Cur, DrawLayer, S } from './drawview';
+import { TP_DEF, TP_MAX, isPos, stopPrice } from './position';
+import { SelBar } from './selbar';
 import { askText, ico, toast } from './ui';
 import { h } from './util';
 
@@ -17,6 +20,8 @@ export const TOOLS: Array<{ kind: DrawKind; icon: string; label: string; hint: s
   { kind: 'fibext', icon: 'fibext', label: 'Fib ext', hint: 'Fib extension: tap 3 points (start, end of the move, end of the pullback)' },
   { kind: 'measure', icon: 'measure', label: 'Measure', hint: 'Measure: tap two points, or drag' },
   { kind: 'text', icon: 'text', label: 'Text', hint: 'Text: tap where it goes, then type. Tap the selected text again to edit it' },
+  { kind: 'long', icon: 'long', label: 'Long', hint: 'Long position: tap entry then stop loss, or drag from entry to stop. TP levels are 1R apart' },
+  { kind: 'short', icon: 'short', label: 'Short', hint: 'Short position: tap entry then stop loss, or drag from entry to stop. TP levels are 1R apart' },
 ];
 
 /** Seretan gambar terpilih: idx >= 0 = satu titik, -1 = seluruh gambar (S0 = posisi layar awal semua titik). */
@@ -89,6 +94,8 @@ export class DrawController {
   panKey = false;
   private panDown = false;
   private curCls = '';
+  /** Toolbar gaya gambar terpilih (F9). */
+  private selbar: SelBar;
   /** Klik kanan mouse di pane harga (hanya mode laptop, tanpa alat aktif): d = gambar di bawah kursor (sudah terpilih) atau null. */
   onContext: (cx: number, cy: number, d: Drawing | null) => void = () => {};
   /** Kunci semua gambar: tidak bisa dipilih/digeser lewat chart (alat gambar tetap bisa menaruh gambar baru). Hanya tampilan, tidak disimpan. */
@@ -144,6 +151,15 @@ export class DrawController {
       layer.refresh();
       this.sync();
     };
+    this.selbar = new SelBar({
+      style: patch => this.setStyle(patch),
+      lock: () => this.toggleLockSel(),
+      clone: () => this.clone(),
+      tps: () => this.cycleTps(),
+      del: () => this.del(),
+    });
+    el.parentElement?.append(this.selbar.el);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => this.syncSel()).observe(el);
     this.tray = this.build();
   }
 
@@ -257,7 +273,78 @@ export class DrawController {
     this.clrBtn.disabled = !this.store.items.length;
     this.magBtn.classList.toggle('on', this.magnet);
     this.magBtn.setAttribute('aria-pressed', String(this.magnet));
+    this.syncSel();
     this.onSync();
+  }
+
+  private selected(): Drawing | undefined {
+    const id = this.layer.sel;
+    return id ? this.store.items.find(d => d.id === id) : undefined;
+  }
+
+  private syncSel(): void {
+    if (!this.tray) return; // observer bisa jalan sebelum konstruktor selesai
+    const d = this.selected();
+    if (!d || d.hide || this.tool || this.locked || this.hideAll || this.hidden()) return this.selbar.hide();
+    const s = styleOf(d.kind, d.style);
+    this.selbar.show({ color: s.color, width: s.w, dash: d.style?.dash ?? 0, fill: s.fill !== undefined, lock: !!d.lock, stylable: STYLABLE.has(d.kind), line: d.kind !== 'text', fillable: d.kind === 'rect' || d.kind === 'channel', tps: isPos(d.kind) ? (d.tps ?? TP_DEF) : 0 });
+    const P = this.layer.screenPts(d.pts);
+    const pane = this.layer.pane();
+    if (P && pane) this.selbar.place(handlePts(d.kind, P), this.el, pane.h);
+  }
+
+  /** Ubah gaya gambar terpilih (bisa di-undo). */
+  setStyle(patch: DStyle): void {
+    const d = this.selected();
+    if (!d || d.lock || !STYLABLE.has(d.kind)) return;
+    this.store.checkpoint();
+    d.style = { ...d.style, ...patch };
+    this.store.commit();
+  }
+
+  /** Kunci / buka kunci gambar terpilih (bisa di-undo). */
+  toggleLockSel(): void {
+    const d = this.selected();
+    if (!d) return;
+    this.store.checkpoint();
+    if (d.lock) delete d.lock;
+    else d.lock = true;
+    this.store.commit();
+  }
+
+  /** Jumlah TP posisi terpilih: 1 -> 2 -> 3 -> 4 -> 1 (jarak tetap 1R). */
+  cycleTps(): void {
+    const d = this.selected();
+    if (!d || d.lock || !isPos(d.kind)) return;
+    this.store.checkpoint();
+    d.tps = ((d.tps ?? TP_DEF) % TP_MAX) + 1;
+    this.store.commit();
+  }
+
+  /* ---- Object Tree: aksi per gambar (tanpa syarat tray terbuka) ---- */
+  select(id: string): void {
+    if (this.locked) return;
+    if (this.hideAll) this.setHide(false);
+    this.tool = null;
+    this.layer.cur = null;
+    this.layer.sel = id;
+    this.layer.refresh();
+    this.sync();
+  }
+
+  toggle(id: string, key: 'lock' | 'hide'): void {
+    const d = this.store.items.find(i => i.id === id);
+    if (!d) return;
+    this.store.checkpoint();
+    if (d[key]) delete d[key];
+    else d[key] = true;
+    if (d.hide && this.layer.sel === id) this.layer.sel = null;
+    this.store.commit();
+  }
+
+  removeById(id: string): void {
+    if (this.layer.sel === id) this.layer.sel = null;
+    this.store.remove(id);
   }
 
   get canUndo(): boolean {
@@ -298,6 +385,8 @@ export class DrawController {
     const pts = moved && moved.every(p => p) ? (moved as DPt[]) : d.pts.map(p => ({ ...p }));
     const n: Drawing = { id: newId(), kind: d.kind, pts };
     if (d.txt !== undefined) n.txt = d.txt;
+    if (d.style) n.style = { ...d.style };
+    if (d.tps) n.tps = d.tps;
     if (!this.store.add(n)) return void toast(`Limit reached: ${MAX_DRAW} drawings per symbol`);
     L.sel = n.id;
     L.refresh();
@@ -325,7 +414,7 @@ export class DrawController {
       const L = this.layer;
       const q = { x, y };
       const sel = L.sel ? this.store.items.find(i => i.id === L.sel) : undefined;
-      if (sel && (L.hitPoint(sel, q, GRAB_PT) >= 0 || L.dist(sel, q) <= GRAB_BODY)) c = 'move';
+      if (sel && !sel.lock && (L.hitPoint(sel, q, GRAB_PT) >= 0 || L.dist(sel, q) <= GRAB_BODY)) c = 'move';
       else if (L.hitBody(q, PICK_PX)) c = 'pick';
     }
     this.setCur(c);
@@ -449,7 +538,7 @@ export class DrawController {
   private grab(x: number, y: number): boolean {
     const L = this.layer;
     const d = L.sel && !this.hidden() && !this.locked && !this.hideAll ? this.store.items.find(i => i.id === L.sel) : undefined;
-    if (!d) return false;
+    if (!d || d.lock || d.hide) return false; // terkunci: biarkan LWC menggeser chart
     const q = { x, y };
     const idx = L.hitPoint(d, q, GRAB_PT);
     if (idx < 0 && L.dist(d, q) > GRAB_BODY) return false;
@@ -470,7 +559,19 @@ export class DrawController {
     }
     const cx = Math.max(0, Math.min(p.w, x));
     const cy = Math.max(0, Math.min(p.h, y));
-    if (e.idx >= NEED[e.d.kind]) {
+    if (isPos(e.d.kind) && e.idx >= 0) {
+      // 0 = entry (+ waktu mulai), 1 = SL (harga saja), 2 = lebar (waktu akhir saja)
+      const pt = this.spt(cx, cy, e.d.kind);
+      if (!pt) return;
+      const [a, b] = e.P0;
+      const tick = this.layer.tick();
+      if (e.idx === 0) e.d.pts = [{ t: Math.min(pt.t, b.t), p: pt.p }, { t: b.t, p: stopPrice(e.d.kind, pt.p, b.p, tick) }];
+      else if (e.idx === 1) {
+        const long = e.d.kind === 'long';
+        const min = tick || Math.abs(a.p) * 1e-6;
+        e.d.pts = [a, { t: b.t, p: long ? Math.min(pt.p, a.p - min) : Math.max(pt.p, a.p + min) }];
+      } else e.d.pts = [a, { t: Math.max(pt.t, a.t), p: b.p }];
+    } else if (e.idx >= NEED[e.d.kind]) {
       // sudut maya persegi: idx 2 = (x titik 1, y titik 2), idx 3 = (x titik 2, y titik 1)
       const pt = this.spt(cx, cy, e.d.kind);
       if (!pt) return;
@@ -569,6 +670,7 @@ export class DrawController {
 
   /** Ketuk teks yang sudah terpilih = ubah isinya (bisa di-undo). */
   private editText(d: Drawing): void {
+    if (d.lock) return;
     this.busy = true;
     askText(
       'Edit text',
@@ -589,6 +691,7 @@ export class DrawController {
   private finish(cur: Cur, txt?: string): void {
     const d: Drawing = { id: newId(), kind: cur.kind, pts: cur.pts.slice(0, NEED[cur.kind]) };
     if (txt !== undefined) d.txt = txt;
+    if (isPos(d.kind)) d.pts = this.layer.posNorm(d.kind, d.pts);
     this.layer.cur = null;
     this.tool = null;
     if (!this.store.add(d)) toast(`Limit reached: ${MAX_DRAW} drawings per symbol`);

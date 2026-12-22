@@ -10,6 +10,8 @@
  * hapus/kunci/sembunyikan semua gambar), navigasi panah di menu. Space+seret dan kursor per alat ada di drawui.ts. Hanya aktif saat mode laptop terpasang.
  * Tombol untuk fitur yang belum ada (Replay, Alert, Compare, screenshot, go-to, gear) sengaja TIDAK digambar.
  */
+import { ObjTree } from './objtree';
+import type { TreeCtx } from './objtree';
 import type { DrawKind, Drawing } from './draw';
 import { TOOLS } from './drawui';
 import type { DrawController } from './drawui';
@@ -24,6 +26,7 @@ import { ico } from './ui';
 import { clockText, h } from './util';
 
 export interface LaptopCtx {
+  tree: TreeCtx;
   st: State;
   draw: DrawController;
   /** Node mode HP yang dipindah ke slot laptop saat mount. */
@@ -48,6 +51,7 @@ export interface LaptopCtx {
     layout: () => void;
     fullscreen: () => void;
     watch: () => void;
+    tree: () => void;
     range: (id: RangeId) => void;
     /** Simpan lebar panel kanan (px) setelah diseret / diatur keyboard / direset. */
     panelWidth: (w: number) => void;
@@ -79,6 +83,8 @@ export const TOOL_NAME: Record<DrawKind, string> = {
   rect: 'Rectangle',
   measure: 'Measure',
   text: 'Text',
+  long: 'Long position',
+  short: 'Short position',
 };
 
 /**
@@ -88,6 +94,7 @@ export const TOOL_NAME: Record<DrawKind, string> = {
 export const CATS: Array<{ id: string; label: string; kinds: DrawKind[] }> = [
   { id: 'trend', label: 'Trend lines', kinds: ['trend', 'ray', 'hline', 'vline', 'channel'] },
   { id: 'fib', label: 'Fibonacci', kinds: ['fib', 'fibext'] },
+  { id: 'position', label: 'Positions', kinds: ['long', 'short'] },
   { id: 'shapes', label: 'Shapes', kinds: ['rect'] },
   { id: 'annot', label: 'Annotation', kinds: ['text'] },
   { id: 'measure', label: 'Measure', kinds: ['measure'] },
@@ -136,6 +143,8 @@ export class LaptopUi {
   private redoBtn: HTMLButtonElement;
   private menuBtn: HTMLButtonElement;
   private railWatch: HTMLButtonElement;
+  private railTree: HTMLButtonElement;
+  private tree: ObjTree;
   private split: HTMLElement;
   private drag: { id: number; x0: number; w0: number } | null = null;
   private fsBtn: HTMLButtonElement;
@@ -232,6 +241,10 @@ export class LaptopUi {
     this.right = h('div', { class: 'lt-right' }, this.split);
     this.railWatch = rb('Watchlist', 'tvwatch', act.watch, { 'data-act': 'watch', 'aria-pressed': 'true' });
     this.rail = h('div', { class: 'lt-rail', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': 'Side panels' }, this.railWatch);
+    this.railTree = rb('Object tree', 'tree', act.tree, { 'data-act': 'tree', 'aria-pressed': 'false' });
+    this.rail.append(this.railTree);
+    this.tree = new ObjTree(c.tree);
+    this.right.append(this.tree.el);
     this.scrim = h('div', { class: 'lt-scrim', onClick: () => act.closeMenu() });
     this.fsx = h('button', { class: 'lt-fsx', 'aria-label': 'Exit fullscreen', title: 'Exit fullscreen', onClick: () => act.fullscreen() }, ico('unfull', 16, 2));
     draw.onContext = (x, y, d) => this.openCtx(x, y, d);
@@ -303,8 +316,13 @@ export class LaptopUi {
     this.flip(this.hideBtn, draw.hideAll, 'eyeoff', 'eye');
 
     this.right.classList.toggle('off', !st.rp);
-    this.c.pgWatch.classList.toggle('on', st.rp);
-    this.flip(this.railWatch, st.rp, 'tvwatch', 'tvwatch');
+    const tree = st.rp && st.rpTab === 'tree';
+    const watch = st.rp && !tree;
+    this.c.pgWatch.classList.toggle('on', watch);
+    this.tree.el.classList.toggle('hide', !tree);
+    if (tree) this.tree.render();
+    this.flip(this.railWatch, watch, 'tvwatch', 'tvwatch');
+    this.flip(this.railTree, tree, 'tree', 'tree');
     this.flip(this.fsBtn, this.c.fs(), 'unfull', 'full');
     this.menuBtn.classList.toggle('on', this.c.page() === 'menu');
     const rs = this.c.range();
@@ -492,6 +510,7 @@ export class LaptopUi {
     if (d) {
       this.openMenuAt(x, y, [
         { icon: 'copy', label: 'Clone', k: 'clone', run: () => draw.clone() },
+        { icon: d.lock ? 'unlock' : 'lock', label: d.lock ? 'Unlock drawing' : 'Lock drawing', k: 'lock1', run: () => draw.toggleLockSel() },
         { icon: 'trash', label: 'Delete', k: 'del', kb: 'Del', run: () => draw.del() },
       ]);
       return;

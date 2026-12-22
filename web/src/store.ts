@@ -37,6 +37,8 @@ export interface State {
   lgOff: boolean;
   /** Panel kanan mode laptop terbuka (F5; tombol di rail kanan, F6). */
   rp: boolean;
+  /** Isi panel kanan laptop. */
+  rpTab: 'watch' | 'tree';
   /** Lebar panel kanan laptop dalam px (F6: diseret lewat splitter; dijepit RP_MIN..RP_MAX). */
   rpw: number;
   /** Urutan tabel watchlist laptop (F6): "sym+" | "sym-" | "last+" | "last-" | "chg+" | "chg-" | "" (urutan daftar). */
@@ -73,6 +75,7 @@ export const DEFAULTS: State = {
   dbar: null,
   lgOff: true,
   rp: true,
+  rpTab: 'watch',
   rpw: RP_DEF,
   rps: '',
 };
@@ -95,6 +98,7 @@ export function loadState(): State {
     o.cd = o.cd !== false;
     o.lgOff = o.lgOff === true;
     o.rp = o.rp !== false;
+    if (o.rpTab !== 'tree') o.rpTab = 'watch';
     o.rpw = clampRpw(j.rpw);
     o.rps = cleanSort(j.rps);
     const d = o.dbar as { x?: unknown; y?: unknown } | null;

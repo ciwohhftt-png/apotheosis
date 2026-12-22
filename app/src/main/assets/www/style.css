@@ -385,3 +385,32 @@ html.lt-dragging,html.lt-dragging *{cursor:col-resize!important;-webkit-user-sel
 .fi .fk{padding-left:14px;color:var(--mut);font-size:12px;white-space:nowrap}
 .fsep{height:1px;margin:4px 6px;background:var(--bd)}
 .fi:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+
+/* F9: toolbar gaya gambar terpilih */
+.selbar{position:absolute;z-index:7;left:50%;top:44px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.selrow,.selpal{display:flex;background:var(--panel);border:1px solid var(--bd);border-radius:var(--r3);box-shadow:var(--shadow-2);padding:3px}
+.selpal{display:grid;grid-template-columns:repeat(4,40px)}
+.selbar.hide,.selpal.hide{display:none}
+.sb{min-width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:var(--r2);color:var(--fg);font-size:13px}
+.sb[hidden]{display:none}
+.sb.on{background:var(--sel);color:var(--acc)}
+.sb:disabled{opacity:.35}
+.sb .sw{width:20px;height:20px;border-radius:var(--r1);border:1px solid var(--mut)}
+html[data-layout=laptop] .sb{min-width:32px;height:32px}
+.selbar.low{flex-direction:column-reverse}
+
+/* F10: Object Tree */
+.otree{display:flex;flex-direction:column;gap:2px;padding:6px 6px 12px;overflow-y:auto;min-height:0}
+.otree.hide{display:none}
+.lt-right .otree{flex:1;height:100%}
+.ot-h{padding:8px 6px 4px;font-size:12px;color:var(--mut)}
+.ot-empty{padding:4px 6px 8px;font-size:13px;color:var(--mut)}
+.ot-row{display:flex;align-items:center;border-radius:var(--r2)}
+.ot-row.sel{background:var(--sel)}
+.ot-row.dim .ot-name{opacity:.45}
+.ot-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 6px;text-align:left;color:var(--fg)}
+.ot-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ot-name small{margin-left:auto;color:var(--mut)}
+.ot-b{width:36px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+.ot-b.on{color:var(--acc)}
+html[data-layout=laptop] .ot-name,html[data-layout=laptop] .ot-b{min-height:30px;height:30px}

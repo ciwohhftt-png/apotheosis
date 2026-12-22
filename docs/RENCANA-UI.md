@@ -76,8 +76,8 @@ CSS grid: `top` (toolbar) / `left` (rail gambar 40-46 px) / `chart` / `right` (p
 - [x] F6 Panel kanan laptop: watchlist tabel, splitter, rail kanan. (Sesi #32: `watchui.ts` `setTable` = tabel Symbol/Last/Chg% + sort, header "Watchlist ▾ + ···"; splitter seret lebar `st.rpw` bawaan 320, 260-560; rail kanan hanya tombol Watchlist (Object Tree = F10, Alert = Phase 2: tanpa ikon palsu).)
 - [x] F7 Range 1D..All (set rentang + `loadOlder` sampai menutup). (Sesi #33: `ranges.ts` murni + `rangectl.ts` + `feed.loadUntil` + `chart.showFrom`; 9 tombol di bar bawah laptop; batas 20000 bar -> berhenti + toast; TF tidak diganti otomatis; sorotan padam bila digeser/di-zoom.)
 - [x] F8 Mouse/keyboard laptop: pintasan, menu konteks, tooltip, Space-pan. (Sesi #34: Alt+T/H/V/F pilih alat; Space+seret = geser; kursor per keadaan (`cur-*` pada `.chart`); klik kanan: di gambar = Clone/Delete, di area kosong = Reset chart view/Remove/Lock/Hide all; `DrawController.clone()`; tooltip Undo/Redo/Cursor; semua hanya mode laptop. Lock + Properties PER GAMBAR ikut F9 (tanpa item palsu).)
-- [ ] F9 Style gambar (model v2, toolbar melayang gambar terpilih, warna rect zona).
-- [ ] F10 Alat Posisi Long/Short TP1..TP4 + Object Tree.
+- [x] F9 Style gambar (model v2, toolbar melayang gambar terpilih, warna rect zona).
+- [x] F10 Alat Posisi Long/Short TP1..TP4 + Object Tree.
 - [ ] F11 Setelan warna candle + More (fullscreen, screenshot lewat bridge share, chart settings).
 - [ ] F12 i18n EN/ID + e2e tiap mode (Pixel 7 portrait, Pixel 7 landscape paksa laptop, desktop 1440x900) + screenshot dibandingkan foto 01-03 + build APK + tes HP.
 Setelah F: lanjut Tahap E (alat gambar tambahan, interval kustom, Renko/Kagi) dan Phase 2 (Replay, Alerts, Compare).

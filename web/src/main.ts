@@ -15,6 +15,8 @@ import type { IndCfg } from './indicators';
 import { TFS, tfById } from './tf';
 import { keyOf, nameOf, parseKey, EX_NAME } from './types';
 import type { ChartType, Market } from './types';
+import { ObjTree } from './objtree';
+import type { TreeCtx } from './objtree';
 import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast } from './ui';
 import { autoDecimals, avatar, decimalsOf, fmtNum, h, setNumFmt } from './util';
 import { WatchPage } from './watchui';
@@ -175,7 +177,20 @@ chartWrap.append(draw.tray);
 draw.tray.classList.add('float');
 
 /* Mode laptop (F5): UI laptop.ts hanya terpasang di DOM saat html[data-layout=laptop]; simpul HP yang dipakai ulang dikembalikan lewat restore(). */
+const treeCtx: TreeCtx = {
+  draw,
+  dec: () => view.dec,
+  ind: () => st.ind,
+  removeInd: key => {
+    st.ind = { ...st.ind, [key]: false };
+    save();
+    view.setIndicators(st.ind);
+    applyLegend();
+  },
+  editInd: () => openIndicators(),
+};
 const lt = new LaptopUi({
+  tree: treeCtx,
   st,
   draw,
   symBtn,
@@ -200,7 +215,8 @@ const lt = new LaptopUi({
     closeMenu: () => showPage('chart'),
     layout: () => openLayout(),
     fullscreen: () => toggleFs(),
-    watch: () => setRp(!st.rp),
+    watch: () => setPanel('watch'),
+    tree: () => setPanel('tree'),
     range: id => void ranges.go(id),
     resetView: () => {
       view.resetView();
@@ -430,6 +446,7 @@ function openMore(): void {
         setLayoutPref(v);
         render();
       }),
+      row('Object tree', 'tree', () => openTree()),
       row('Settings', 'gear', () => showPage('menu')),
     );
   render();
@@ -583,6 +600,31 @@ function showPage(p: 'chart' | 'watch' | 'menu'): void {
   if (p === 'menu') renderSettings();
   lt.sync();
   scheduleTickers();
+}
+
+/** Tombol rail kanan: buka tab itu, atau tutup panel bila tab yang sama sudah terbuka. */
+function setPanel(tab: 'watch' | 'tree'): void {
+  const same = st.rp && st.rpTab === tab;
+  st.rpTab = tab;
+  setRp(!same);
+}
+
+/** Object Tree di HP = sheet. */
+function openTree(): void {
+  const t = new ObjTree({
+    ...treeCtx,
+    editInd: () => {
+      sh.close();
+      openIndicators();
+    },
+    picked: id => {
+      sh.close();
+      if (draw.tray.classList.contains('hide')) { toggleDraw(); draw.select(id); }
+    },
+  });
+  t.el.classList.remove('hide');
+  t.render();
+  const sh = openSheet('Object tree', t.el, { tall: true });
 }
 
 /** Buka/tutup panel kanan laptop (tabel watchlist; tombol di rail kanan, lebar = st.rpw lewat splitter). */

@@ -15,6 +15,9 @@ const PATHS: Record<string, string> = {
   channel: '<path d="M3 14L17 4M7 20L21 10"/><path d="M3 14l4 6M17 4l4 6" stroke-dasharray="2 2"/>',
   fib: '<path d="M3 4h18M3 9h18M3 15h18M3 20h18"/><path d="M6 20L18 4" stroke-dasharray="2 2"/>',
   fibext: '<path d="M3 5h18M3 11h18M3 17h18"/><path d="M4 19l5-8 4 5 6-11"/>',
+  long: '<path d="M3 4h18M3 15h18M3 20h18"/><path d="M12 13V7M9 9.5L12 7l3 2.5"/>',
+  short: '<path d="M3 4h18M3 9h18M3 20h18"/><path d="M12 11v6M9 14.5L12 17l3-2.5"/>',
+  tree: '<path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/>',
   clear: '<path d="M4 7h16M10 4h4M6 7l1 13h10l1-13"/><path d="M10 11l4 4M14 11l-4 4"/>',
 };
 

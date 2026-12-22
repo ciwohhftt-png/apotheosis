@@ -1,7 +1,7 @@
 import { cacheGet, cacheSet } from './store';
 import type { Candle, TF } from './types';
 
-export type DrawKind = 'trend' | 'ray' | 'hline' | 'vline' | 'rect' | 'channel' | 'fib' | 'fibext' | 'measure' | 'text';
+export type DrawKind = 'trend' | 'ray' | 'hline' | 'vline' | 'rect' | 'channel' | 'fib' | 'fibext' | 'measure' | 'text' | 'long' | 'short';
 
 /** t = detik UTC (bebas TF), p = harga. */
 export interface DPt {
@@ -9,19 +9,38 @@ export interface DPt {
   p: number;
 }
 
+/** Gaya per gambar (model v2); field kosong = bawaan alatnya. */
+export interface DStyle {
+  color?: string;
+  width?: number;
+  /** 0 = utuh, 1 = putus-putus, 2 = titik-titik. */
+  dash?: number;
+  /** false = rect/channel tanpa isi. */
+  fill?: boolean;
+}
+
 export interface Drawing {
   id: string;
   kind: DrawKind;
   pts: DPt[];
   txt?: string;
+  style?: DStyle;
+  /** Terkunci: bisa dipilih, tidak bisa digeser / diubah teksnya. */
+  lock?: boolean;
+  /** Disembunyikan lewat Object Tree. */
+  hide?: boolean;
+  /** Jumlah TP (posisi Long/Short); kosong = TP_DEF. */
+  tps?: number;
 }
 
 /** Jumlah titik tiap alat. */
-export const NEED: Record<DrawKind, number> = { trend: 2, ray: 2, hline: 1, vline: 1, rect: 2, channel: 3, fib: 2, fibext: 3, measure: 2, text: 1 };
+export const NEED: Record<DrawKind, number> = { trend: 2, ray: 2, hline: 1, vline: 1, rect: 2, channel: 3, fib: 2, fibext: 3, measure: 2, text: 1, long: 2, short: 2 };
 
 export const MAX_DRAW = 200;
 const MAX_UNDO = 50;
-const KEY = 'apo.draw.v1';
+const KEY = 'apo.draw.v2';
+/** Data lama hanya dibaca (tidak diubah) selama v2 belum ada. */
+const OLD_KEY = 'apo.draw.v1';
 
 export const newId = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -99,6 +118,17 @@ export function spanText(sec: number): string {
 
 /* ---------------- model + simpan + undo/redo ---------------- */
 
+function cleanStyle(v: unknown): DStyle | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const s = v as DStyle;
+  const o: DStyle = {};
+  if (typeof s.color === 'string' && /^#[0-9a-f]{6}$/i.test(s.color)) o.color = s.color;
+  if ([1, 2, 3, 4].includes(s.width as number)) o.width = s.width;
+  if ([0, 1, 2].includes(s.dash as number)) o.dash = s.dash;
+  if (typeof s.fill === 'boolean') o.fill = s.fill;
+  return Object.keys(o).length ? o : undefined;
+}
+
 function sanitize(a: unknown): Drawing[] {
   if (!Array.isArray(a)) return [];
   const out: Drawing[] = [];
@@ -107,13 +137,18 @@ function sanitize(a: unknown): Drawing[] {
     if (!d.pts.every((p: DPt) => p && Number.isFinite(p.t) && Number.isFinite(p.p))) continue;
     const o: Drawing = { id: d.id, kind: d.kind, pts: d.pts.map((p: DPt) => ({ t: p.t, p: p.p })) };
     if (typeof d.txt === 'string') o.txt = d.txt.slice(0, 200);
+    const st = cleanStyle(d.style);
+    if (st) o.style = st;
+    if (d.lock === true) o.lock = true;
+    if (d.hide === true) o.hide = true;
+    if ([1, 2, 3, 4].includes(d.tps)) o.tps = d.tps;
     out.push(o);
     if (out.length >= MAX_DRAW) break;
   }
   return out;
 }
 
-/** Daftar gambar simbol aktif (satu daftar per simbol, tampil di semua TF), disimpan di localStorage `apo.draw.v1`. */
+/** Daftar gambar simbol aktif (satu daftar per simbol, tampil di semua TF), disimpan di localStorage `apo.draw.v2`. */
 export class DrawStore {
   key = '';
   items: Drawing[] = [];
@@ -125,7 +160,7 @@ export class DrawStore {
 
   private book(): Record<string, unknown> {
     if (!this.all) {
-      const v = cacheGet<Record<string, unknown>>(KEY);
+      const v = cacheGet<Record<string, unknown>>(KEY) ?? cacheGet<Record<string, unknown>>(OLD_KEY);
       this.all = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
     }
     return this.all;

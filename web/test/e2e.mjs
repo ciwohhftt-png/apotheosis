@@ -64,6 +64,17 @@ if (process.env.TEST_ONLY === 'f6') {
   finish();
 }
 
+if (process.env.TEST_ONLY === 'f10') {
+  section('V F10');
+  await f10Suite();
+  finish();
+}
+if (process.env.TEST_ONLY === 'f9') {
+  section('U F9');
+  await f9Suite();
+  finish();
+}
+
 if (process.env.TEST_ONLY === 'f8') {
   section('T F8');
   await f8Suite();
@@ -529,6 +540,9 @@ await f5Suite();
 await f6Suite();
 await f7Suite();
 await f8Suite();
+await f9Suite();
+section('V F10');
+await f10Suite();
 finish();
 
 /* ============ P. Tahap F: layout phone/laptop ============ */
@@ -842,8 +856,8 @@ async function drawSuite() {
   await page.screenshot({ path: OUT + '/d1-four.png' });
 
   // 5) persist + simbol + TF
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('apo.draw.v1')));
-  ok(saved['BYBIT:BTCUSDT.P'] && saved['BYBIT:BTCUSDT.P'].length === 4, 'tersimpan di apo.draw.v1 per simbol', JSON.stringify(Object.keys(saved)));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('apo.draw.v2')));
+  ok(saved['BYBIT:BTCUSDT.P'] && saved['BYBIT:BTCUSDT.P'].length === 4, 'tersimpan di apo.draw.v2 per simbol', JSON.stringify(Object.keys(saved)));
   await page.evaluate(() => __apo.setTf('15m'));
   await waitFor(async () => (await page.evaluate(() => __apo.st.tf)) === '15m' && (await page.evaluate(() => __apo.feed.candles.length)) === 1000);
   await sleep(500);
@@ -930,7 +944,7 @@ async function drawSuite() {
     m = midOf(Q);
     await page.mouse.click(m.x, m.y); await sleep(120);
     ok((await undoN()) === u0 + 2 && (await sel()) === it[0].id, 'ketukan di gambar terpilih tidak membuat checkpoint');
-    const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('apo.draw.v1'))['BYBIT:BTCUSDT.P']);
+    const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('apo.draw.v2'))['BYBIT:BTCUSDT.P']);
     it = await items();
     ok(sv && sv.length === 1 && sv[0].pts[0].t === it[0].pts[0].t && sv[0].pts[1].p === it[0].pts[1].p, 'hasil seret tersimpan di localStorage');
     // sentuh: ketuk memilih + seret pegangan
@@ -952,7 +966,7 @@ async function drawSuite() {
     await del.click();
     ok((await items()).length === 0 && (await sel()) === null && (await del.isDisabled()), 'tombol Delete menghapus yang terpilih');
     ok((await undoN()) === n0 + 1, 'hapus masuk undo');
-    ok(!(await page.evaluate(() => JSON.parse(localStorage.getItem('apo.draw.v1'))['BYBIT:BTCUSDT.P'])), 'hapus tersimpan (daftar kosong, kunci hilang)');
+    ok(!(await page.evaluate(() => JSON.parse(localStorage.getItem('apo.draw.v2'))['BYBIT:BTCUSDT.P'])), 'hapus tersimpan (daftar kosong, kunci hilang)');
     // hapus lewat keyboard (jeda: mouse sesudah sentuhan diabaikan 450 ms oleh MOUSE_GUARD)
     await sleep(500);
     await page.click('.dt[data-k=trend]');
@@ -986,7 +1000,7 @@ async function drawSuite() {
     const UNDO = btn('Undo'), REDO = btn('Redo'), CLR = btn('Clear all drawings'), DEL = btn('Delete drawing');
     const sel = () => page.evaluate(() => __apo.draw.layer.sel);
     const stk = () => page.evaluate(() => ({ n: __apo.draw.store.items.length, un: __apo.draw.store.un.length, re: __apo.draw.store.re.length }));
-    const saved = () => page.evaluate(() => (JSON.parse(localStorage.getItem('apo.draw.v1')) || {})['BYBIT:BTCUSDT.P']);
+    const saved = () => page.evaluate(() => (JSON.parse(localStorage.getItem('apo.draw.v2')) || {})['BYBIT:BTCUSDT.P']);
     const mk = async (a, b) => { await page.click('.dt[data-k=trend]'); await page.mouse.click(X(a[0]), Y(a[1])); await page.mouse.click(X(b[0]), Y(b[1])); };
     const ids = async () => (await items()).map(d => d.id).join();
     const scr = async i => (await page.evaluate(n => __apo.draw.layer.screenPts(__apo.draw.store.items[n].pts), i)).map(s => ({ x: box.x + s.x, y: box.y + s.y }));
@@ -1083,7 +1097,7 @@ async function drawSuite() {
     const loc = i => page.evaluate(n => __apo.draw.layer.screenPts(__apo.draw.store.items[n].pts), i);
     const pg = p => ({ x: box.x + p.x, y: box.y + p.y });
     const dist = (n, p) => page.evaluate(([n, p]) => __apo.draw.layer.dist(__apo.draw.store.items[n], p), [n, p]);
-    const unsel = () => page.evaluate(() => { __apo.draw.layer.sel = null; __apo.draw.layer.refresh(); });
+    const unsel = () => page.evaluate(() => { __apo.draw.layer.sel = null; __apo.draw.layer.refresh(); __apo.draw.sync(); });
     // dua screenshot (dengan / tanpa gambar) dibandingkan di titik uji (koordinat halaman): besar = ada goresan gambar di sana
     const ink = async pts => {
     await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 8000 }); await sleep(450);
@@ -1179,13 +1193,13 @@ async function drawSuite() {
   const loc = i => page.evaluate(n => __apo.draw.layer.screenPts(__apo.draw.store.items[n].pts), i);
   const pg = p => ({ x: box.x + p.x, y: box.y + p.y });
   const dist = (n, p) => page.evaluate(([n, p]) => __apo.draw.layer.dist(__apo.draw.store.items[n], p), [n, p]);
-  const unsel = () => page.evaluate(() => { __apo.draw.layer.sel = null; __apo.draw.layer.refresh(); });
+  const unsel = () => page.evaluate(() => { __apo.draw.layer.sel = null; __apo.draw.layer.refresh(); __apo.draw.sync(); });
   const openTray = async () => { if (await page.locator('.drawbar.hide').count()) await page.click('button[aria-label="Drawing tools"]'); await geo(); await sleep(300); };
   const wipe = () => page.evaluate(() => { const s = __apo.draw.store; s.items.length = 0; s.un = []; s.re = []; s.commit(); });
   const near2 = (a, b, tol = 1) => Math.abs(a.x - b.x) < tol && Math.abs(a.y - b.y) < tol;
   const hpt = (n, p) => page.evaluate(([n, p]) => __apo.draw.layer.hitPoint(__apo.draw.store.items[n], p, 18), [n, p]);
   const mdrag = async (a, b) => { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 6 }); await page.mouse.up(); await sleep(150); };
-  const savedList = () => page.evaluate(() => (JSON.parse(localStorage.getItem('apo.draw.v1')) || {})['BYBIT:BTCUSDT.P'] || []);
+  const savedList = () => page.evaluate(() => (JSON.parse(localStorage.getItem('apo.draw.v2')) || {})['BYBIT:BTCUSDT.P'] || []);
   // dua screenshot (dengan / tanpa gambar) dibandingkan di titik uji (koordinat halaman): besar = ada goresan gambar di sana
   const ink = async pts => {
     await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 8000 }); await sleep(450);
@@ -2279,7 +2293,7 @@ async function f5Suite() {
     // --- rail kiri: kursor, flyout, alat ---
     let s = await S(page);
     ok(s.tool === null && (await cls(page, '.lt-left [data-cat=cursor]')).includes('on'), 'rail: kursor aktif di awal');
-    ok(JSON.stringify(await page.$$eval('.lt-left > button', b => b.map(x => x.dataset.cat || x.dataset.act))) === '["cursor","trend","fib","shapes","annot","measure","magnet","lock","hide","trash"]', 'rail: urutan kursor, kategori, magnet, kunci, sembunyi, hapus');
+    ok(JSON.stringify(await page.$$eval('.lt-left > button', b => b.map(x => x.dataset.cat || x.dataset.act))) === '["cursor","trend","fib","position","shapes","annot","measure","magnet","lock","hide","trash"]', 'rail: urutan kursor, kategori, magnet, kunci, sembunyi, hapus');
     ok((await page.locator('.lt-left [data-cat=trend].fly').count()) === 1 && (await page.locator('.lt-left [data-cat=shapes].fly').count()) === 0, 'kategori >=2 alat = flyout, 1 alat = tombol langsung');
     await page.click('.lt-left [data-cat=trend]');
     await sleep(150);
@@ -2651,7 +2665,7 @@ async function f6Suite() {
     // --- rail kanan + grid ---
     const RL = await geo(page, '.lt-rail');
     ok(RL && RL.x === 1440 - 46 && RL.w === 46 && RL.y === 38 && RL.h === 900 - 38 - 28, 'rail kanan 46 px di tepi kanan (di bawah toolbar, di atas bar bawah)', JSON.stringify(RL));
-    ok((await page.locator('.lt-rail button').count()) === 1 && (await page.locator('.lt-rail button[aria-label="Watchlist"]').count()) === 1, 'rail kanan hanya memuat tombol yang berfungsi: Watchlist');
+    ok((await page.locator('.lt-rail button').count()) === 2 && (await page.locator('.lt-rail button[aria-label="Watchlist"]').count()) === 1 && (await page.locator('.lt-rail button[aria-label="Object tree"]').count()) === 1, 'rail kanan hanya memuat tombol yang berfungsi: Watchlist + Object tree');
     ok((await cls(page, '.lt-rail [data-act=watch]')).includes('on') && (await page.getAttribute('.lt-rail [data-act=watch]', 'aria-pressed')) === 'true', 'tombol Watchlist menyala saat panel terbuka');
     ok((await page.locator('.lt-top button[aria-label="Watchlist"]').count()) === 0, 'toolbar atas tidak lagi memuat tombol Watchlist (pindah ke rail kanan)');
     const R = await geo(page, '.lt-right'), C = await geo(page, '.chart-wrap');
@@ -3239,6 +3253,76 @@ async function f7Suite() {
   mock.close();
 }
 
+async function f9Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F9 ' + n, x);
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const old = { 'BYBIT:BTCUSDT.P': [{ id: 'old1', kind: 'trend', pts: [{ t: 1700000000, p: 50000 }, { t: 1700600000, p: 60000 }] }] };
+  for (const [name, vp] of [['laptop', { width: 1440, height: 900 }], ['hp', { width: 390, height: 844 }]]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+    await page.addInitScript(v => { if (!sessionStorage.getItem('s')) { localStorage.setItem('apo.draw.v1', v); sessionStorage.setItem('s', '1'); } }, JSON.stringify(old));
+    await page.goto(mock.url);
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    await sleep(500);
+    const item = () => page.evaluate(() => __apo.draw.store.items[0]);
+    ok((await item())?.id === 'old1', name + ' migrasi v1 terbaca');
+    ok(!(await page.locator('.selbar').isVisible()), name + ' toolbar tersembunyi tanpa pilihan');
+    await page.evaluate(() => {
+      if (document.documentElement.dataset.layout !== 'laptop') document.querySelector('.drawbar').classList.remove('hide');
+      const b = __apo.feed.candles;
+      const s = __apo.draw.store;
+      s.items.length = 0;
+      s.add({ id: 'r1', kind: 'rect', pts: [{ t: b[b.length - 40].time / 1000, p: b[b.length - 1].close * 1.01 }, { t: b[b.length - 10].time / 1000, p: b[b.length - 1].close * 0.99 }] });
+      __apo.draw.layer.sel = 'r1';
+      __apo.draw.setMagnet(false);
+    });
+    ok(await page.locator('.selbar').isVisible(), name + ' toolbar muncul saat terpilih');
+    const bb = await page.locator('.selrow').boundingBox();
+    ok(bb.x >= 0 && bb.x + bb.width <= vp.width, name + ' toolbar muat di layar', JSON.stringify(bb));
+    const tap = label => page.locator('.selbar').getByRole('button', { name: label, exact: true }).click();
+    await tap('Color');
+    await tap('Red');
+    ok((await item()).style?.color === '#F23645', name + ' warna');
+    await tap('Line width');
+    ok((await item()).style?.width === 3, name + ' tebal 2 -> 3');
+    await tap('Line style: Solid');
+    ok((await item()).style?.dash === 1, name + ' putus-putus');
+    await tap('Fill');
+    ok((await item()).style?.fill === false, name + ' isi mati');
+    await page.screenshot({ path: path.join(OUT, `f9-${name}.png`) });
+    await page.evaluate(() => __apo.draw.undo(true));
+    ok((await item()).style?.fill === undefined, name + ' undo gaya');
+    await tap('Lock drawing');
+    ok((await item()).lock === true, name + ' terkunci');
+    ok(await page.locator('.selbar [aria-label="Color"]').isDisabled(), name + ' warna nonaktif saat terkunci');
+    const before = JSON.stringify((await item()).pts);
+    const box = await page.locator('.chart').boundingBox();
+    const c = await page.evaluate(() => { const P = __apo.draw.layer.screenPts(__apo.draw.store.items[0].pts); return { x: (P[0].x + P[1].x) / 2, y: (P[0].y + P[1].y) / 2 }; });
+    await page.mouse.move(box.x + c.x, box.y + c.y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + c.x + 40, box.y + c.y + 40, { steps: 5 });
+    await page.mouse.up();
+    ok(JSON.stringify((await item()).pts) === before, name + ' terkunci tidak bisa digeser');
+    await page.evaluate(() => { __apo.draw.layer.sel = 'r1'; __apo.draw.clone(); });
+    const two = await page.evaluate(() => __apo.draw.store.items);
+    ok(two.length === 2 && two[1].style.color === '#F23645' && !two[1].lock, name + ' clone membawa gaya, tidak terkunci');
+    await tap('Remove selected');
+    ok((await page.evaluate(() => __apo.draw.store.items.length)) === 1 && !(await page.locator('.selbar').isVisible()), name + ' hapus menutup toolbar');
+    await page.reload();
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    const r = await item();
+    ok(r.id === 'r1' && r.lock === true && r.style.width === 3 && r.style.dash === 1, name + ' tersimpan setelah reload', JSON.stringify(r));
+    ok(!errors.length, name + ' tanpa error', errors.join('; '));
+    await ctx.close();
+  }
+  await browser.close();
+  mock.close?.();
+}
+
 async function f8Suite() {
   const ok = (c, n, x = '') => okAll(c, 'F8 ' + n, x);
   const mock = await startMock();
@@ -3429,7 +3513,7 @@ async function f8Suite() {
     await page.evaluate(() => { window.__cp = null; window.addEventListener('contextmenu', e => { window.__cp = e.defaultPrevented; }); });
     await page.mouse.click(cb.x + mD.x, cb.y + mD.y, { button: 'right' });
     await sleep(200);
-    ok((await menuKeys(page)) === 'clone,del' && (await selId(page)) === D, 'klik kanan gambar: menu Clone + Delete, gambar terpilih', await menuKeys(page));
+    ok((await menuKeys(page)) === 'clone,lock1,del' && (await selId(page)) === D, 'klik kanan gambar: menu Clone + Lock + Delete, gambar terpilih', await menuKeys(page));
     ok((await page.evaluate(() => window.__cp)) === true, 'menu bawaan browser ditekan (preventDefault)');
     const fm = await geo(page, '.lt-fly');
     ok(Math.abs(fm.x - (cb.x + mD.x + 2)) <= 3 && Math.abs(fm.y - (cb.y + mD.y + 2)) <= 3, 'menu muncul di titik kursor', JSON.stringify({ fm, mD }));
@@ -3446,6 +3530,7 @@ async function f8Suite() {
     ok((await nItems(page)) === 1, 'Ctrl+Z membatalkan Clone');
     await page.mouse.click(cb.x + mD.x, cb.y + mD.y, { button: 'right' });
     await sleep(150);
+    await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     ok((await page.evaluate(() => document.activeElement?.dataset?.k)) === 'del', 'ArrowDown memindah fokus ke Delete');
     await page.keyboard.press('ArrowDown');
@@ -3560,4 +3645,100 @@ async function f8Suite() {
   }
   await browser.close();
   mock.close();
+}
+
+async function f10Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F10 ' + n, x);
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  for (const [name, vp, touch] of [['laptop', { width: 1440, height: 900 }, false], ['hp', { width: 412, height: 915 }, true]]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+    await page.goto(mock.url);
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    await sleep(500);
+    if (touch) await page.click('button[aria-label="Drawing tools"]');
+    const items = () => page.evaluate(() => __apo.draw.store.items);
+    const box = async () => page.locator('.chart').boundingBox();
+    const scr = i => page.evaluate(i => { const d = __apo.draw.store.items[i]; const L = __apo.draw.layer; const P = L.screenPts(d.pts); return P; }, i);
+    for (const kind of ['long', 'short']) {
+      await page.evaluate(k => { __apo.draw.store.clear(); __apo.draw.pick(k); }, kind);
+      await sleep(300);
+      const b = await box();
+      const h = await page.evaluate(() => __apo.draw.layer.pane().h);
+      const x = b.x + 80, y = b.y + h / 2;
+      // SL sengaja diketuk di sisi yang SALAH: harus dibalik
+      await page.mouse.click(x, y);
+      await sleep(700);
+      await page.mouse.click(x + 20, y + (kind === 'long' ? -40 : 40));
+      await sleep(700);
+      const d = (await items())[0];
+      ok(d?.kind === kind, `${name} ${kind} dibuat`, JSON.stringify(d));
+      if (!d) continue;
+      ok(kind === 'long' ? d.pts[1].p < d.pts[0].p : d.pts[1].p > d.pts[0].p, `${name} ${kind} SL di sisi benar`);
+      const P = await scr(0);
+      ok(P[1].x - P[0].x >= 59, `${name} ${kind} lebar minimal`, P[1].x - P[0].x);
+      const tags = await page.evaluate(() => __apo.draw.layer.axisTags().map(t => +t.text.replace(/,/g, '')));
+      const r = d.pts[0].p - d.pts[1].p;
+      const want = [-1, 0, 1, 2, 3].map(n => d.pts[0].p + n * r);
+      ok(tags.length === 5 && want.every(w => tags.some(t => Math.abs(t - w) < 1)), `${name} ${kind} TP1-3 jarak 1R`, `${tags} vs ${want}`);
+      // seret SL menjauh: R membesar, TP ikut
+      const dir = kind === 'long' ? 1 : -1;
+      await page.mouse.move(b.x + P[0].x, b.y + P[1].y);
+      await page.mouse.down();
+      await page.mouse.move(b.x + P[0].x, b.y + P[1].y + 25 * dir, { steps: 4 });
+      await page.mouse.up();
+      await sleep(400);
+      const d2 = (await items())[0];
+      ok(Math.abs(d2.pts[0].p - d2.pts[1].p) > Math.abs(r) && d2.pts[0].p === d.pts[0].p, `${name} ${kind} seret SL`);
+      // seret SL melewati entry: tertahan di sisinya
+      const Q = await scr(0);
+      await page.mouse.move(b.x + Q[0].x, b.y + Q[1].y);
+      await page.mouse.down();
+      await page.mouse.move(b.x + Q[0].x, b.y + Q[0].y - 60 * dir, { steps: 4 });
+      await page.mouse.up();
+      await sleep(400);
+      const d3 = (await items())[0];
+      ok(kind === 'long' ? d3.pts[1].p < d3.pts[0].p : d3.pts[1].p > d3.pts[0].p, `${name} ${kind} SL tidak menyeberang`);
+      await page.evaluate(() => __apo.draw.undo(true));
+    }
+    const tp = page.locator('.selbar').getByRole('button', { name: 'Take profit levels' });
+    await page.evaluate(() => __apo.draw.select(__apo.draw.store.items[0].id));
+    ok((await tp.textContent()) === 'TP 3', name + ' tombol TP 3');
+    await tp.click();
+    ok((await items())[0].tps === 4, name + ' TP jadi 4');
+    ok((await page.evaluate(() => __apo.draw.layer.axisTags().length)) === 6, name + ' 6 tag');
+    await page.screenshot({ path: path.join(OUT, `f10-${name}.png`) });
+    // Object Tree
+    if (touch) {
+      await page.click('button[aria-label="More"]');
+      await page.getByRole('button', { name: 'Object tree' }).click();
+    } else await page.click('.lt-rail [data-act=tree]');
+    await sleep(500);
+    ok(await page.locator('.otree').isVisible(), name + ' tree terbuka');
+    ok((await page.locator('.ot-name').count()) === 4, name + ' 1 gambar + 3 indikator', await page.locator('.ot-name').count());
+    await page.screenshot({ path: path.join(OUT, `f10-${name}-tree.png`) });
+    const ot = l => page.locator('.otree').getByRole('button', { name: l, exact: true }).click();
+    await ot('Hide');
+    ok((await items())[0].hide === true && (await page.evaluate(() => __apo.draw.layer.axisTags().length)) === 0, name + ' sembunyikan');
+    await ot('Show');
+    ok(!(await items())[0].hide, name + ' tampilkan');
+    await ot('Lock');
+    ok((await items())[0].lock === true, name + ' kunci');
+    await ot('Remove RSI 14');
+    ok((await page.evaluate(() => __apo.st.ind.rsi)) === false, name + ' hapus indikator');
+    await ot('Delete');
+    ok((await items()).length === 0, name + ' hapus gambar');
+    if (!touch) {
+      await page.click('.lt-rail [data-act=watch]');
+      ok(await page.locator('#pg-watch').isVisible() && !(await page.locator('.otree').isVisible()), 'laptop balik ke watchlist');
+    }
+    ok(!errors.length, name + ' tanpa error', errors.join('|'));
+    await ctx.close();
+  }
+  await browser.close();
+  mock.close?.();
 }

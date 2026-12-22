@@ -1,8 +1,10 @@
+import { isPos, posLevels, stopPrice } from './position';
+import type { PosLv } from './position';
 import { PriceScaleMode } from 'lightweight-charts';
 import type { ISeriesPrimitive, ISeriesPrimitiveAxisView, Logical, Time } from 'lightweight-charts';
 import type { ThemeName } from './chart';
 import { NEED, logicalToTime, spanText, timeToLogical } from './draw';
-import type { DPt, DrawKind, Drawing, DrawStore } from './draw';
+import type { DPt, DStyle, DrawKind, Drawing, DrawStore } from './draw';
 import type { Candle, TF } from './types';
 import { fmtNum, fmtPct, fmtPx } from './util';
 
@@ -41,7 +43,7 @@ export const tagColors = (theme: string): { bg: string; fg: string } => (theme =
 /** Magnet: jarak vertikal maksimum (px) dari titik ke harga O/H/L/C supaya menempel. */
 export const SNAP_PX = 14;
 
-/** Gaya tetap per alat (tidak ada panel gaya di rencana). */
+/** Gaya bawaan per alat; Drawing.style menimpanya. */
 export const STYLE: Record<DrawKind, { color: string; w: number; fill?: string }> = {
   trend: { color: '#2962FF', w: 2 },
   ray: { color: '#2962FF', w: 2 },
@@ -53,7 +55,20 @@ export const STYLE: Record<DrawKind, { color: string; w: number; fill?: string }
   fibext: { color: '#787B86', w: 1 },
   measure: { color: '#2962FF', w: 1 },
   text: { color: '#2962FF', w: 1 },
+  long: { color: '#787B86', w: 1 },
+  short: { color: '#787B86', w: 1 },
 };
+
+/** Alat yang warna/tebal/jenis garisnya bisa diubah (fib & measure memakai warna tetap per level/arah). */
+export const STYLABLE: ReadonlySet<DrawKind> = new Set<DrawKind>(['trend', 'ray', 'hline', 'vline', 'rect', 'channel', 'text']);
+export const DASHES: number[][] = [[], [8, 6], [2, 5]];
+
+export function styleOf(kind: DrawKind, st?: DStyle): { color: string; w: number; dash: number[]; fill?: string } {
+  const base = STYLE[kind];
+  const color = st?.color ?? base.color;
+  const fill = base.fill && st?.fill !== false ? (st?.color ? rgba(color, 0.12) : base.fill) : undefined;
+  return { color, w: st?.width ?? base.w, dash: DASHES[st?.dash ?? 0], fill };
+}
 
 type Ctx = CanvasRenderingContext2D;
 type Size = { width: number; height: number };
@@ -162,6 +177,8 @@ export function inPoly(q: S, poly: S[]): boolean {
 
 /** Posisi pegangan (px): rect punya 4 sudut (indeks 0,1 = titik asli, 2,3 = sudut maya); alat lain = titiknya. */
 export function handlePts(kind: DrawKind, P: S[]): S[] {
+  // posisi: 0 = entry (kiri), 1 = SL (kiri), 2 = lebar (kanan, setinggi entry)
+  if (isPos(kind) && P.length > 1) return [P[0], { x: P[0].x, y: P[1].y }, { x: P[1].x, y: P[0].y }];
   return kind === 'rect' && P.length > 1 ? [P[0], P[1], { x: P[0].x, y: P[1].y }, { x: P[1].x, y: P[0].y }] : P;
 }
 
@@ -236,10 +253,14 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
       seen.add(text);
       out.push({ y, text });
     };
-    for (const d of this.store.items) if (d.kind === 'hline' && d.pts[0]) add(d.pts[0].p);
+    for (const d of this.store.items) {
+      if (d.hide) continue;
+      if (d.kind === 'hline' && d.pts[0]) add(d.pts[0].p);
+      else if (isPos(d.kind)) for (const l of posLevels(d.pts, d.tps)) add(l.price);
+    }
     const sel = this.sel ? this.store.items.find(d => d.id === this.sel) : null;
-    if (sel && sel.kind !== 'vline') for (const q of sel.pts) add(q.p);
-    if (this.cur && this.cur.kind !== 'vline') {
+    if (sel && !sel.hide && sel.kind !== 'vline' && !isPos(sel.kind)) for (const q of sel.pts) add(q.p);
+    if (this.cur && this.cur.kind !== 'vline' && !isPos(this.cur.kind)) {
       for (const q of this.cur.pts) add(q.p);
       if (this.cur.float) add(this.cur.float.p);
     }
@@ -262,6 +283,10 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
   }
   priceAxisViews(): readonly ISeriesPrimitiveAxisView[] {
     return this.tagViews;
+  }
+
+  tick(): number {
+    return this.env.tick();
   }
 
   /** Ukuran pane harga (px CSS); null bila belum terpasang. */
@@ -424,7 +449,7 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
 
   /** Jarak (px) dari q ke badan gambar (fill=false: bagian dalam bangun berisi tidak dihitung); Infinity bila belum bisa dihitung / jenis belum didukung. Tiap alat baru menambah satu case. */
   dist(d: Drawing, q: S, fill = true): number {
-    if (this.env.key() !== this.store.key) return Infinity;
+    if (d.hide || this.env.key() !== this.store.key) return Infinity;
     const P = this.screenPts(d.pts);
     if (!P) return Infinity;
     switch (d.kind) {
@@ -459,6 +484,16 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
       case 'text':
         // seluruh kotak teks (+ pegangan di kiri) = badan; tidak ada "garis" tipis yang harus dikenai
         return rectDist(q, { x: P[0].x - 8, y: P[0].y - 11 }, { x: P[0].x + 14 + this.textW(d.txt ?? ''), y: P[0].y + 11 });
+      case 'long':
+      case 'short': {
+        const ys = this.posY(d.pts, d.tps);
+        if (!ys) return Infinity;
+        const x0 = Math.min(P[0].x, P[1].x);
+        const x1 = Math.max(P[0].x, P[1].x);
+        const y = ys.map(l => l.y);
+        if (fill && q.x >= x0 && q.x <= x1 && q.y >= Math.min(...y) && q.y <= Math.max(...y)) return 0;
+        return Math.min(...y.map(v => segDist(q, { x: x0, y: v }, { x: x1, y: v })));
+      }
       default:
         return Infinity;
     }
@@ -522,6 +557,54 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
     ctx.restore();
   }
 
+  /** Level posisi + y layar; null bila belum bisa dihitung. */
+  private posY(pts: DPt[], tps?: number): Array<PosLv & { y: number }> | null {
+    const out: Array<PosLv & { y: number }> = [];
+    for (const l of posLevels(pts, tps)) {
+      const y = this.p.series.priceToCoordinate(l.price);
+      if (y === null) return null;
+      out.push({ ...l, y });
+    }
+    return out;
+  }
+
+  /** Titik posisi yang baku: mulai di kiri, lebar minimal 60 px (bawaan 140 px), SL di sisi yang benar. */
+  posNorm(kind: DrawKind, pts: DPt[]): DPt[] {
+    const a = this.toScreen(pts[0]);
+    const b = this.toScreen(pts[1]);
+    if (!a || !b) return pts;
+    let end = pts[1].t;
+    if (b.x - a.x < 60) end = this.fromScreen(a.x + 140, a.y)?.t ?? end;
+    return [{ ...pts[0] }, { t: end, p: stopPrice(kind, pts[0].p, pts[1].p, this.env.tick()) }];
+  }
+
+  /** Kotak profit (biru) + rugi (abu), garis SL/Entry/TP dengan label kiri. */
+  private posDraw(ctx: Ctx, pts: DPt[], tps: number | undefined, P: S[]): void {
+    const L = this.posY(pts, tps);
+    if (!L) return;
+    const dark = this.env.theme() === 'dark';
+    const x = Math.min(P[0].x, P[1].x);
+    const w = Math.abs(P[1].x - P[0].x);
+    const sl = L[0];
+    const entry = L[1];
+    const top = L[L.length - 1];
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(41,98,255,0.20)';
+    ctx.fillRect(x, Math.min(entry.y, top.y), w, Math.abs(top.y - entry.y));
+    ctx.fillStyle = 'rgba(120,123,134,0.30)';
+    ctx.fillRect(x, Math.min(entry.y, sl.y), w, Math.abs(sl.y - entry.y));
+    ctx.font = '12px system-ui, Roboto, sans-serif';
+    ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = dark ? '#D1D4DC' : '#131722';
+    ctx.fillStyle = dark ? '#FFFFFF' : '#000000';
+    for (const l of L) {
+      line(ctx, { x, y: l.y }, { x: x + w, y: l.y });
+      const info = l.r === 0 ? '' : `  ${l.r > 0 ? `${l.r}R` : '-1R'}  ${l.pct > 0 ? '+' : ''}${fmtNum(l.pct, 2)}%`;
+      ctx.fillText(l.name + info, x + 6, l.y - 3);
+    }
+  }
+
   private paint(ctx: Ctx, size: Size): void {
     if (this.hideAll || this.env.key() !== this.store.key) return;
     const cur = this.cur;
@@ -530,13 +613,17 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (const d of list) this.one(ctx, size, d, d.id === this.sel, false);
-    if (cur) this.one(ctx, size, { kind: cur.kind, pts: cur.float ? [...cur.pts, cur.float] : cur.pts }, true, true);
+    for (const d of list) if (!d.hide) this.one(ctx, size, d, d.id === this.sel, false);
+    if (cur) {
+      let pts = cur.float ? [...cur.pts, cur.float] : cur.pts;
+      if (isPos(cur.kind) && pts.length > 1) pts = this.posNorm(cur.kind, pts);
+      this.one(ctx, size, { kind: cur.kind, pts }, true, true);
+    }
     ctx.restore();
   }
 
   /** ghost = gambar yang sedang dibuat (boleh kurang titik). */
-  private one(ctx: Ctx, size: Size, d: { kind: DrawKind; pts: DPt[]; txt?: string }, handles: boolean, ghost: boolean): void {
+  private one(ctx: Ctx, size: Size, d: { kind: DrawKind; pts: DPt[]; txt?: string; style?: DStyle; tps?: number }, handles: boolean, ghost: boolean): void {
     const { kind, pts } = d;
     const P: S[] = [];
     for (const pt of pts) {
@@ -545,11 +632,11 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
       else if (!ghost) return;
     }
     if (!P.length) return;
-    const sty = STYLE[kind];
+    const sty = styleOf(kind, d.style);
     ctx.strokeStyle = sty.color;
     ctx.fillStyle = sty.color;
     ctx.lineWidth = sty.w;
-    ctx.setLineDash([]);
+    ctx.setLineDash(sty.dash);
     // alat 1 titik: pratinjau + pegangan memakai titik TERAKHIR (mengikuti jari)
     const last = P[P.length - 1];
     switch (kind) {
@@ -650,10 +737,15 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
         ctx.fillText(t, last.x + 8, last.y);
         break;
       }
+      case 'long':
+      case 'short':
+        if (P.length > 1) this.posDraw(ctx, pts, d.tps, P);
+        break;
       default:
         break;
     }
     if (handles) {
+      ctx.setLineDash([]);
       const bg = this.env.theme() === 'dark' ? '#000000' : '#FFFFFF';
       for (const q of NEED[kind] === 1 ? [last] : handlePts(kind, P)) dot(ctx, q, sty.color, bg);
     }
