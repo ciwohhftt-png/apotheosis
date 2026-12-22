@@ -1,4 +1,12 @@
 # HANDOFF — Apotheosis
+<!--S42-->
+**Sesi #42 (2026-12-22) — Replay: kamera ikut harga + rekam video (permintaan user).** `camera.ts` BARU (skala harga + geser halus; tombol Follow price, mati saat chart digeser 1 jari); candle terbentuk bertahap (`forming` di `replay.ts`; urutan O-L-H-C hanya animasi). `recorder.ts` BARU: hanya kanvas pane (tanpa sumbu/legenda/tombol; gambar user ikut) -> MP4 120 fps (WebCodecs + mp4-muxer 5.2.2), waktu video = hitungan frame, maks 3 menit; layar < 120 Hz = merekam lebih lambat dari nyata, hasil tetap normal. Java: `beginVideo/appendVideo/endVideo` (Movies/Apotheosis, Android 10+) + `setRecording` (layar menyala, refresh tertinggi). HASIL: tsc bersih, build OK, suite lama 0 gagal, check-android OK; replay+rekam diuji skrip sementara di Chromium. BELUM dites di HP (encoder H.264, simpan ke Galeri, kecepatan rekam).
+<!--/S42-->
+
+<!--S41-->
+**Sesi #41 (2026-12-22) — Zoom tampilan 10%-300% (permintaan user).** `web/src/zoom.ts` BARU + `layout.ts` (`setViewportZoom`, lewat meta viewport; CSS zoom tetap tidak dipakai). Tombol −/persen(reset)/+ di More dan Menu; Ctrl +/-/0. Di luar 50-200% muncul konfirmasi, batal sendiri 10 dtk; Back = batalkan. Java tidak diubah. HASIL: tsc bersih, build OK, suite terpisah 0 gagal; zoom diuji skrip sementara di Chromium mobile (sentuhan tepat). BELUM dites di WebView HP (perubahan meta saat jalan); kalau tidak berubah: muat ulang halaman setelah ganti zoom.
+<!--/S41-->
+
 <!--S40-->
 **Sesi #40 (2026-12-22) — Bar Replay (permintaan user).** `web/src/replay.ts` BARU: ketuk candle awal, lalu play/pause, maju/mundur 1 bar, kecepatan 0.5/1/3/10x, pilih ulang, keluar (HP: More > Bar Replay; laptop: tombol Replay di toolbar atas). Feed tetap jalan, chart pakai potongan data; bar berjalan tidak direplay; ganti simbol/TF = keluar replay; Back = keluar. HASIL: tsc bersih, build OK, suite lama dijalankan terpisah 0 gagal; replay diuji skrip sementara (HP + laptop), BELUM ada suite di e2e.mjs. BELUM dites di HP.
 <!--/S40-->

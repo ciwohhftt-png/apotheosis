@@ -35,16 +35,41 @@ let timer = 0;
 let pref: LayoutPref = 'auto';
 let curMode: LayoutMode | '' = '';
 let onChange: ((m: LayoutMode) => void) | null = null;
+let zoom = 100;
+
+/** Isi meta viewport. Zoom 100% = bawaan; selain itu lebar layout dibagi zoom dan skala dikunci (seperti zoom browser). */
+function viewport(mode: LayoutMode): string {
+  if (zoom === 100) return mode === 'laptop' ? VP_LAPTOP : VP_PHONE;
+  const z = zoom / 100;
+  const screenW = physicalWidth();
+  const base = mode === 'laptop' && touchPrimary() ? LAPTOP_W : screenW;
+  // batas browser: lebar <= 10000, skala 0.1..10
+  const w = Math.min(10000, Math.round(base / z));
+  const s = Math.max(0.1, screenW / w).toFixed(4);
+  return `width=${w}, initial-scale=${s}, minimum-scale=${s}, maximum-scale=${s}, user-scalable=no, viewport-fit=cover`;
+}
+
+function writeViewport(): void {
+  const m = meta();
+  const v = viewport(layoutMode());
+  if (m && m.getAttribute('content') !== v) m.setAttribute('content', v);
+}
+
+export function setViewportZoom(pct: number): void {
+  // di browser desktop (tanpa sentuh) meta viewport diabaikan dan zoom bawaan browser sudah ada
+  zoom = pct;
+  writeViewport();
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+}
 
 export const layoutMode = (): LayoutMode => (curMode || 'phone');
 
 function apply(): void {
   const mode = resolveLayout(pref);
-  if (mode === curMode) return;
+  if (mode === curMode) return writeViewport(); // rotasi: lebar layar berubah
   curMode = mode;
   root.setAttribute('data-layout', mode);
-  const m = meta();
-  if (m) m.setAttribute('content', mode === 'laptop' ? VP_LAPTOP : VP_PHONE);
+  writeViewport();
   // LWC memakai ResizeObserver; resize eksplisit membantu komponen lain.
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   if (onChange) onChange(mode);

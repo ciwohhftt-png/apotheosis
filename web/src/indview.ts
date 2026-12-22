@@ -66,6 +66,7 @@ export class Indicators {
   private kd: [Vals, Vals] = [[], []];
   private rsiS: ISeriesApi<'Line'> | null = null;
   private stS: ISeriesApi<'Line'>[] = [];
+  private labels: Array<{ applyOptions(o: { visible: boolean }): void }> = [];
 
   constructor(private chart: IChartApi, private cfg: IndCfg, private mut: string) {}
 
@@ -80,6 +81,7 @@ export class Indicators {
     for (const s of [...this.stS, this.rsiS]) if (s) this.chart.removeSeries(s);
     this.rsiS = null;
     this.stS = [];
+    this.labels = [];
     let pane = 1;
     if (cfg.rsi) {
       this.rsiS = this.osc(RSI_COL, pane, 30, 70);
@@ -112,7 +114,11 @@ export class Indicators {
   private decor(s: ISeriesApi<'Line'>, pane: number, text: string, bands: number[]): void {
     s.priceScale().applyOptions({ scaleMargins: { top: 0.15, bottom: 0.08 } });
     for (const price of bands) s.createPriceLine({ price, color: this.mut, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false });
-    createTextWatermark(this.chart.panes()[pane], { horzAlign: 'left', vertAlign: 'top', lines: [{ text, color: this.mut, fontSize: 11 }] });
+    this.labels.push(createTextWatermark(this.chart.panes()[pane], { horzAlign: 'left', vertAlign: 'top', lines: [{ text, color: this.mut, fontSize: 11 }] }));
+  }
+
+  setLabels(on: boolean): void {
+    for (const l of this.labels) l.applyOptions({ visible: on });
   }
 
   private compute(cs: Candle[]): void {

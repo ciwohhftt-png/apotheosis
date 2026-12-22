@@ -5,7 +5,7 @@
  */
 import { ArrowUp, ChartArea, ChartCandlestick, ChartNoAxesColumn, ChartSpline, ChartLine, Check, ChevronDown, ChevronsRight, Camera, Ellipsis, Eye, EyeOff, Laptop, List, GripVertical, Lock, LockOpen, Magnet, Maximize, Menu, Minimize, MousePointer2, PenLine, Pencil, Plus, Redo2, Ruler, Search, Settings, Share, Smartphone, Square, Trash2, Type, Undo2, X } from 'lucide';
 import { Copy, Download, RotateCcw } from 'lucide';
-import { History, Pause, Play, Scissors, SkipBack, SkipForward } from 'lucide';
+import { History, LocateFixed, Pause, Play, Scissors, SkipBack, SkipForward } from 'lucide';
 import type { IconNode } from 'lucide';
 
 export const LUCIDE: Record<string, IconNode> = {
@@ -58,6 +58,9 @@ export const LUCIDE: Record<string, IconNode> = {
   stepback: SkipBack,
   stepfwd: SkipForward,
   reset: RotateCcw,
+  follow: LocateFixed,
+  record: [['circle', { cx: 12, cy: 12, r: 9 }], ['circle', { cx: 12, cy: 12, r: 4.5, fill: 'currentColor' }]] as unknown as IconNode,
+  stop: [['rect', { x: 6, y: 6, width: 12, height: 12, rx: 2, fill: 'currentColor' }]] as unknown as IconNode,
   // 3 lingkaran kosong (tombol More ala TV)
   more3: [['circle', { cx: 4.95, cy: 12, r: 2.15 }], ['circle', { cx: 12, cy: 12, r: 2.15 }], ['circle', { cx: 19.05, cy: 12, r: 2.15 }]] as unknown as IconNode,
   // F3d: ikon menu ala TV (digambar sendiri, kotak 24, garis tebal ~2.2): pensil+coretan, indikator (dua zigzag), undo/redo ringkas, daftar-pantau, chart

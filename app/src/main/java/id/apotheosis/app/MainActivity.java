@@ -11,9 +11,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.Display;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
@@ -170,6 +172,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    @SuppressWarnings("deprecation")
+    private void applyRecording(boolean on) {
+        Window win = getWindow();
+        if (on) win.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else win.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WindowManager.LayoutParams lp = win.getAttributes();
+        lp.preferredDisplayModeId = 0;
+        if (on) {
+            Display d = getWindowManager().getDefaultDisplay();
+            Display.Mode now = d.getMode();
+            float best = now.getRefreshRate();
+            for (Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()
+                        && m.getRefreshRate() > best) {
+                    best = m.getRefreshRate();
+                    lp.preferredDisplayModeId = m.getModeId();
+                }
+            }
+        }
+        win.setAttributes(lp);
+    }
+
     private void launchExternal(Uri u) {
         String sc = u.getScheme();
         if (sc == null || !(sc.equalsIgnoreCase("https") || sc.equalsIgnoreCase("http"))) return;
@@ -296,6 +320,70 @@ public class MainActivity extends Activity {
             } catch (IOException | IllegalArgumentException e) {
                 return false;
             }
+        }
+
+        /* Video dikirim bertahap: beginVideo, appendVideo berulang, endVideo. Android 10+ (MediaStore tanpa izin). */
+        private Uri videoUri;
+        private OutputStream videoOut;
+
+        @JavascriptInterface
+        public synchronized boolean beginVideo(String name) {
+            endVideo(false);
+            if (Build.VERSION.SDK_INT < 29 || name == null || name.length() > 120
+                    || !name.matches("[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.mp4")) return false;
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Video.Media.DISPLAY_NAME, name);
+            v.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+            v.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/Apotheosis");
+            v.put(MediaStore.Video.Media.IS_PENDING, 1);
+            try {
+                videoUri = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v);
+                if (videoUri == null) return false;
+                videoOut = getContentResolver().openOutputStream(videoUri);
+                if (videoOut != null) return true;
+            } catch (IOException | RuntimeException e) {
+                // jatuh ke pembersihan di bawah
+            }
+            endVideo(false);
+            return false;
+        }
+
+        @JavascriptInterface
+        public synchronized boolean appendVideo(String base64) {
+            if (videoOut == null || base64 == null) return false;
+            try {
+                videoOut.write(Base64.decode(base64, Base64.DEFAULT));
+                return true;
+            } catch (IOException | IllegalArgumentException e) {
+                return false;
+            }
+        }
+
+        /** keep=false membuang file setengah jadi. */
+        @JavascriptInterface
+        public synchronized boolean endVideo(boolean keep) {
+            if (videoUri == null) return false;
+            boolean ok = keep && videoOut != null;
+            try {
+                if (videoOut != null) videoOut.close();
+                if (ok) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Video.Media.IS_PENDING, 0);
+                    ok = getContentResolver().update(videoUri, v, null, null) > 0;
+                }
+            } catch (IOException | RuntimeException e) {
+                ok = false;
+            }
+            if (!ok) getContentResolver().delete(videoUri, null, null);
+            videoUri = null;
+            videoOut = null;
+            return ok;
+        }
+
+        /** Selama merekam: layar tetap menyala dan refresh rate tertinggi (rekaman 120 fps jadi secepat aslinya). */
+        @JavascriptInterface
+        public void setRecording(final boolean on) {
+            runOnUiThread(() -> applyRecording(on));
         }
 
         @JavascriptInterface

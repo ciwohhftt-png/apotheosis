@@ -26,6 +26,7 @@ lucide/dist/esm/icons/eye.mjs:
 lucide/dist/esm/icons/grip-vertical.mjs:
 lucide/dist/esm/icons/laptop.mjs:
 lucide/dist/esm/icons/list.mjs:
+lucide/dist/esm/icons/locate-fixed.mjs:
 lucide/dist/esm/icons/lock-open.mjs:
 lucide/dist/esm/icons/lock.mjs:
 lucide/dist/esm/icons/magnet.mjs:

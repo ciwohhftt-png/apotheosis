@@ -34,4 +34,7 @@ for (const f of ['LICENSE', 'NOTICE']) {
 // Ikon Lucide (ISC): salin lisensi
 const lp = join(here, 'node_modules', 'lucide', 'LICENSE');
 if (existsSync(lp)) cpSync(lp, join(lic, 'lucide-LICENSE.txt'));
+// mp4-muxer (MIT): perekam video
+const mp = join(here, 'node_modules', 'mp4-muxer', 'LICENSE');
+if (existsSync(mp)) cpSync(mp, join(lic, 'mp4-muxer-LICENSE.txt'));
 console.log('OK ->', out);

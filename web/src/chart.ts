@@ -382,6 +382,25 @@ export class ChartView {
     return this.el;
   }
 
+  /** Kunci rentang skala harga (kamera replay); null = kembali ke autoskala biasa. */
+  holdPrice(lo: number | null, hi: number | null): void {
+    this.main.applyOptions({
+      autoscaleInfoProvider: lo === null || hi === null ? (orig: () => unknown) => orig() : () => ({ priceRange: { minValue: lo, maxValue: hi } }),
+    });
+    if (lo !== null) this.chart.priceScale('right').applyOptions({ autoScale: true });
+  }
+
+  /** Mode rekam: crosshair dan label pane indikator disembunyikan. */
+  setRecording(on: boolean): void {
+    this.chart.applyOptions({ crosshair: { mode: on ? CrosshairMode.Hidden : CrosshairMode.Normal } });
+    this.ind.setLabels(!on);
+  }
+
+  /** Kanvas tiap pane (tanpa sumbu harga/waktu): sel tengah baris tabel LWC. */
+  paneCanvases(): HTMLCanvasElement[][] {
+    return this.chart.panes().map(p => Array.from(p.getHTMLElement()?.children[1]?.querySelectorAll('canvas') ?? []));
+  }
+
   /** Foto chart (termasuk gambar di lapisan atas). */
   snapshot(): HTMLCanvasElement {
     return this.chart.takeScreenshot(true, false);

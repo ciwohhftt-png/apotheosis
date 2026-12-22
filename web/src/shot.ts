@@ -64,3 +64,36 @@ export async function saveShot(c: HTMLCanvasElement, name: string): Promise<'sav
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   return 'saved';
 }
+
+const CHUNK = 768 * 1024;
+
+const b64 = (b: Blob): Promise<string> =>
+  new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1]);
+    r.onerror = () => no(r.error);
+    r.readAsDataURL(b);
+  });
+
+/** Simpan video. Android: Movies/Apotheosis, dikirim bertahap lewat jembatan supaya memori tidak meledak. */
+export async function saveVideo(v: Blob, name: string): Promise<boolean> {
+  const droid = (window as any).ApoAndroid;
+  if (droid) {
+    if (!droid.beginVideo?.(name)) return false;
+    let ok = false;
+    try {
+      let i = 0;
+      while (i < v.size && droid.appendVideo(await b64(v.slice(i, i + CHUNK)))) i += CHUNK;
+      ok = i >= v.size;
+    } finally {
+      ok = droid.endVideo(ok) && ok;
+    }
+    return ok;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(v);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return true;
+}

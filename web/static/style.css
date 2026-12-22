@@ -426,4 +426,10 @@ html[data-layout=laptop] .ot-name,html[data-layout=laptop] .ot-b{min-height:30px
 .rp-label{font-size:12px;padding:2px 6px;white-space:nowrap}
 .rp-row,.rp-ctl{display:flex;align-items:center;gap:2px}
 .rp-b{min-width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--fg);font:inherit;font-size:13px}
+.rp-b.on{color:#2962FF}.rp-b.rec{color:#F23645}
 .rp.hide,.rp-ctl.hide{display:none}
+
+/* Konfirmasi zoom ekstrem */
+.zoom-ask{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:1000;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;width:max-content;max-width:96vw;background:var(--panel);color:var(--fg);border:1px solid var(--bd);border-radius:var(--r2);padding:8px;box-shadow:var(--shadow-1)}
+.zoom-ask button{min-height:36px;padding:0 12px;border:1px solid var(--bd);border-radius:var(--r2);background:none;color:var(--fg);font:inherit}
+.zoom-ask .zoom-keep{background:#2962FF;border-color:#2962FF;color:#fff}

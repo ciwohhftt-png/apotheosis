@@ -34,6 +34,8 @@ export interface State {
   lang: 'en' | 'id';
   /** Hitung mundur tutup bar di bawah label harga terakhir. */
   cd: boolean;
+  /** Zoom tampilan dalam persen (10..300). */
+  zoom: number;
   candle: CandleColors;
   /** Posisi toolbar gambar melayang (mode HP), pecahan 0..1 dari area chart; null = bawaan. */
   dbar: { x: number; y: number } | null;
@@ -77,6 +79,7 @@ export const DEFAULTS: State = {
   numfmt: 'en',
   lang: 'en',
   cd: true,
+  zoom: 100,
   candle: CANDLE_DEF,
   dbar: null,
   lgOff: true,

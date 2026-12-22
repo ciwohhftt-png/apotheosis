@@ -6,6 +6,7 @@ import { Feed } from './feed';
 import { LaptopUi } from './laptop';
 import { RangeCtl } from './rangectl';
 import { Replay } from './replay';
+import { Zoom, clampZoom } from './zoom';
 import { initLayout, layoutMode, setLayoutPref } from './layout';
 import type { LayoutMode } from './layout';
 import type { FeedStatus } from './feed';
@@ -58,6 +59,23 @@ const applyOrient = (): void => {
   }
 };
 applyOrient();
+const zoom = new Zoom(
+  clampZoom(st.zoom),
+  z => {
+    st.zoom = z;
+    save();
+  },
+  () => document.querySelectorAll('.zoom-val').forEach(e => (e.textContent = zoom.value + '%')),
+);
+/* Ctrl + / - / 0 seperti di browser (keyboard fisik) */
+window.addEventListener('keydown', e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  if (e.key === '+' || e.key === '=') zoom.step(1);
+  else if (e.key === '-') zoom.step(-1);
+  else if (e.key === '0') zoom.set(100);
+  else return;
+  e.preventDefault();
+});
 /** false sampai DOM + komponen siap: initLayout() memanggil callback ini sinkron saat pertama dijalankan. */
 let uiReady = false;
 initLayout(st.layout, m => {
@@ -325,6 +343,8 @@ const replay: Replay = new Replay({
   host: chartWrap,
   visible: () => layoutMode() === 'laptop' || page === 'chart',
   picking: () => draw.reset(),
+  drawing: () => !!draw.tool,
+  fileName: () => `apotheosis-${nameOf(market)}-${tf.id}`,
   notify: m => toast(m),
 });
 
@@ -523,6 +543,7 @@ function openMore(): void {
         render();
       }),
       row('Bar Replay', 'replay', () => replay.toggle()),
+      zoomRow(),
       row('Object tree', 'tree', () => openTree()),
       row('Chart settings', 'gear', () => openChartSettings()),
       row('Screenshot', 'camera', () => void downloadChart()),
@@ -742,6 +763,21 @@ function applyLayoutMode(m: LayoutMode): void {
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
+function zoomRow(): HTMLElement {
+  return h(
+    'div',
+    { class: 'set-row' },
+    h('span', null, 'Zoom'),
+    h(
+      'div',
+      { class: 'seg' },
+      h('button', { 'aria-label': 'Zoom out', onClick: () => zoom.step(-1) }, '−'),
+      h('button', { class: 'zoom-val', 'aria-label': 'Reset zoom', onClick: () => zoom.set(100) }, zoom.value + '%'),
+      h('button', { 'aria-label': 'Zoom in', onClick: () => zoom.step(1) }, '+'),
+    ),
+  );
+}
+
 function seg<T extends string>(label: string, opts: Array<[T, string]>, cur: T, on: (v: T) => void): HTMLElement {
   return h(
     'div',
@@ -776,6 +812,7 @@ function renderSettings(): void {
           }),
         ]
       : []),
+    zoomRow(),
     seg<'local' | 'utc'>('Time zone', [['local', 'Device'], ['utc', 'UTC']], st.tz, v => {
       st.tz = v;
       save();
@@ -882,6 +919,10 @@ function openIndicators(): void {
 /* --------------------------- tombol Back Android --------------------------- */
 
 (window as any).__apoBack = (): boolean => {
+  if (zoom.pending) {
+    zoom.revert();
+    return true;
+  }
   if (closeTopSheet()) return true;
   if (fs) {
     toggleFs();
@@ -933,4 +974,4 @@ void markets
   });
 void refreshTickers();
 
-(window as any).__apo = { replay, feed, view, st, draw, markets, tickers, watch: watchPage, lt, ranges, openMarket, setTf, setType, showPage, setRp, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };
+(window as any).__apo = { zoom, replay, feed, view, st, draw, markets, tickers, watch: watchPage, lt, ranges, openMarket, setTf, setType, showPage, setRp, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };
