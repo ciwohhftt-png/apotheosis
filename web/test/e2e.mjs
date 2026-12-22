@@ -3594,7 +3594,7 @@ async function f8Suite() {
     await page.click('.lt-fly [data-k=reset]');
     await sleep(1200); // scrollToRealTime beranimasi
     const rr = await page.evaluate(() => { const r = __apo.view.chart.timeScale().getVisibleLogicalRange(); return { n: __apo.view.data.length, to: r.to, span: r.to - r.from + 1, pw: __apo.draw.layer.pane().w, auto: __apo.view.isAuto() }; });
-    ok(Math.abs(rr.to - (rr.n - 1 + 6)) < 0.8 && Math.abs(rr.span - rr.pw / 7) < 2 && rr.auto === true, 'Reset chart view: zoom bawaan, bar terakhir di kanan (+6), sumbu harga otomatis', JSON.stringify(rr));
+    ok(Math.abs(rr.to - (rr.n - 1 + 6)) < 0.8 && Math.abs(rr.span - rr.pw / 8) < 2 && rr.auto === true, 'Reset chart view: zoom bawaan, bar terakhir di kanan (+6), sumbu harga otomatis', JSON.stringify(rr));
     // klik di luar menutup; alat aktif / sumbu harga / sentuhan tidak memunculkan menu
     await page.mouse.click(px(0.8), py(0.9), { button: 'right' });
     await sleep(150);

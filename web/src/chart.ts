@@ -29,14 +29,14 @@ import { decimalsOf, fmtCompact, fmtNum, fmtPct, fmtPx, getNumFmt } from './util
 export type ThemeName = 'dark' | 'light';
 
 export const THEMES = {
-  dark: { bg: '#000000', mut: '#787B86', grid: '#131313', border: '#262626' },
-  light: { bg: '#FFFFFF', mut: '#787B86', grid: '#F0F3FA', border: '#E0E3EB' },
+  dark: { bg: '#000000', top: '#0D1422', mut: '#787B86', grid: '#141821', border: '#262626' },
+  light: { bg: '#FFFFFF', top: '#FFFFFF', mut: '#787B86', grid: '#F0F3FA', border: '#E0E3EB' },
 } as const;
 
 export const UP = '#089981';
 export const DN = '#F23645';
 const ACC = '#2962FF';
-const SPACING = 7;
+const SPACING = 8;
 const RIGHT_OFFSET = 6;
 /** Batas zoom-out biasa (px/bar); showFrom() menurunkannya sementara bila rentang yang diminta lebih rapat. */
 const MIN_SPACING = 0.3;
@@ -54,8 +54,11 @@ export interface ChartOpts {
   candle: CandleColors;
 }
 
+/** Latar gradasi halus (tema terang tetap rata karena kedua warnanya sama). */
+const background = (t: { bg: string; top: string }) => ({ type: ColorType.VerticalGradient as const, topColor: t.top, bottomColor: t.bg });
+
 const toT = (ms: number): UTCTimestamp => Math.floor(ms / 1000) as UTCTimestamp;
-const volBar = (c: Candle, k: CandleColors) => ({ time: toT(c.time), value: c.volume, color: alpha(c.close >= c.open ? k.bUp : k.bDn, 0.5) });
+const volBar = (c: Candle, k: CandleColors) => ({ time: toT(c.time), value: c.volume, color: alpha(c.close >= c.open ? k.bUp : k.bDn, 0.38) });
 const ohlc = (c: Candle) => ({ time: toT(c.time), open: c.open, high: c.high, low: c.low, close: c.close });
 
 /** Opsi warna candle/bar menurut tipe chart. */
@@ -171,7 +174,7 @@ export class ChartView {
 
     this.chart = createChart(el, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.mut, fontSize: AXIS_FS, attributionLogo: true },
+      layout: { background: background(t), textColor: t.mut, fontSize: AXIS_FS, attributionLogo: true, panes: { separatorColor: t.border } },
       grid: { vertLines: { color: t.grid, visible: o.grid }, horzLines: { color: t.grid, visible: o.grid } },
       crosshair: { mode: CrosshairMode.Normal, vertLine: cross, horzLine: cross },
       rightPriceScale: { borderColor: t.border, scaleMargins: { top: 0.1, bottom: 0.2 } },
@@ -198,7 +201,7 @@ export class ChartView {
       priceLineVisible: false,
       visible: o.vol,
     });
-    this.chart.priceScale('').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    this.chart.priceScale('').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
 
     this.main = this.addMain(o.type);
     this.setScale(o.scale);
@@ -459,7 +462,7 @@ export class ChartView {
     this.theme = theme;
     const t = THEMES[theme];
     this.chart.applyOptions({
-      layout: { background: { type: ColorType.Solid, color: t.bg }, textColor: t.mut },
+      layout: { background: background(t), textColor: t.mut, panes: { separatorColor: t.border } },
       grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
       rightPriceScale: { borderColor: t.border },
       timeScale: { borderColor: t.border },

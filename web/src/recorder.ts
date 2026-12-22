@@ -23,6 +23,8 @@ export interface RecSource {
   title(): string;
   fg(): string;
   bg(): string;
+  /** Warna atas gradasi latar. */
+  top(): string;
   line(): string;
 }
 
@@ -81,7 +83,7 @@ export class Recorder {
   }
 
   private static head(): number {
-    return Math.round(34 * Recorder.ratio());
+    return Math.round(52 * Recorder.ratio());
   }
 
   private static size(panes: ReturnType<RecSource['panes']>): [number, number] {
@@ -124,10 +126,18 @@ export class Recorder {
     const draw = (l: HTMLCanvasElement, px: number, py: number): void => {
       if (l.width && l.height) x.drawImage(l, px * k1, py * k1, l.width * k1, l.height * k1);
     };
+    // judul: simbol besar, "TF · bursa" kecil di bawahnya
+    const u = Recorder.ratio() * k1;
+    x.fillStyle = this.src.top();
+    x.fillRect(0, 0, c.width, head * k1);
+    const [name, ...rest] = this.src.title().split(' · ');
+    x.textBaseline = 'alphabetic';
     x.fillStyle = this.src.fg();
-    x.textBaseline = 'middle';
-    x.font = `600 ${Math.round(16 * Recorder.ratio() * k1)}px system-ui, Roboto, sans-serif`;
-    x.fillText(this.src.title(), 10 * Recorder.ratio() * k1, (head / 2) * k1, c.width - 20 * Recorder.ratio() * k1);
+    x.font = `700 ${Math.round(21 * u)}px system-ui, Roboto, sans-serif`;
+    x.fillText(name, 12 * u, 27 * u, c.width - 24 * u);
+    x.fillStyle = '#787B86';
+    x.font = `500 ${Math.round(13 * u)}px system-ui, Roboto, sans-serif`;
+    x.fillText(rest.join(' · '), 12 * u, 45 * u, c.width - 24 * u);
     let y = head;
     for (const { pane, axis } of panes) {
       if (!pane[0]) continue;

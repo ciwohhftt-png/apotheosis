@@ -1,4 +1,8 @@
 # HANDOFF — Apotheosis
+<!--S44-->
+**Sesi #44 (2026-12-22) — tampilan grafik dirapikan (permintaan user "lebih bagus").** Latar gelap bergradasi, grid lebih halus, jarak bar 7->8, volume lebih pendek/transparan, pane harga stretch 3->4, judul video dua baris. HASIL: tsc bersih, build OK, suite base/draw/f/f8 0 gagal (tes F8 disesuaikan ke 8 px/bar). Menunggu pendapat user soal gaya.
+<!--/S44-->
+
 <!--S43-->
 **Sesi #43 (2026-12-22) — isi video ditambah (permintaan user).** Video kini memuat judul (simbol · TF · bursa), sumbu harga kanan + label harga, dan hitung mundur. Hitung mundur saat replay disimulasikan mengikuti pembentukan candle (`ChartView.replayLeft`), ikut setelan 'Bar countdown'. Sumbu waktu tetap tidak direkam. HASIL: tsc bersih, build OK, suite base/f/draw 0 gagal, rekam dicek di Chromium. BELUM dites di HP.
 <!--/S43-->

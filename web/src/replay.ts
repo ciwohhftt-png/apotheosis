@@ -299,7 +299,7 @@ export class Replay {
     await frame();
     let rec: Recorder | null = null;
     try {
-      rec = await Recorder.create({ panes: () => view.paneCanvases(), title: () => view.title, fg: () => (view.theme === 'dark' ? '#D1D4DC' : '#131722'), bg: () => THEMES[view.theme].bg, line: () => THEMES[view.theme].border });
+      rec = await Recorder.create({ panes: () => view.paneCanvases(), title: () => view.title, fg: () => (view.theme === 'dark' ? '#D1D4DC' : '#131722'), bg: () => THEMES[view.theme].bg, top: () => THEMES[view.theme].top, line: () => THEMES[view.theme].border });
     } catch {
       rec = null;
     }

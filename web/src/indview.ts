@@ -91,7 +91,7 @@ export class Indicators {
       this.stS = [this.osc(K_COL, pane, 20, 80), this.osc(D_COL, pane, 20, 80)];
       this.decor(this.stS[0], pane, `Stoch ${cfg.k} ${cfg.smooth} ${cfg.d}`, [20, 80]);
     }
-    this.chart.panes().forEach((p, i) => p.setStretchFactor(i ? 1 : 3));
+    this.chart.panes().forEach((p, i) => p.setStretchFactor(i ? 1 : 4));
   }
 
   private osc(color: string, pane: number, lo: number, hi: number): ISeriesApi<'Line'> {
