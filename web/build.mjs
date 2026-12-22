@@ -1,15 +1,17 @@
 // Bundel web app jadi aset statis yang dibaca WebView Android.
 // Hasilnya (app/src/main/assets/www) ikut dikomit, jadi GitHub Actions tidak butuh npm.
 import { build } from 'esbuild';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '..', 'app', 'src', 'main', 'assets', 'www');
 
-rmSync(out, { recursive: true, force: true });
+// chart.html + chart/ adalah distribusi siap pakai (tidak ada sumbernya di web/): jangan ikut terhapus.
+const KEEP = new Set(['chart', 'chart.html']);
 mkdirSync(out, { recursive: true });
+for (const n of readdirSync(out)) if (!KEEP.has(n)) rmSync(join(out, n), { recursive: true, force: true });
 
 await build({
   entryPoints: [join(here, 'src', 'main.ts')],

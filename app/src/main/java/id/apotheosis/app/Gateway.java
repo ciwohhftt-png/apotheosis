@@ -6,9 +6,12 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -96,6 +99,12 @@ final class Gateway {
         return m;
     }
 
+    /** Host HTTPS yang dipanggil langsung oleh chart (/chart.html). Dimuat WebView biasa (tetap tunduk CORS). */
+    private static final Set<String> CHART_HOSTS = new HashSet<>(Arrays.asList(
+            "pravex.app", "api.binance.com", "api-gcp.binance.com", "fapi.binance.com", "dapi.binance.com",
+            "www.binance.com", "api.bybit.com", "www.bybit.com", "www.okx.com", "api.kraken.com",
+            "api.exchange.coinbase.com", "api.hyperliquid.xyz"));
+
     static boolean isOwn(String scheme, String host) {
         return "https".equalsIgnoreCase(scheme) && HOST.equalsIgnoreCase(host);
     }
@@ -107,6 +116,8 @@ final class Gateway {
         if (scheme == null) return null;
         String sc = scheme.toLowerCase(Locale.ROOT);
         if (!sc.equals("http") && !sc.equals("https")) return null;
+        if (sc.equals("https") && host != null && (port == -1 || port == 443)
+                && CHART_HOSTS.contains(host.toLowerCase(Locale.ROOT))) return null;
         if (!isOwn(sc, host) || (port != -1 && port != 443)) return error(403, "Forbidden", "blocked", null);
         String m = method == null ? "GET" : method.toUpperCase(Locale.ROOT);
         String path = (encodedPath == null || encodedPath.isEmpty()) ? "/" : encodedPath;
@@ -166,6 +177,10 @@ final class Gateway {
                 return new String[] {"image/x-icon", null};
             case "woff2":
                 return new String[] {"font/woff2", null};
+            case "wasm":
+                return new String[] {"application/wasm", null};
+            case "webmanifest":
+                return new String[] {"application/manifest+json", "utf-8"};
             case "woff":
                 return new String[] {"font/woff", null};
             default:

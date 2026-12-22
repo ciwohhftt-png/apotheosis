@@ -1,0 +1,1 @@
+function r(e){if(!e.isConnected||matchMedia("(prefers-reduced-motion: reduce)").matches){e.remove();return}e.classList.add("m-leave"),e.inert=!0;const t=()=>e.remove();e.addEventListener("animationend",n=>{n.target===e&&t()}),setTimeout(t,320)}export{r as l};

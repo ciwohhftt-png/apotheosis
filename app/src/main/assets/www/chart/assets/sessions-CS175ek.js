@@ -1,0 +1,1 @@
+const a=[{id:"asia",name:"Asia",city:"Shanghai",tz:"Asia/Shanghai",from:9,to:15.5},{id:"london",name:"London",city:"London",tz:"Europe/London",from:8,to:17},{id:"newyork",name:"New York",city:"New York",tz:"America/New_York",from:8,to:17}],n=o=>`${String(Math.floor(o)).padStart(2,"0")}:${String(Math.round(o%1*60)).padStart(2,"0")}`;export{a as S,n as s};

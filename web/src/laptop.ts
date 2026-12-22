@@ -182,6 +182,7 @@ export class LaptopUi {
     this.redoBtn.disabled = true;
     this.fsBtn = tb('Toggle fullscreen', 'full', '', act.fullscreen, 'lb-i');
     const layBtn = tb('Layout', 'phone', '', act.layout, 'lb-i');
+    const proBtn = tb('Chart Pro', 'chart', '', () => (window as any).__apoOpenChart?.(), 'lb-i');
     const gearBtn = tb('Chart settings', 'gear', '', act.chartSettings, 'lb-i');
     const camBtn = tb('Screenshot', 'camera', '', act.screenshot, 'lb-i');
     this.top = h(
@@ -202,7 +203,7 @@ export class LaptopUi {
       this.undoBtn,
       this.redoBtn,
       h('span', { class: 'grow' }),
-      gearBtn,
+      proBtn, gearBtn,
       this.fsBtn,
       camBtn,
       layBtn,

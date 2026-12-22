@@ -1,0 +1,31 @@
+const n=`indicator('Moving Average Ribbon', overlay = true)
+
+show1 = input(true, 'MA #1', inline = 'MA #1')
+type1 = input('SMA', '', ['SMA', 'EMA', 'SMMA (RMA)', 'WMA', 'VWMA'], inline = 'MA #1')
+source1 = input(close, '', inline = 'MA #1')
+length1 = input(20, '', max = 5000, inline = 'MA #1')
+show2 = input(true, 'MA #2', inline = 'MA #2')
+type2 = input('SMA', '', ['SMA', 'EMA', 'SMMA (RMA)', 'WMA', 'VWMA'], inline = 'MA #2')
+source2 = input(close, '', inline = 'MA #2')
+length2 = input(50, '', max = 5000, inline = 'MA #2')
+show3 = input(true, 'MA #3', inline = 'MA #3')
+type3 = input('SMA', '', ['SMA', 'EMA', 'SMMA (RMA)', 'WMA', 'VWMA'], inline = 'MA #3')
+source3 = input(close, '', inline = 'MA #3')
+length3 = input(100, '', max = 5000, inline = 'MA #3')
+show4 = input(true, 'MA #4', inline = 'MA #4')
+type4 = input('SMA', '', ['SMA', 'EMA', 'SMMA (RMA)', 'WMA', 'VWMA'], inline = 'MA #4')
+source4 = input(close, '', inline = 'MA #4')
+length4 = input(200, '', max = 5000, inline = 'MA #4')
+
+average(kind, x, len) => switch kind
+    'EMA' => ema(x, len)
+    'SMMA (RMA)' => rma(x, len)
+    'WMA' => wma(x, len)
+    'VWMA' => vwma(x, len)
+    => sma(x, len)
+
+line(show1 ? average(type1, source1, length1) : na, 'MA #1', #f6c309)
+line(show2 ? average(type2, source2, length2) : na, 'MA #2', #fb9800)
+line(show3 ? average(type3, source3, length3) : na, 'MA #3', #fb6500)
+line(show4 ? average(type4, source4, length4) : na, 'MA #4', #f60c0c)
+`;export{n as default};

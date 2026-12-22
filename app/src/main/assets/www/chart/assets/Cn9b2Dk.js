@@ -1,0 +1,1 @@
+import{d as t,br as l}from"./index-Zb_4t39.js";const r=[];function u(n){if(r.push(n),r.length>1)return;let e=t.tool;Object.defineProperty(t,"tool",{configurable:!0,enumerable:!0,get:()=>e,set:o=>{if(o!==e){e=o;for(const f of r)f(o)}}}),l&&t.on("tool",o=>{t.tool=o.kind})}export{u as o};

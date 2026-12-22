@@ -1,0 +1,1 @@
+function t(n){return n<0?"none":n===0?"right":n>100?`L${n-100}`:`R${n}`}function e(n){if(n==="none")return-1;if(n==="newRight")return 8;if(n==="newLeft")return 108;if(n==="newAuto")return 200;const r=/^([RL])([1-7])$/.exec(n);return r?Number(r[2])+(r[1]==="L"?100:0):0}export{e as a,t as r};

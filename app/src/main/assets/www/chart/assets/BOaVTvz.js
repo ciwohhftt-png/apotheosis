@@ -1,0 +1,1 @@
+import{M as r,o as a,s as m,e as n}from"./CV0iTST.js";function i(e,s,t){for(const o of r){const c=a(o.id);e[c]={short:o.short,name:o.name,get src(){return m(o,n(t()))}},s[c]={compact:o.fmt==="compact",dec:o.dec}}}export{i as registerOcNames};

@@ -1,0 +1,1 @@
+import{eA as t}from"./index-Zb_4t39.js";import{openShortcuts as r}from"./B4Rsa7p.js";import"./DyMEkhK.js";import"./B7gI-wd.js";import"./dDTiYc3.js";import"./CPACH6C.js";function a(){r()}function c(o){t("add",o)}export{c as noteDialog,a as shortcutsDialog};

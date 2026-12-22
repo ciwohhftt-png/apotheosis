@@ -543,6 +543,7 @@ function openMore(): void {
       }),
       row('Bar Replay', 'replay', () => replay.toggle()),
       zoomRow(),
+      row('Chart Pro', 'chart', () => (window as any).__apoOpenChart?.()),
       row('Object tree', 'tree', () => openTree()),
       row('Chart settings', 'gear', () => openChartSettings()),
       row('Screenshot', 'camera', () => void downloadChart()),

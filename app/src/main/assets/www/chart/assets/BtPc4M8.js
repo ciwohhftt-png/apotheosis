@@ -1,0 +1,1 @@
+import{cK as c}from"./index-Zb_4t39.js";const a=new Map;function m(o,r,i,e){const n=JSON.stringify(e);let t=a.get(n);return t||(t=new Intl.DateTimeFormat(c,{...e,timeZone:"UTC"}),a.set(n,t)),t.format(Date.UTC(o,r-1,i))}export{m as d};

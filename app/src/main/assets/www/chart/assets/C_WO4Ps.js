@@ -1,0 +1,1 @@
+import{L as n}from"./index-Zb_4t39.js";const a=e=>{n.trading.run(r=>{r.ensureConnected(),r.showTradeTab(e)})},d=()=>{n.trading.run(e=>e.hideTradeTab())},o=e=>{n.trading.run(r=>r.reselectTradeTab(e))};export{d as hide,o as reselect,a as show};

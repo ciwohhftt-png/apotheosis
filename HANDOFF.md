@@ -1,4 +1,8 @@
 # HANDOFF — Apotheosis
+<!--S48-->
+**Sesi #48 (2026-12-23): integrasi chart Pravex (izin pemilik menurut user).** Sisa teks pravex.app di UI (tautan feedback, footer gambar ekspor, baris Website, teks ekspor) -> Apotheosis. build.mjs tidak lagi menghapus chart/ + chart.html. Panel chart dipindah ke web/static/index.html (dulu hanya di hasil build), tanpa mode embed; masuk dari More / toolbar laptop "Chart Pro". Gateway: allowlist host chart + MIME wasm. HASIL: tsc + build OK, check-android OK (Gateway 75/0). e2e: base 2 gagal, f 4 gagal (sama persis dengan sebelum perubahan), f11/f12 lolos. BELUM: build APK, tes HP, CORS pravex.app dari origin apotheosis.local.
+<!--/S48-->
+
 <!--S47-->
 **Sesi #47 (2026-12-22): panel Pengaturan dibentuk mirip TV (screenshot user):** tab ikon samping, checkbox + kotak warna + dropdown, •••/Batal/Ok (X = batal). HASIL: tsc bersih, build OK, f11 16 ok, f12 11 ok, panel dicek screenshot. base/f tidak diulang sesi ini. Belum ada: tab Trading/Peringatan/Kalender. Belum dites di HP.
 <!--/S47-->

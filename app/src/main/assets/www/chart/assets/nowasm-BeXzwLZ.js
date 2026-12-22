@@ -1,0 +1,1 @@
+const c=typeof WebAssembly>"u";class n{make;constructor(s){this.make=s}}class e{exports;constructor(s,a){this.exports=s.make(a)}}const o={Module:n,Instance:e,instantiate:async(t,s)=>new e(t,s)};async function i(t){const s=globalThis;return s.WebAssembly??=o,new n((await t()).default)}export{c as NO_WASM,i as jsBuild,o as standIn};

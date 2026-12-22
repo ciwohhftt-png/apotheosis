@@ -1,0 +1,1 @@
+function s(t,r,n,o,a,c,y,e,i){e.with(n,()=>{t.retry!==r||!/first|switch/.test(t.state)||t.retryDelay||document.hidden||!navigator.onLine||c({title:i("Waiting for data…"),text:i("Check your connection"),label:i("Retry"),act:()=>e.with(n,()=>{y(),e.send({type:"load",symbol:o,interval:a})})})})}export{s as wait};
