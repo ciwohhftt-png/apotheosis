@@ -4,7 +4,8 @@
  * Tambah ikon: impor di sini + satu entri di LUCIDE (F3+ menambah: Maximize, Menu, Flag, dst).
  */
 import { ArrowUp, ChartArea, ChartCandlestick, ChartNoAxesColumn, ChartSpline, ChartLine, Check, ChevronDown, ChevronsRight, Camera, Ellipsis, Eye, EyeOff, Laptop, List, GripVertical, Lock, LockOpen, Magnet, Maximize, Menu, Minimize, MousePointer2, PenLine, Pencil, Plus, Redo2, Ruler, Search, Settings, Share, Smartphone, Square, Trash2, Type, Undo2, X } from 'lucide';
-import { Copy, RotateCcw } from 'lucide';
+import { Copy, Download, RotateCcw } from 'lucide';
+import { History, Pause, Play, Scissors, SkipBack, SkipForward } from 'lucide';
 import type { IconNode } from 'lucide';
 
 export const LUCIDE: Record<string, IconNode> = {
@@ -13,6 +14,7 @@ export const LUCIDE: Record<string, IconNode> = {
   list: List,
   gear: Settings,
   camera: Camera,
+  download: Download,
   plus: Plus,
   close: X,
   down: ChevronDown,
@@ -48,6 +50,13 @@ export const LUCIDE: Record<string, IconNode> = {
   laptop: Laptop,
   // F8: menu klik kanan
   copy: Copy,
+  // Bar Replay
+  replay: History,
+  play: Play,
+  pause: Pause,
+  scissors: Scissors,
+  stepback: SkipBack,
+  stepfwd: SkipForward,
   reset: RotateCcw,
   // 3 lingkaran kosong (tombol More ala TV)
   more3: [['circle', { cx: 4.95, cy: 12, r: 2.15 }], ['circle', { cx: 12, cy: 12, r: 2.15 }], ['circle', { cx: 19.05, cy: 12, r: 2.15 }]] as unknown as IconNode,

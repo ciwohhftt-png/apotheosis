@@ -420,3 +420,10 @@ html[data-layout=laptop] .ot-name,html[data-layout=laptop] .ot-b{min-height:30px
 .cc-sw{display:flex;flex-wrap:wrap;gap:8px}
 .cc{width:28px;height:28px;border-radius:var(--r2);border:1px solid var(--mut)}
 .cc.on{outline:2px solid var(--acc);outline-offset:2px}
+
+/* Bar Replay */
+.rp{position:absolute;left:6px;bottom:calc(var(--sub,26px) + 40px);z-index:5;display:flex;flex-direction:column;gap:2px;background:var(--panel);border:1px solid var(--bd);border-radius:var(--r2);padding:4px;box-shadow:var(--shadow-1);color:var(--fg)}
+.rp-label{font-size:12px;padding:2px 6px;white-space:nowrap}
+.rp-row,.rp-ctl{display:flex;align-items:center;gap:2px}
+.rp-b{min-width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--fg);font:inherit;font-size:13px}
+.rp.hide,.rp-ctl.hide{display:none}

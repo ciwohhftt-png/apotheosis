@@ -1851,7 +1851,7 @@ async function f3Suite() {
   ok(await vis('.btm'), 'toolbar bawah tampil');
   const chips = await page.$$eval('.strip .chip-s', c => c.map(x => ({ k: x.dataset.key, on: x.classList.contains('on') })));
   ok(chips.length >= 2 && chips[0].on && chips[0].k === 'BYBIT:BTCUSDT.P', 'strip: simbol aktif pertama + watchlist', JSON.stringify(chips.slice(0, 3)));
-  for (const a of ['Drawing tools', 'Indicators', 'More', 'Undo last change', 'Redo last change', 'Toggle fullscreen', 'Share chart']) ok(await vis(`.btm button[aria-label="${a}"]`), 'tombol bawah: ' + a);
+  for (const a of ['Drawing tools', 'Indicators', 'More', 'Undo last change', 'Redo last change', 'Toggle fullscreen', 'Download chart']) ok(await vis(`.btm button[aria-label="${a}"]`), 'tombol bawah: ' + a);
   await page.click('.strip .chip-s[data-key="BYBIT:ETHUSDT.P"]');
   ok(await waitFor(async () => (await page.evaluate(() => __apo.st.symbol)) === 'BYBIT:ETHUSDT.P'), 'ketuk chip strip membuka simbol');
   await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
@@ -3769,7 +3769,7 @@ async function f11Suite() {
     await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
     await page.addInitScript(() => {
       window.__shots = [];
-      window.ApoAndroid = { setBars() {}, openExternal() {}, setLandscape() {}, shareImage(b, n, t) { window.__shots.push({ b, n, t }); return true; } };
+      window.ApoAndroid = { setBars() {}, openExternal() {}, setLandscape() {}, saveImage(b, n) { window.__shots.push({ b, n }); return true; } };
     });
     await page.goto(mock.url);
     await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
@@ -3799,10 +3799,12 @@ async function f11Suite() {
     await sleep(500);
     ok((await page.evaluate(() => __apo.st.candle.up)) === '#2962FF', name + ' bertahan setelah muat ulang');
     if (name === 'laptop') await page.click('.lt-top [aria-label="Screenshot"]');
-    else await page.click('.btm [aria-label="Share chart"]');
+    else await page.click('.btm [aria-label="Download chart"]');
     await sleep(500);
-    const shot = await page.evaluate(() => window.__shots[0] && { n: window.__shots[0].n, t: window.__shots[0].t, b: window.__shots[0].b });
-    ok(shot && /^apotheosis-BTCUSDT[\w.-]*\.png$/.test(shot.n) && shot.t.includes('BYBIT'), name + ' screenshot terkirim ke bridge', shot?.n);
+    const shot = await page.evaluate(() => window.__shots[0] && { n: window.__shots[0].n, b: window.__shots[0].b });
+    ok(shot && /^apotheosis-BTCUSDT[\w.-]*\.png$/.test(shot.n), name + ' screenshot tersimpan lewat bridge', shot?.n);
+    const side = shot ? Math.max(Buffer.from(shot.b, 'base64').readUInt32BE(16), Buffer.from(shot.b, 'base64').readUInt32BE(20)) : 0;
+    ok(side >= 3840, name + ' foto 4K', String(side));
     ok(shot && shot.b.startsWith('iVBOR') && shot.b.length > 10000, name + ' PNG berisi');
     if (shot) fs.writeFileSync(path.join(OUT, `f11-${name}-shot.png`), Buffer.from(shot.b, 'base64'));
     ok(!errors.length, name + ' tanpa error', errors.join('|'));

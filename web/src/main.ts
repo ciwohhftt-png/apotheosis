@@ -5,6 +5,7 @@ import { EXCHANGES } from './exchanges';
 import { Feed } from './feed';
 import { LaptopUi } from './laptop';
 import { RangeCtl } from './rangectl';
+import { Replay } from './replay';
 import { initLayout, layoutMode, setLayoutPref } from './layout';
 import type { LayoutMode } from './layout';
 import type { FeedStatus } from './feed';
@@ -17,11 +18,11 @@ import { keyOf, nameOf, parseKey, EX_NAME } from './types';
 import type { ChartType, Market } from './types';
 import { CANDLE_FIELDS, CANDLE_PALETTE, PRESETS } from './candle';
 import type { CandleColors } from './candle';
-import { composeShot, sendShot } from './shot';
+import { composeShot, saveShot, snap4k } from './shot';
 import { ObjTree } from './objtree';
 import type { TreeCtx } from './objtree';
 import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast } from './ui';
-import { autoDecimals, avatar, decimalsOf, fmtNum, h, setNumFmt } from './util';
+import { autoDecimals, avatar, decimalsOf, fmtNum, h, setNumFmt, clockText } from './util';
 import { WatchPage } from './watchui';
 import { initI18n } from './i18n';
 
@@ -85,7 +86,7 @@ const pdot = h('span', { class: 'pdot loading' });
 const pill = h('span', { class: 'pill', 'aria-hidden': 'true' }, pdot, h('span', { class: 'pill-a' }, '≈'));
 const lgN = h('span', { class: 'lg-n' }, '0');
 const lgTg = h('button', { class: 'lg-tg off', 'aria-label': 'Toggle legend', onClick: () => ((st.lgOff = !st.lgOff), save(), applyLegend()) }, ico('down', 16, 2.6), lgN);
-const shareTop = h('button', { class: 'boxbtn', 'aria-label': 'Share', onClick: () => void shareChart() }, ico('arrowup', 14, 2));
+const shareTop = h('button', { class: 'boxbtn', 'aria-label': 'Download', onClick: () => void downloadChart() }, ico('download', 14, 2));
 const fsBtnTop = h('button', { class: 'boxbtn', 'aria-label': 'Fullscreen', onClick: () => toggleFs() }, ico('full', 15, 2));
 const tvt = h('div', { class: 'tvt' }, symBtn, pill);
 const tvHead = h('div', { class: 'tvhead' }, h('div', { class: 'tvl' }, tvt, lgTg), h('div', { class: 'tvr' }, shareTop, fsBtnTop));
@@ -97,7 +98,7 @@ const redoBtn = h('button', { class: 'tool', 'aria-label': 'Redo last change', d
 const fsBtnBtm = h('button', { class: 'tool', 'aria-label': 'Toggle fullscreen', onClick: () => toggleFs() }, ico('full', 25, 2.2));
 const strip = h('div', { class: 'wheel strip' });
 const tfw = h('div', { class: 'wheel tfw' });
-const shareBtm = h('button', { class: 'tool', 'aria-label': 'Share chart', onClick: () => void shareChart() }, ico('share', 22, 2));
+const shareBtm = h('button', { class: 'tool', 'aria-label': 'Download chart', onClick: () => void downloadChart() }, ico('download', 22, 2));
 const sep = () => h('span', { class: 'bsep' });
 const btmBar = h('div', { class: 'btm' }, strip, tfw, drawBtn, fxBtn, moreBtn, sep(), undoBtn, redoBtn, fsBtnBtm, sep(), shareBtm);
 const chartEl = h('div', { class: 'chart' });
@@ -221,7 +222,8 @@ const lt = new LaptopUi({
     closeMenu: () => showPage('chart'),
     layout: () => openLayout(),
     chartSettings: () => openChartSettings(),
-    screenshot: () => void shareChart(),
+    screenshot: () => void downloadChart(),
+    replay: () => replay.toggle(),
     fullscreen: () => toggleFs(),
     watch: () => setPanel('watch'),
     tree: () => setPanel('tree'),
@@ -317,16 +319,26 @@ for (const ev of ['pointerdown', 'wheel'] as const)
     { passive: true },
   );
 
+const replay: Replay = new Replay({
+  feed,
+  view,
+  host: chartWrap,
+  visible: () => layoutMode() === 'laptop' || page === 'chart',
+  picking: () => draw.reset(),
+  notify: m => toast(m),
+});
+
 feed.onReset = cs => {
   ranges.cancel();
+  replay.exit(false);
   view.setData(cs, true);
   msgEl.textContent = '';
   updateHeader();
 };
-feed.onRefresh = cs => view.refresh(cs);
-feed.onPrepend = (cs, added) => view.prepend(cs, added);
+feed.onRefresh = cs => view.refresh(replay.slice(cs));
+feed.onPrepend = (cs, added) => view.prepend(replay.slice(cs), added);
 feed.onUpdate = c => {
-  view.update(c);
+  if (!replay.active) view.update(c);
   updateHeader();
 };
 feed.onStatus = (s: FeedStatus, msg?: string) => {
@@ -401,16 +413,30 @@ function renderStrip(): void {
   });
 }
 
-async function shareChart(): Promise<void> {
-  const last = feed.candles[feed.candles.length - 1];
-  const dec = markets.byKey.has(keyOf(market)) ? decimalsOf(market.tick) : last ? autoDecimals(last.close) : 2;
-  const text = `${nameOf(market)} · ${tf.id} · ${EX_NAME[market.ex]}${last ? ' · ' + fmtNum(last.close, dec) : ''}`;
-  const t = THEMES[st.theme];
-  const img = composeShot(view.snapshot(), text, t.bg, st.theme === 'dark' ? '#D1D4DC' : '#131722');
-  const file = `apotheosis-${nameOf(market)}-${tf.id}-${Date.now()}.png`.replace(/[^\w.-]/g, '_');
-  const r = await sendShot(img, file, text);
-  if (r === 'saved') toast('Screenshot saved: ' + file);
-  else if (r === 'fail') toast('Screenshot failed');
+let shooting = false;
+const $chart = (): HTMLElement => view.element;
+async function downloadChart(): Promise<void> {
+  if (shooting) return;
+  shooting = true;
+  try {
+    const now = new Date();
+    const perp = keyOf(market).endsWith('.P');
+    const ex = EX_NAME[market.ex];
+    const title = `${nameOf(market).replace(/\.P$/, '')}${perp ? ' Perpetual Contract' : ''} · ${tf.id} · ${ex}`;
+    const day = now.toLocaleDateString(st.lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: st.tz === 'utc' ? 'UTC' : undefined });
+    const time = clockText(st.tz, now).replace(/^(\d\d:\d\d):\d\d/, '$1');
+    const t = THEMES[st.theme];
+    const chart = await snap4k($chart(), () => view.snapshot());
+    const img = composeShot(chart, { date: `${day} ${time}`, title, bg: t.bg, fg: st.theme === 'dark' ? '#D1D4DC' : '#131722', border: t.border });
+    const file = `apotheosis-${nameOf(market)}-${tf.id}-${Date.now()}.png`.replace(/[^\w.-]/g, '_');
+    const r = await saveShot(img, file);
+    if (r === 'saved') toast('Screenshot saved: ' + file);
+    else if (r === 'fail') toast('Screenshot failed');
+  } catch {
+    toast('Screenshot failed');
+  } finally {
+    shooting = false;
+  }
 }
 
 let fs = false;
@@ -496,9 +522,10 @@ function openMore(): void {
         setLayoutPref(v);
         render();
       }),
+      row('Bar Replay', 'replay', () => replay.toggle()),
       row('Object tree', 'tree', () => openTree()),
       row('Chart settings', 'gear', () => openChartSettings()),
-      row('Screenshot', 'camera', () => void shareChart()),
+      row('Screenshot', 'camera', () => void downloadChart()),
       row('Fullscreen', 'full', () => toggleFs()),
       row('App settings', 'menu', () => showPage('menu')),
     );
@@ -541,6 +568,7 @@ function updateHeader(): void {
 }
 
 function openMarket(m: Market, nextTf?: string): void {
+  replay.exit();
   market = m;
   const want = tfById(nextTf || tf.id)!;
   tf = EXCHANGES[m.ex].supports(m, want) ? want : tfById('1h')!;
@@ -861,6 +889,10 @@ function openIndicators(): void {
   }
   if (page === 'chart') {
     if (draw.cancel()) return true;
+    if (replay.active) {
+      replay.exit();
+      return true;
+    }
     if (layoutMode() !== 'laptop' && !draw.tray.classList.contains('hide')) {
       toggleDraw();
       return true;
@@ -894,11 +926,11 @@ void markets
     if (real && real.tick !== market.tick) {
       market = real;
       view.setMarket(real, tf);
-      view.refresh(feed.candles);
+      view.refresh(replay.slice(feed.candles));
       updateHeader();
     }
     if (watchOn()) watchPage.render();
   });
 void refreshTickers();
 
-(window as any).__apo = { feed, view, st, draw, markets, tickers, watch: watchPage, lt, ranges, openMarket, setTf, setType, showPage, setRp, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };
+(window as any).__apo = { replay, feed, view, st, draw, markets, tickers, watch: watchPage, lt, ranges, openMarket, setTf, setType, showPage, setRp, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };

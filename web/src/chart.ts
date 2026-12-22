@@ -120,10 +120,12 @@ export class ChartView {
   readonly lastBar = new LastBar({
     price: () => this.lastPrice(),
     color: () => this.lastColor(),
-    remain: () => (this.data.length && this.dataTf ? nextStart(this.data[this.data.length - 1].time, this.dataTf) - Date.now() : null),
+    remain: () => (!this.replaying && this.data.length && this.dataTf ? nextStart(this.data[this.data.length - 1].time, this.dataTf) - Date.now() : null),
     on: () => this.cdOn,
   });
   private cdOn: boolean;
+  /** Bar Replay aktif: hitung mundur disembunyikan. */
+  replaying = false;
   private baseVal = 0;
   type: ChartType;
   private candle: CandleColors;
@@ -376,6 +378,10 @@ export class ChartView {
     this.showBar(this.data.length - 1);
   }
 
+  get element(): HTMLElement {
+    return this.el;
+  }
+
   /** Foto chart (termasuk gambar di lapisan atas). */
   snapshot(): HTMLCanvasElement {
     return this.chart.takeScreenshot(true, false);
@@ -552,6 +558,11 @@ export class ChartView {
     }
     this.baseVal = (lo + hi) / 2;
     this.main.applyOptions({ baseValue: { type: 'price', price: this.baseVal } });
+  }
+
+  /** Teks tanggal/jam bar (sama dengan label crosshair). */
+  timeLabel(ms: number): string {
+    return this.crossFmt(toT(ms));
   }
 
   indexOfTime(ms: number): number {

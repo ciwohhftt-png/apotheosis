@@ -1,4 +1,12 @@
 # HANDOFF — Apotheosis
+<!--S40-->
+**Sesi #40 (2026-12-22) — Bar Replay (permintaan user).** `web/src/replay.ts` BARU: ketuk candle awal, lalu play/pause, maju/mundur 1 bar, kecepatan 0.5/1/3/10x, pilih ulang, keluar (HP: More > Bar Replay; laptop: tombol Replay di toolbar atas). Feed tetap jalan, chart pakai potongan data; bar berjalan tidak direplay; ganti simbol/TF = keluar replay; Back = keluar. HASIL: tsc bersih, build OK, suite lama dijalankan terpisah 0 gagal; replay diuji skrip sementara (HP + laptop), BELUM ada suite di e2e.mjs. BELUM dites di HP.
+<!--/S40-->
+
+<!--S39-->
+**Sesi #39 (2026-12-22) — screenshot jadi UNDUHAN 4K berbingkai (permintaan user).** `shot.ts`: `snap4k` (CSS zoom sesaat, sisi terpanjang >= 3840 px), bingkai: tanggal+jam di atas, kotak berisi `SIMBOL Perpetual Contract · TF · BURSA` + chart. Tulisan lain (nama pembuat/merek) MENYUSUL. Tombol Share -> Download (HP atas+bawah), More/kamera laptop juga. Java `saveImage` (MediaStore Pictures/Apotheosis, Android 10+; di bawahnya lembar bagikan). HASIL: tsc bersih, build OK, f11 16 ok, f 524 ok, f12 11 ok, check-android OK. BELUM dites di HP (terutama ketajaman 4K di WebView). BERIKUTNYA: build APK + tes HP (termasuk F12).\n
+<!--/S39-->
+
 <!--S38-->
 **Sesi #38 (2026-12-22) — F12 kode SELESAI, tinggal APK + tes HP.** `web/src/i18n.ts` BARU (kamus EN->ID, penerjemah DOM via MutationObserver; `[data-noi18n]` = lewati), `st.lang`, Setelan > Bahasa (ganti = simpan + muat ulang; format angka ikut). Tes `f12Suite` (HP, landscape, desktop). HASIL: tsc bersih, build OK, semua suite dijalankan terpisah = 1005 ok / 0 gagal (`TEST_ONLY=base|draw|f|f9|f10|f11|f12`, `base` baru: hindari batas 300 dtk). `check-android.sh` tidak dijalankan (tanpa javac; Java tidak diubah sesi ini). BELUM: perbandingan screenshot vs foto 01-03, build APK, tes HP (share gambar F11, F6-F10). BERIKUTNYA: user build APK + tes HP -> perbaiki temuan -> centang F12.
 <!--/S38-->

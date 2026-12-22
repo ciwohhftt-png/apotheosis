@@ -2,12 +2,14 @@ package id.apotheosis.app;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ContentValues;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -25,6 +27,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -244,8 +247,35 @@ public class MainActivity extends Activity {
 
         /** PNG base64 -> cache, lalu sheet bagikan Android (simpan ke galeri / kirim). false = gagal. */
         @JavascriptInterface
+        public boolean saveImage(String base64, String name) {
+            // Android 10+: MediaStore tanpa izin penyimpanan; versi lama -> false (web memakai shareImage)
+            if (Build.VERSION.SDK_INT < 29 || base64 == null || base64.length() > 48_000_000 || !ShotProvider.valid(name)) return false;
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+            v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Apotheosis");
+            v.put(MediaStore.Images.Media.IS_PENDING, 1);
+            Uri uri = null;
+            try {
+                uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return false;
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out == null) throw new IOException("stream");
+                    out.write(Base64.decode(base64, Base64.DEFAULT));
+                }
+                v.clear();
+                v.put(MediaStore.Images.Media.IS_PENDING, 0);
+                getContentResolver().update(uri, v, null, null);
+                return true;
+            } catch (IOException | RuntimeException e) {
+                if (uri != null) getContentResolver().delete(uri, null, null);
+                return false;
+            }
+        }
+
+        @JavascriptInterface
         public boolean shareImage(String base64, String name, String text) {
-            if (base64 == null || base64.length() > 24_000_000 || !ShotProvider.valid(name)) return false;
+            if (base64 == null || base64.length() > 48_000_000 || !ShotProvider.valid(name)) return false;
             try {
                 File dir = ShotProvider.dir(MainActivity.this);
                 File[] old = dir.listFiles();

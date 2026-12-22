@@ -8,7 +8,7 @@
  * F7: bar bawah memuat rentang 1D 5D 1M 3M 6M YTD 1Y 5Y All (logika di rangectl.ts; di sini hanya tombol + sorotan).
  * F8: pintasan alat Alt+T/H/V/F, chip pintasan di flyout + tooltip tombol, menu klik kanan chart (gambar: Clone/Delete; area kosong: reset tampilan,
  * hapus/kunci/sembunyikan semua gambar), navigasi panah di menu. Space+seret dan kursor per alat ada di drawui.ts. Hanya aktif saat mode laptop terpasang.
- * Tombol untuk fitur yang belum ada (Replay, Alert, Compare, screenshot, go-to, gear) sengaja TIDAK digambar.
+ * Tombol untuk fitur yang belum ada (Alert, Compare, go-to) sengaja TIDAK digambar.
  */
 import { ObjTree } from './objtree';
 import type { TreeCtx } from './objtree';
@@ -51,6 +51,7 @@ export interface LaptopCtx {
     layout: () => void;
     chartSettings: () => void;
     screenshot: () => void;
+    replay: () => void;
     fullscreen: () => void;
     watch: () => void;
     tree: () => void;
@@ -174,6 +175,7 @@ export class LaptopUi {
     const allTf = tb('All timeframes', 'down', '', act.allTf, 'lb-i lb-s', 14);
     this.typeBtn = tb('Chart type', 'candles', '', act.chartType, 'lb-ty');
     const indBtn = tb('Indicators', 'tvind', 'Indicators', act.indicators);
+    const rpBtn = tb('Bar Replay', 'replay', 'Replay', act.replay);
     this.undoBtn = tb('Undo last change', 'tvundo', '', () => draw.undo(true), 'lb-i', 16, 'Undo (Ctrl+Z)');
     this.redoBtn = tb('Redo last change', 'tvredo', '', () => draw.redo(true), 'lb-i', 16, 'Redo (Ctrl+Y)');
     this.undoBtn.disabled = true;
@@ -195,6 +197,7 @@ export class LaptopUi {
       this.typeBtn,
       sep(),
       indBtn,
+      rpBtn,
       sep(),
       this.undoBtn,
       this.redoBtn,

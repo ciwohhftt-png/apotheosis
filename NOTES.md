@@ -76,7 +76,7 @@ membuat bar baru saat lewat batas; kalau WS mati -> hanya polling. Watchlist: po
   tema gelap/terang; indikator (MA/EMA/BB/VWAP/Supertrend overlay; RSI/MACD/Stoch/ATR/OBV panel) diuji vs Python;
   alat gambar dasar (trend line, horizontal, vertical, rectangle, fib retracement, parallel channel, measure) tersimpan per simbol;
   watchlist + cari simbol + pengaturan.
-- Fase 2: replay bar, multi-chart, bandingkan simbol, alert harga (foreground service), tangkapan layar/ekspor, template, lebih banyak alat & indikator.
+- Fase 2: replay bar (SELESAI sesi #40), multi-chart, bandingkan simbol, alert harga (foreground service), tangkapan layar/ekspor, template, lebih banyak alat & indikator.
 - Fase 3: screener & heatmap dari tickers, depth/orderbook, editor indikator kustom (JS) — Pine Script TIDAK bisa 1:1.
 
 ## Status
