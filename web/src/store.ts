@@ -1,3 +1,5 @@
+import { CANDLE_DEF, cleanCandle } from './candle';
+import type { CandleColors } from './candle';
 import { IND_DEFAULTS } from './indicators';
 import type { IndCfg } from './indicators';
 import { cleanSort, normLists, tidy } from './lists';
@@ -29,8 +31,10 @@ export interface State {
   landscape: boolean;
   /** Format angka/tanggal: en (1,234.56) | id (1.234,56). */
   numfmt: 'en' | 'id';
+  lang: 'en' | 'id';
   /** Hitung mundur tutup bar di bawah label harga terakhir. */
   cd: boolean;
+  candle: CandleColors;
   /** Posisi toolbar gambar melayang (mode HP), pecahan 0..1 dari area chart; null = bawaan. */
   dbar: { x: number; y: number } | null;
   /** Legend OHLC dilipat (mode HP). */
@@ -71,7 +75,9 @@ export const DEFAULTS: State = {
   layout: 'auto',
   landscape: false,
   numfmt: 'en',
+  lang: 'en',
   cd: true,
+  candle: CANDLE_DEF,
   dbar: null,
   lgOff: true,
   rp: true,
@@ -95,7 +101,9 @@ export function loadState(): State {
     if (!['auto', 'phone', 'laptop'].includes(o.layout)) o.layout = 'auto';
     o.landscape = o.landscape === true;
     if (!['en', 'id'].includes(o.numfmt)) o.numfmt = 'en';
+    if (!['en', 'id'].includes(o.lang)) o.lang = 'en';
     o.cd = o.cd !== false;
+    o.candle = cleanCandle(o.candle);
     o.lgOff = o.lgOff === true;
     o.rp = o.rp !== false;
     if (o.rpTab !== 'tree') o.rpTab = 'watch';

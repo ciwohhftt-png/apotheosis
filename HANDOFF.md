@@ -1,4 +1,12 @@
 # HANDOFF — Apotheosis
+<!--S38-->
+**Sesi #38 (2026-12-22) — F12 kode SELESAI, tinggal APK + tes HP.** `web/src/i18n.ts` BARU (kamus EN->ID, penerjemah DOM via MutationObserver; `[data-noi18n]` = lewati), `st.lang`, Setelan > Bahasa (ganti = simpan + muat ulang; format angka ikut). Tes `f12Suite` (HP, landscape, desktop). HASIL: tsc bersih, build OK, semua suite dijalankan terpisah = 1005 ok / 0 gagal (`TEST_ONLY=base|draw|f|f9|f10|f11|f12`, `base` baru: hindari batas 300 dtk). `check-android.sh` tidak dijalankan (tanpa javac; Java tidak diubah sesi ini). BELUM: perbandingan screenshot vs foto 01-03, build APK, tes HP (share gambar F11, F6-F10). BERIKUTNYA: user build APK + tes HP -> perbaiki temuan -> centang F12.
+<!--/S38-->
+
+<!--S37-->
+**Sesi #37 (2026-12-22) — F11 SELESAI.** `candle.ts` (6 warna + preset Classic / White-Magenta / Mono, `st.candle`), `ChartView.setCandle`/`snapshot`; sheet 'Chart settings' (HP: More; laptop: tombol gear); Screenshot (`shot.ts`: tombol Share HP, kamera laptop, More) -> `ApoAndroid.shareImage` -> `ShotProvider.java` BARU (cache/shots, tanpa AndroidX/izin) + provider di manifest; More juga berisi Fullscreen dan 'App settings'. Tombol Share sekarang membagikan GAMBAR + teks. HASIL: tsc bersih, build OK, `npm test` 994 ok / 0 gagal, `tools/check-android.sh` OK. BELUM dites di HP (share sheet WebView). BERIKUTNYA: F12 (i18n EN/ID + build APK + tes HP).
+<!--/S37-->
+
 <!--S36-->
 **Sesi #36 (2026-12-22) — F10 SELESAI (posisi Long/Short + Object Tree).** User: 'jarak TP itu 1R' -> `position.ts`: pts[0]=entry, pts[1]=SL (+waktu akhir), TPn = entry + n x risiko (hanya SL & entry yang diseret; TP ikut), bawaan TP 3, tombol 'TP n' di selbar (1..4, `Drawing.tps`). Taruh: ketuk entry lalu SL, atau seret. `objtree.ts`: daftar gambar (pilih/sembunyikan `Drawing.hide`/kunci/hapus) + indikator; laptop = tab panel kanan (`st.rpTab`, tombol rail), HP = More -> Object tree. HASIL: tsc bersih, build OK, `npm test` 980 ok / 0 gagal (`TEST_ONLY=f10`). Belum dites di HP. BERIKUTNYA: F11.
 <!--/S36-->
@@ -148,7 +156,7 @@ HASIL NYATA: tsc bersih; build OK; `TEST_ONLY=f` = 44 ok / 0 gagal (25 F0 + 19 F
 - [x] F8 mouse/keyboard laptop (sesi #34: pintasan Alt+T/H/V/F, Space+seret = geser, kursor per keadaan, menu klik kanan (gambar: Clone/Delete; area kosong: Reset chart view/Remove/Lock/Hide all), `DrawController.clone()`, tooltip; Lock + Properties per gambar menunggu F9)
 - [x] F9 style gambar (model v2)
 - [x] F10 posisi Long/Short TP1-TP4 (jarak antar TP 1R) + Object Tree
-- [ ] F11 warna candle + More
+- [x] F11 warna candle + More
 - [ ] F12 i18n EN/ID + e2e per mode + build APK + tes HP
 
 ### Catatan teknis Tahap D (temuan nyata, jangan diulang)
@@ -180,7 +188,7 @@ Sumber daftar: NOTES.md "Referensi TradingView". Rencana lain TIDAK berubah.
 ## Langkah berikutnya (urut, satu tahap = satu laporan + zip)
 1. ~~**Tahap A – web inti teruji**~~ (SELESAI): perbaiki typecheck -> `npm run build` -> tes e2e Playwright dengan mock server (`web/test/`): chart muncul, legend OHLC, ganti TF, `loadOlder` (paginasi), tick live via `page.routeWebSocket`, watchlist/search, persist setelah reload, tipe chart/skala. Cek screenshot mobile (Pixel 7 emulasi, jangan set deviceScaleFactor).
 2. ~~**Tahap B – bungkus Android (v0.1 siap build)**~~ (SELESAI; user tinggal build di Termux dan lapor. Kalau build/uji di HP bermasalah, perbaiki dulu sebelum Tahap C).
-0. ~~user push perbaikan geser vertikal~~ (SUDAH: commit cf3993f). Tahap D SELESAI sisi web (sesi #23). APK Tahap D SUDAH dibuild user (sesi #24). **BERIKUTNYA = Tahap F lanjut dari F11 (F0-F10 selesai; tes HP F0 + F5 dianggap lolos tanpa laporan rinci), ikuti `docs/RENCANA-UI.md`**; Tahap E (alat gambar tambahan) setelah F.
+0. ~~user push perbaikan geser vertikal~~ (SUDAH: commit cf3993f). Tahap D SELESAI sisi web (sesi #23). APK Tahap D SUDAH dibuild user (sesi #24). **BERIKUTNYA = Tahap F lanjut dari F12 (F0-F11 selesai; tes HP F0 + F5 dianggap lolos tanpa laporan rinci), ikuti `docs/RENCANA-UI.md`**; Tahap E (alat gambar tambahan) setelah F.
 3. **Tahap C – indikator (inti SELESAI; sisanya ditunda)**: overlay MA/EMA/WMA/BB/VWAP/Supertrend; pane RSI/MACD/Stoch/ATR/OBV/ADX/CCI/MFI/Williams%R. Verifikasi angka vs referensi Python (`ta`/pandas).
 4. ~~**Tahap D – alat gambar**~~ (SELESAI sisi web, sesi #23; belum diuji di APK/HP): trend line, ray, garis horizontal/vertikal, rectangle, parallel channel, fib retracement/extension, measure, teks; simpan per simbol (titik = waktu+harga), magnet, undo/redo.
 5. **Phase 2**: replay, multi-chart, compare symbol, alert harga (foreground service), screenshot/export, template, i18n (UI default Inggris, toggle Indonesia). **Phase 3**: screener/heatmap dari ticker, depth, indikator JS kustom (Pine tidak bisa 1:1).

@@ -49,6 +49,8 @@ export interface LaptopCtx {
     menu: () => void;
     closeMenu: () => void;
     layout: () => void;
+    chartSettings: () => void;
+    screenshot: () => void;
     fullscreen: () => void;
     watch: () => void;
     tree: () => void;
@@ -178,6 +180,8 @@ export class LaptopUi {
     this.redoBtn.disabled = true;
     this.fsBtn = tb('Toggle fullscreen', 'full', '', act.fullscreen, 'lb-i');
     const layBtn = tb('Layout', 'phone', '', act.layout, 'lb-i');
+    const gearBtn = tb('Chart settings', 'gear', '', act.chartSettings, 'lb-i');
+    const camBtn = tb('Screenshot', 'camera', '', act.screenshot, 'lb-i');
     this.top = h(
       'div',
       { class: 'lt-top', role: 'toolbar', 'aria-label': 'Chart toolbar' },
@@ -195,7 +199,9 @@ export class LaptopUi {
       this.undoBtn,
       this.redoBtn,
       h('span', { class: 'grow' }),
+      gearBtn,
       this.fsBtn,
+      camBtn,
       layBtn,
     );
 

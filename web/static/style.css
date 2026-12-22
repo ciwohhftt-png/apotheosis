@@ -414,3 +414,9 @@ html[data-layout=laptop] .sb{min-width:32px;height:32px}
 .ot-b{width:36px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--mut)}
 .ot-b.on{color:var(--acc)}
 html[data-layout=laptop] .ot-name,html[data-layout=laptop] .ot-b{min-height:30px;height:30px}
+
+/* F11: setelan warna candle */
+.cc-row{display:flex;flex-direction:column;gap:6px;padding:8px 14px}
+.cc-sw{display:flex;flex-wrap:wrap;gap:8px}
+.cc{width:28px;height:28px;border-radius:var(--r2);border:1px solid var(--mut)}
+.cc.on{outline:2px solid var(--acc);outline-offset:2px}

@@ -9,6 +9,7 @@ lightweight-charts/dist/lightweight-charts.production.mjs:
    */
 
 lucide/dist/esm/icons/arrow-up.mjs:
+lucide/dist/esm/icons/camera.mjs:
 lucide/dist/esm/icons/chart-area.mjs:
 lucide/dist/esm/icons/chart-candlestick.mjs:
 lucide/dist/esm/icons/chart-line.mjs:

@@ -64,6 +64,16 @@ if (process.env.TEST_ONLY === 'f6') {
   finish();
 }
 
+if (process.env.TEST_ONLY === 'f11') {
+  section('W F11');
+  await f11Suite();
+  finish();
+}
+if (process.env.TEST_ONLY === 'f12') {
+  section('W F11');
+  await f12Suite();
+  finish();
+}
 if (process.env.TEST_ONLY === 'f10') {
   section('V F10');
   await f10Suite();
@@ -531,6 +541,7 @@ mock.close();
 
 /* ============ O. Tahap D ============ */
 section('O Tahap D (alat gambar)');
+if (process.env.TEST_ONLY === "base") finish();
 await drawSuite();
 section('P Tahap F');
 await fSuite();
@@ -543,6 +554,9 @@ await f8Suite();
 await f9Suite();
 section('V F10');
 await f10Suite();
+section('W F11');
+await f11Suite();
+await f12Suite();
 finish();
 
 /* ============ P. Tahap F: layout phone/laptop ============ */
@@ -3741,4 +3755,88 @@ async function f10Suite() {
   }
   await browser.close();
   mock.close?.();
+}
+
+async function f11Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F11 ' + n, x);
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  for (const [name, vp] of [['laptop', { width: 1440, height: 900 }], ['hp', { width: 412, height: 915 }]]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+    await page.addInitScript(() => {
+      window.__shots = [];
+      window.ApoAndroid = { setBars() {}, openExternal() {}, setLandscape() {}, shareImage(b, n, t) { window.__shots.push({ b, n, t }); return true; } };
+    });
+    await page.goto(mock.url);
+    await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    await sleep(500);
+    const open = async () => {
+      if (name === 'laptop') await page.click('.lt-top [aria-label="Chart settings"]');
+      else {
+        await page.click('button[aria-label="More"]');
+        await page.getByRole('button', { name: 'Chart settings' }).click();
+      }
+      await sleep(400);
+    };
+    await open();
+    await page.locator('.chartset').getByRole('button', { name: 'White / Magenta' }).click();
+    ok((await page.evaluate(() => __apo.st.candle.dn)) === '#FF00B8', name + ' preset tersimpan');
+    await page.click('.chartset [aria-label="Body up #2962FF"]');
+    ok((await page.evaluate(() => __apo.st.candle.up)) === '#2962FF', name + ' warna badan naik');
+    ok((await page.locator('.chartset [aria-label="Body up #2962FF"].on').count()) === 1, name + ' pilihan disorot');
+    await page.screenshot({ path: path.join(OUT, `f11-${name}-set.png`) });
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.querySelector('.sheet .x')?.click());
+    await sleep(300);
+    await page.screenshot({ path: path.join(OUT, `f11-${name}.png`) });
+    for (const t of ['hollow', 'bars', 'ha', 'line', 'candles']) await page.evaluate(t => __apo.setType(t), t);
+    await page.reload();
+    await waitFor(async () => (await page.evaluate(() => window.__apo && __apo.feed.candles.length)) >= 1000);
+    await sleep(500);
+    ok((await page.evaluate(() => __apo.st.candle.up)) === '#2962FF', name + ' bertahan setelah muat ulang');
+    if (name === 'laptop') await page.click('.lt-top [aria-label="Screenshot"]');
+    else await page.click('.btm [aria-label="Share chart"]');
+    await sleep(500);
+    const shot = await page.evaluate(() => window.__shots[0] && { n: window.__shots[0].n, t: window.__shots[0].t, b: window.__shots[0].b });
+    ok(shot && /^apotheosis-BTCUSDT[\w.-]*\.png$/.test(shot.n) && shot.t.includes('BYBIT'), name + ' screenshot terkirim ke bridge', shot?.n);
+    ok(shot && shot.b.startsWith('iVBOR') && shot.b.length > 10000, name + ' PNG berisi');
+    if (shot) fs.writeFileSync(path.join(OUT, `f11-${name}-shot.png`), Buffer.from(shot.b, 'base64'));
+    ok(!errors.length, name + ' tanpa error', errors.join('|'));
+    await ctx.close();
+  }
+  await browser.close();
+  mock.close?.();
+}
+
+async function f12Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F12 ' + n, x);
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  for (const [name, vp, touch] of [['hp', { width: 412, height: 915 }, true], ['hp-landscape', { width: 915, height: 412 }, true], ['desktop', { width: 1440, height: 900 }, false]]) {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(() => { if (!localStorage.getItem('apo.state.v1')) localStorage.setItem('apo.state.v1', JSON.stringify({ lang: 'id', numfmt: 'id' })); });
+    await page.goto(mock.url);
+    await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 0);
+    await page.waitForTimeout(500);
+    const labels = () => page.evaluate(() => [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')));
+    const l = await labels();
+    ok(l.includes('Indikator') || l.includes('Alat gambar'), name + ' label diterjemahkan', l.slice(0, 20).join(','));
+    ok((await page.evaluate(() => document.documentElement.lang)) === 'id', name + ' lang=id');
+    if ((await page.evaluate(() => window.__apo.layoutMode())) === 'laptop') {
+      const r = await page.locator('.rg').allTextContents();
+      ok(r.join(' ') === '1H 5H 1B 3B 6B YTD 1T 5T Semua', name + ' rentang ID', r.join(' '));
+    }
+    if (process.env.TEST_OUT) await page.screenshot({ path: `${process.env.TEST_OUT}/f12-${name}.png` });
+    ok(!errors.length, name + ' tanpa error', errors.join(';'));
+    await ctx.close();
+  }
+  await browser.close();
+  mock.close();
 }

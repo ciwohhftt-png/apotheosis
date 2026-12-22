@@ -1,4 +1,4 @@
-import { ChartView } from './chart';
+import { ChartView, THEMES } from './chart';
 import type { ThemeName } from './chart';
 import { DrawController } from './drawui';
 import { EXCHANGES } from './exchanges';
@@ -15,11 +15,15 @@ import type { IndCfg } from './indicators';
 import { TFS, tfById } from './tf';
 import { keyOf, nameOf, parseKey, EX_NAME } from './types';
 import type { ChartType, Market } from './types';
+import { CANDLE_FIELDS, CANDLE_PALETTE, PRESETS } from './candle';
+import type { CandleColors } from './candle';
+import { composeShot, sendShot } from './shot';
 import { ObjTree } from './objtree';
 import type { TreeCtx } from './objtree';
 import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast } from './ui';
 import { autoDecimals, avatar, decimalsOf, fmtNum, h, setNumFmt } from './util';
 import { WatchPage } from './watchui';
+import { initI18n } from './i18n';
 
 const VERSION = '0.1.0';
 const st = loadState();
@@ -28,6 +32,7 @@ if (!parseKey(st.symbol)) st.symbol = DEFAULTS.symbol;
 if (!CHART_TYPES.some(t => t.id === st.type)) st.type = 'candles';
 
 setNumFmt(st.numfmt);
+initI18n(st.lang);
 const save = () => saveState(st);
 const markets = new Markets();
 const tickers = new TickerStore();
@@ -164,6 +169,7 @@ const view = new ChartView(chartEl, legendEl, {
   scale: st.scale,
   ind: st.ind,
   cd: st.cd,
+  candle: st.candle,
 });
 
 const draw = new DrawController(view.drawLayer, view.drawStore, chartEl, view.chart);
@@ -214,6 +220,8 @@ const lt = new LaptopUi({
     menu: () => showPage(page === 'menu' ? 'chart' : 'menu'),
     closeMenu: () => showPage('chart'),
     layout: () => openLayout(),
+    chartSettings: () => openChartSettings(),
+    screenshot: () => void shareChart(),
     fullscreen: () => toggleFs(),
     watch: () => setPanel('watch'),
     tree: () => setPanel('tree'),
@@ -397,20 +405,12 @@ async function shareChart(): Promise<void> {
   const last = feed.candles[feed.candles.length - 1];
   const dec = markets.byKey.has(keyOf(market)) ? decimalsOf(market.tick) : last ? autoDecimals(last.close) : 2;
   const text = `${nameOf(market)} · ${tf.id} · ${EX_NAME[market.ex]}${last ? ' · ' + fmtNum(last.close, dec) : ''}`;
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: 'Apotheosis', text });
-      return;
-    }
-  } catch {
-    return; /* dibatalkan */
-  }
-  try {
-    await navigator.clipboard.writeText(text);
-    toast('Copied: ' + text);
-  } catch {
-    toast(text);
-  }
+  const t = THEMES[st.theme];
+  const img = composeShot(view.snapshot(), text, t.bg, st.theme === 'dark' ? '#D1D4DC' : '#131722');
+  const file = `apotheosis-${nameOf(market)}-${tf.id}-${Date.now()}.png`.replace(/[^\w.-]/g, '_');
+  const r = await sendShot(img, file, text);
+  if (r === 'saved') toast('Screenshot saved: ' + file);
+  else if (r === 'fail') toast('Screenshot failed');
 }
 
 let fs = false;
@@ -422,6 +422,56 @@ function toggleFs(): void {
   fsBtnBtm.classList.toggle('on', fs);
   lt.sync();
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+}
+
+/** Setelan chart: warna candle (preset + per bagian), grid, volume, hitung mundur. */
+function openChartSettings(): void {
+  const body = h('div', { class: 'settings chartset' });
+  const onOff: Array<['on' | 'off', string]> = [['on', 'On'], ['off', 'Off']];
+  const paint = (c: CandleColors): void => {
+    st.candle = c;
+    save();
+    view.setCandle(c);
+    render();
+  };
+  const same = (a: CandleColors, b: CandleColors): boolean => CANDLE_FIELDS.every(([k]) => a[k] === b[k]);
+  const swatches = (k: keyof CandleColors, label: string): HTMLElement =>
+    h(
+      'div',
+      { class: 'cc-row' },
+      h('span', null, label),
+      h(
+        'div',
+        { class: 'cc-sw' },
+        ...CANDLE_PALETTE.map(hex => {
+          const b = h('button', { class: 'cc' + (st.candle[k] === hex ? ' on' : ''), 'aria-label': `${label} ${hex}`, onClick: () => paint({ ...st.candle, [k]: hex }) });
+          b.style.background = hex;
+          return b;
+        }),
+      ),
+    );
+  const render = (): void => {
+    const y = body.parentElement?.scrollTop ?? 0;
+    body.replaceChildren(
+      seg<string>('Candle preset', PRESETS.map(p => [p.id, p.label]), PRESETS.find(p => same(p.c, st.candle))?.id ?? '', id => paint({ ...PRESETS.find(p => p.id === id)!.c })),
+      ...CANDLE_FIELDS.map(([k, label]) => swatches(k, label)),
+      seg('Grid', onOff, st.grid ? 'on' : 'off', v => {
+        st.grid = v === 'on';
+        save();
+        view.setGrid(st.grid);
+        render();
+      }),
+      seg('Volume', onOff, st.vol ? 'on' : 'off', v => {
+        st.vol = v === 'on';
+        save();
+        view.setVolume(st.vol);
+        render();
+      }),
+    );
+    if (body.parentElement) body.parentElement.scrollTop = y;
+  };
+  render();
+  openSheet('Chart settings', body, { tall: true });
 }
 
 function openMore(): void {
@@ -447,7 +497,10 @@ function openMore(): void {
         render();
       }),
       row('Object tree', 'tree', () => openTree()),
-      row('Settings', 'gear', () => showPage('menu')),
+      row('Chart settings', 'gear', () => openChartSettings()),
+      row('Screenshot', 'camera', () => void shareChart()),
+      row('Fullscreen', 'full', () => toggleFs()),
+      row('App settings', 'menu', () => showPage('menu')),
     );
   render();
   sh = openSheet('More', body);
@@ -719,6 +772,12 @@ function renderSettings(): void {
       save();
       view.setCountdown(st.cd);
       renderSettings();
+    }),
+    seg<'en' | 'id'>('Language', [['en', 'English'], ['id', 'Indonesia']], st.lang, v => {
+      if (v === st.lang) return;
+      st.lang = st.numfmt = v; // format angka ikut bahasa, masih bisa diubah sendiri
+      save();
+      location.reload();
     }),
     seg<'en' | 'id'>('Number format', [['en', '1,234.56'], ['id', '1.234,56']], st.numfmt, v => {
       st.numfmt = v;

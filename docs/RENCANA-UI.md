@@ -78,7 +78,7 @@ CSS grid: `top` (toolbar) / `left` (rail gambar 40-46 px) / `chart` / `right` (p
 - [x] F8 Mouse/keyboard laptop: pintasan, menu konteks, tooltip, Space-pan. (Sesi #34: Alt+T/H/V/F pilih alat; Space+seret = geser; kursor per keadaan (`cur-*` pada `.chart`); klik kanan: di gambar = Clone/Delete, di area kosong = Reset chart view/Remove/Lock/Hide all; `DrawController.clone()`; tooltip Undo/Redo/Cursor; semua hanya mode laptop. Lock + Properties PER GAMBAR ikut F9 (tanpa item palsu).)
 - [x] F9 Style gambar (model v2, toolbar melayang gambar terpilih, warna rect zona).
 - [x] F10 Alat Posisi Long/Short TP1..TP4 + Object Tree.
-- [ ] F11 Setelan warna candle + More (fullscreen, screenshot lewat bridge share, chart settings).
+- [x] F11 Setelan warna candle + More (fullscreen, screenshot lewat bridge share, chart settings).
 - [ ] F12 i18n EN/ID + e2e tiap mode (Pixel 7 portrait, Pixel 7 landscape paksa laptop, desktop 1440x900) + screenshot dibandingkan foto 01-03 + build APK + tes HP.
 Setelah F: lanjut Tahap E (alat gambar tambahan, interval kustom, Renko/Kagi) dan Phase 2 (Replay, Alerts, Compare).
 

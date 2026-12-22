@@ -1,12 +1,14 @@
 package id.apotheosis.app;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
@@ -20,6 +22,9 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -235,6 +240,32 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> setRequestedOrientation(land
                     ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                     : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+        }
+
+        /** PNG base64 -> cache, lalu sheet bagikan Android (simpan ke galeri / kirim). false = gagal. */
+        @JavascriptInterface
+        public boolean shareImage(String base64, String name, String text) {
+            if (base64 == null || base64.length() > 24_000_000 || !ShotProvider.valid(name)) return false;
+            try {
+                File dir = ShotProvider.dir(MainActivity.this);
+                File[] old = dir.listFiles();
+                if (old != null) for (File f : old) if (!f.delete()) f.deleteOnExit();
+                try (FileOutputStream out = new FileOutputStream(new File(dir, name))) {
+                    out.write(Base64.decode(base64, Base64.DEFAULT));
+                }
+                Uri uri = ShotProvider.uri(name);
+                Intent send = new Intent(Intent.ACTION_SEND)
+                        .setType("image/png")
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newRawUri(name, uri));
+                Intent chooser = Intent.createChooser(send, name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> startActivity(chooser));
+                return true;
+            } catch (IOException | IllegalArgumentException e) {
+                return false;
+            }
         }
 
         @JavascriptInterface

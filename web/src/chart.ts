@@ -1,3 +1,5 @@
+import { alpha } from './candle';
+import type { CandleColors } from './candle';
 import {
   AreaSeries,
   BarSeries,
@@ -34,8 +36,6 @@ export const THEMES = {
 export const UP = '#089981';
 export const DN = '#F23645';
 const ACC = '#2962FF';
-const UP_A = 'rgba(8,153,129,0.5)';
-const DN_A = 'rgba(242,54,69,0.5)';
 const SPACING = 7;
 const RIGHT_OFFSET = 6;
 /** Batas zoom-out biasa (px/bar); showFrom() menurunkannya sementara bila rentang yang diminta lebih rapat. */
@@ -51,21 +51,25 @@ export interface ChartOpts {
   ind: IndCfg;
   /** Hitung mundur tutup bar di bawah label harga terakhir. */
   cd: boolean;
+  candle: CandleColors;
 }
 
 const toT = (ms: number): UTCTimestamp => Math.floor(ms / 1000) as UTCTimestamp;
-const volBar = (c: Candle) => ({ time: toT(c.time), value: c.volume, color: c.close >= c.open ? UP_A : DN_A });
+const volBar = (c: Candle, k: CandleColors) => ({ time: toT(c.time), value: c.volume, color: alpha(c.close >= c.open ? k.bUp : k.bDn, 0.5) });
 const ohlc = (c: Candle) => ({ time: toT(c.time), open: c.open, high: c.high, low: c.low, close: c.close });
 
-function mainDef(type: ChartType): [any, any] {
+/** Opsi warna candle/bar menurut tipe chart. */
+function candleOpts(type: ChartType, k: CandleColors): Record<string, unknown> {
+  if (type === 'bars') return { upColor: k.bUp, downColor: k.bDn };
+  return { upColor: type === 'hollow' ? 'rgba(0,0,0,0)' : k.up, downColor: k.dn, borderUpColor: k.bUp, borderDownColor: k.bDn, wickUpColor: k.wUp, wickDownColor: k.wDn };
+}
+
+function mainDef(type: ChartType, k: CandleColors): [any, any] {
   switch (type) {
     case 'hollow':
-      return [
-        CandlestickSeries,
-        { upColor: 'rgba(0,0,0,0)', downColor: DN, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN, borderVisible: true },
-      ];
+      return [CandlestickSeries, { ...candleOpts(type, k), borderVisible: true }];
     case 'bars':
-      return [BarSeries, { upColor: UP, downColor: DN, thinBars: false }];
+      return [BarSeries, { ...candleOpts(type, k), thinBars: false }];
     case 'line':
       return [LineSeries, { color: ACC, lineWidth: 2 }];
     case 'area':
@@ -85,10 +89,7 @@ function mainDef(type: ChartType): [any, any] {
         },
       ];
     default:
-      return [
-        CandlestickSeries,
-        { upColor: UP, downColor: DN, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN, borderVisible: true },
-      ];
+      return [CandlestickSeries, { ...candleOpts(type, k), borderVisible: true }];
   }
 }
 
@@ -125,6 +126,7 @@ export class ChartView {
   private cdOn: boolean;
   private baseVal = 0;
   type: ChartType;
+  private candle: CandleColors;
   theme: ThemeName;
   tz: 'local' | 'utc';
   market: Market | null = null;
@@ -149,6 +151,7 @@ export class ChartView {
 
   constructor(el: HTMLElement, legendEl: HTMLElement, o: ChartOpts) {
     this.type = o.type;
+    this.candle = o.candle;
     this.cdOn = o.cd;
     this.theme = o.theme;
     this.tz = o.tz;
@@ -254,7 +257,7 @@ export class ChartView {
 
   /** Candle hollow: LWC memakai warna badan (transparan) untuk label/garis harga terakhir -> pil hitam; paksa warna naik/turun. */
   private syncLast(): void {
-    if (this.type === 'hollow') this.main.applyOptions({ priceLineColor: this.lastColor() });
+    if (this.type === 'hollow' || this.type === 'candles' || this.type === 'ha') this.main.applyOptions({ priceLineColor: this.lastColor() });
   }
 
   /** Harga label terakhir yang dipakai LWC: close bar terakhir (Heikin Ashi = close HA). */
@@ -267,13 +270,14 @@ export class ChartView {
   /** Warna label harga terakhir bawaan LWC: candle/bar naik-turun, garis/area = aksen, baseline = di atas/bawah garis dasar. */
   private lastColor(): string {
     const i = this.data.length - 1;
-    if (i < 0) return UP;
+    const k = this.candle;
+    if (i < 0) return k.bUp;
     const t = this.type;
     if (t === 'line' || t === 'area') return ACC;
     const c = this.data[i];
     if (t === 'baseline') return c.close >= this.baseVal ? UP : DN;
     const b = t === 'ha' && this.ha[i] ? this.ha[i] : c;
-    return b.close >= b.open ? UP : DN;
+    return b.close >= b.open ? k.bUp : k.bDn;
   }
 
   /** Minta data lama; kalau sedang masa tenang (setelah setData/prepend), tunda lalu cek ulang rentang yang tampil. */
@@ -325,7 +329,7 @@ export class ChartView {
     this.dataKey = this.market ? keyOf(this.market) : '';
     this.ha = [];
     this.main.setData(this.mainData());
-    this.vol.setData(cs.map(volBar));
+    this.vol.setData(cs.map(x => volBar(x, this.candle)));
     this.ind.setData(cs);
     this.updateBaseline();
     this.syncLast();
@@ -352,7 +356,7 @@ export class ChartView {
     if (i < 0) return;
     if (this.type === 'ha') haFrom(this.data, this.ha, Math.min(i, this.ha.length));
     this.main.update(this.barAt(i));
-    this.vol.update(volBar(c));
+    this.vol.update(volBar(c, this.candle));
     this.ind.update(this.data, i);
     if (i === this.data.length - 1) {
       this.syncLast();
@@ -361,6 +365,21 @@ export class ChartView {
   }
 
   /* ----------------------------- tampilan ----------------------------- */
+
+  /** Ganti warna candle: seri harga, volume, label harga terakhir, legenda. */
+  setCandle(k: CandleColors): void {
+    this.candle = k;
+    if (this.type !== 'line' && this.type !== 'area' && this.type !== 'baseline') this.main.applyOptions(candleOpts(this.type, k));
+    this.vol.setData(this.data.map(c => volBar(c, k)));
+    this.syncLast();
+    this.lastBar.refresh();
+    this.showBar(this.data.length - 1);
+  }
+
+  /** Foto chart (termasuk gambar di lapisan atas). */
+  snapshot(): HTMLCanvasElement {
+    return this.chart.takeScreenshot(true, false);
+  }
 
   setType(t: ChartType): void {
     if (t === this.type) return;
@@ -476,7 +495,7 @@ export class ChartView {
   /* ----------------------------- internal ----------------------------- */
 
   private addMain(type: ChartType): any {
-    const [def, opts] = mainDef(type);
+    const [def, opts] = mainDef(type, this.candle);
     const s = this.chart.addSeries(def, opts);
     s.applyOptions({ priceFormat: this.priceFormat(), priceLineStyle: LineStyle.Dotted, priceLineWidth: 1 });
     return s;
@@ -562,7 +581,7 @@ export class ChartView {
       return;
     }
     const p = i > 0 ? this.data[i - 1] : null;
-    const col = c.close >= c.open ? UP : DN;
+    const col = c.close >= c.open ? this.candle.bUp : this.candle.bDn;
     const d = (v: number) => fmtNum(v, this.dec);
     const base = p ? p.close : c.open;
     const chg = c.close - base;
