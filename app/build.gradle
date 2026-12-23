@@ -8,8 +8,8 @@ android {
     applicationId 'id.apotheosis.app'
     minSdk 26
     targetSdk 34
-    versionCode 1
-    versionName '0.1.0'
+    versionCode 7
+    versionName '0.4.0'
   }
 
   // Keystore debug dikomit dan JANGAN diganti setelah rilis pertama (supaya APK baru menimpa yang lama).

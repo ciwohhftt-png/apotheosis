@@ -1,18 +1,20 @@
 import type { IChartApi } from 'lightweight-charts';
-import { BRUSH_MAX, MAX_DRAW, NEED, newId } from './draw';
+import { BRUSH_MAX, MAX_DRAW, NEED, PATH_MAX, isVarPts, newId } from './draw';
 import type { DPt, DStyle, DrawKind, Drawing, DrawStore } from './draw';
-import { STYLABLE, handlePts, styleOf } from './drawview';
-import type { Cur, DrawLayer, S } from './drawview';
+import { FILLABLE, PATTERN_LABELS, STYLABLE, handlePts, styleOf } from './drawview';
+import type { Cur, DrawLayer, MagnetMode, S } from './drawview';
+export type { MagnetMode };
 import { TP_DEF, TP_MAX, isPos, stopPrice } from './position';
-import { SelBar } from './selbar';
-import { askText, ico, toast } from './ui';
+import { COLORS, SelBar } from './selbar';
+import { TFS } from './tf';
+import { askConfirm, askText, ico, openSheet, toast } from './ui';
 import { h } from './util';
 
 /** Alat yang tampil di tray (tiap item Tahap D menambah satu entri). */
 export const TOOLS: Array<{ kind: DrawKind; icon: string; label: string; hint: string }> = [
   { kind: 'trend', icon: 'trend', label: 'Trend', hint: 'Trend line: tap two points, or drag' },
-  { kind: 'extended', icon: 'trend', label: 'Extended', hint: 'Extended line: tap two points, or drag' },
-  { kind: 'arrow', icon: 'ray', label: 'Arrow', hint: 'Arrow: tap two points, or drag' },
+  { kind: 'extended', icon: 'extended', label: 'Extended', hint: 'Extended line: tap two points, or drag' },
+  { kind: 'arrow', icon: 'arrow', label: 'Arrow', hint: 'Arrow: tap two points, or drag' },
   { kind: 'ray', icon: 'ray', label: 'Ray', hint: 'Ray: tap two points, or drag' },
   { kind: 'brush', icon: 'brush', label: 'Brush', hint: 'Brush: drag to draw freehand' },
   { kind: 'hline', icon: 'hline', label: 'H-line', hint: 'Horizontal line: tap or drag, release to place' },
@@ -27,7 +29,67 @@ export const TOOLS: Array<{ kind: DrawKind; icon: string; label: string; hint: s
   { kind: 'text', icon: 'text', label: 'Text', hint: 'Text: tap where it goes, then type. Tap the selected text again to edit it' },
   { kind: 'long', icon: 'long', label: 'Long', hint: 'Long position: tap entry then stop loss, or drag from entry to stop. TP levels are 1R apart' },
   { kind: 'short', icon: 'short', label: 'Short', hint: 'Short position: tap entry then stop loss, or drag from entry to stop. TP levels are 1R apart' },
+  { kind: 'hray', icon: 'hray', label: 'H-ray', hint: 'Horizontal ray: tap or drag, release to place' },
+  { kind: 'path', icon: 'path', label: 'Path', hint: 'Path: tap each point, tap the last point again or press Done to finish' },
+  { kind: 'polyline', icon: 'polyline', label: 'Polyline', hint: 'Polyline: tap each point, tap the last point again or press Done to finish' },
+  { kind: 'triangle', icon: 'triangle', label: 'Triangle', hint: 'Triangle: tap 3 corners' },
+  { kind: 'curve', icon: 'curve', label: 'Curve', hint: 'Curve: tap both ends, then the control point' },
+  { kind: 'ellipse', icon: 'ellipse', label: 'Ellipse', hint: 'Ellipse: tap two opposite corners, or drag' },
+  { kind: 'pitchfork', icon: 'pitchfork', label: 'Pitchfork', hint: 'Pitchfork: tap the pivot, then the two swing points' },
+  { kind: 'fibchannel', icon: 'fibchannel', label: 'Fib channel', hint: 'Fibonacci channel: tap 3 points (2 for the base line, 1 for the width)' },
+  { kind: 'regression', icon: 'regression', label: 'Regression', hint: 'Regression channel: tap two points to set the time range' },
+  { kind: 'xabcd', icon: 'xabcd', label: 'XABCD', hint: 'XABCD pattern: tap X, A, B, C, D' },
+  { kind: 'abcd', icon: 'abcd', label: 'ABCD', hint: 'ABCD pattern: tap A, B, C, D' },
+  { kind: 'cypher', icon: 'cypher', label: 'Cypher', hint: 'Cypher pattern: tap X, A, B, C, D' },
+  { kind: 'headshoulders', icon: 'headshoulders', label: 'H&S', hint: 'Head and shoulders: tap left shoulder, neck, head, neck, right shoulder' },
+  { kind: 'elliott', icon: 'elliott', label: 'Elliott', hint: 'Elliott impulse: tap waves 1 to 5' },
+  { kind: 'elliottabc', icon: 'elliottabc', label: 'Elliott ABC', hint: 'Elliott correction: tap A, B, C' },
+  { kind: 'sticker', icon: 'sticker', label: 'Sticker', hint: 'Sticker: pick an emoji, then tap where it goes' },
+  { kind: 'note', icon: 'note', label: 'Note', hint: 'Note: tap where it goes, then type. Tap the selected note again to edit it' },
+  { kind: 'pricelabel', icon: 'pricelabel', label: 'Price label', hint: 'Price label: tap a price to label it' },
+  { kind: 'volprofile', icon: 'volprofile', label: 'Vol profile', hint: 'Fixed range volume profile: tap two points to set the time range' },
+  { kind: 'trendangle', icon: 'trendangle', label: 'Trend angle', hint: 'Trend angle: tap two points, or drag' },
+  { kind: 'crossline', icon: 'crossline', label: 'Cross line', hint: 'Cross line: tap or drag, release to place' },
+  { kind: 'flattopbottom', icon: 'flattopbottom', label: 'Flat top/bottom', hint: 'Flat top/bottom channel: tap 2 points for the sloped side, 1 for the flat side' },
+  { kind: 'disjointchannel', icon: 'disjointchannel', label: 'Disjoint channel', hint: 'Disjoint channel: tap 4 points (two separate lines)' },
+  { kind: 'fibtimezone', icon: 'fibtimezone', label: 'Fib time zone', hint: 'Fibonacci time zone: tap two points to set the unit' },
+  { kind: 'fibspeedfan', icon: 'fibspeedfan', label: 'Fib speed fan', hint: 'Fibonacci speed resistance fan: tap two points' },
+  { kind: 'fibcircles', icon: 'fibcircles', label: 'Fib circles', hint: 'Fibonacci circles: tap the center then a point on the base circle' },
+  { kind: 'fibarcs', icon: 'fibarcs', label: 'Fib arcs', hint: 'Fibonacci arcs: tap the center then a point on the base arc' },
+  { kind: 'fibwedge', icon: 'fibwedge', label: 'Fib wedge', hint: 'Fibonacci wedge: tap the apex, then the two wedge sides' },
+  { kind: 'pitchfan', icon: 'pitchfan', label: 'Pitchfan', hint: 'Pitchfan: tap the pivot, then the two swing points' },
+  { kind: 'gannbox', icon: 'gannbox', label: 'Gann box', hint: 'Gann box: tap two opposite corners' },
+  { kind: 'gannfan', icon: 'gannfan', label: 'Gann fan', hint: 'Gann fan: tap two points to set the 1x1 line' },
+  { kind: 'threedrives', icon: 'threedrives', label: 'Three drives', hint: 'Three drives pattern: tap 7 points (start, drive 1, valley, drive 2, valley, drive 3, end)' },
+  { kind: 'cycliclines', icon: 'cycliclines', label: 'Cyclic lines', hint: 'Cyclic lines: tap two points to set the spacing' },
+  { kind: 'timecycles', icon: 'timecycles', label: 'Time cycles', hint: 'Time cycles: tap two points to set one cycle' },
+  { kind: 'sine', icon: 'sine', label: 'Sine line', hint: 'Sine line: tap two points (one full period, height is the amplitude)' },
+  { kind: 'forecast', icon: 'forecast', label: 'Forecast', hint: 'Forecast: tap the start, then the target price and time' },
+  { kind: 'projection', icon: 'projection', label: 'Projection', hint: 'Projection: tap the start and end of a move, then where it projects from' },
+  { kind: 'anchoredvwap', icon: 'anchoredvwap', label: 'Anchored VWAP', hint: 'Anchored VWAP: tap the anchor bar; the line runs to the last bar' },
+  { kind: 'anchoredvolprofile', icon: 'anchoredvolprofile', label: 'Anchored vol profile', hint: 'Anchored volume profile: tap the anchor bar; profile runs to the last bar' },
+  { kind: 'pricerange', icon: 'pricerange', label: 'Price range', hint: 'Price range: tap two prices' },
+  { kind: 'daterange', icon: 'daterange', label: 'Date range', hint: 'Date range: tap two times' },
+  { kind: 'datepricerange', icon: 'datepricerange', label: 'Date & price range', hint: 'Date and price range: tap two corners' },
+  { kind: 'rotatedrect', icon: 'rotatedrect', label: 'Rotated rect', hint: 'Rotated rectangle: tap two points for one side, then a point for the width' },
+  { kind: 'doublecurve', icon: 'doublecurve', label: 'Double curve', hint: 'Double curve: tap both ends, then the two control points' },
+  { kind: 'highlighter', icon: 'highlighter', label: 'Highlighter', hint: 'Highlighter: drag to highlight' },
+  { kind: 'arrowup', icon: 'arrowup', label: 'Arrow up', hint: 'Arrow up marker: tap where it goes' },
+  { kind: 'arrowdown', icon: 'arrowdown', label: 'Arrow down', hint: 'Arrow down marker: tap where it goes' },
+  { kind: 'anchoredtext', icon: 'anchoredtext', label: 'Anchored text', hint: 'Anchored text: tap the anchor, then where the text goes, then type' },
+  { kind: 'anchorednote', icon: 'anchorednote', label: 'Anchored note', hint: 'Anchored note: tap the anchor, then where the note goes, then type' },
+  { kind: 'callout', icon: 'callout', label: 'Callout', hint: 'Callout: tap the anchor, then where the box goes, then type' },
+  { kind: 'balloon', icon: 'balloon', label: 'Balloon', hint: 'Balloon: tap the anchor, then where the balloon goes, then type' },
+  { kind: 'signpost', icon: 'signpost', label: 'Signpost', hint: 'Signpost: tap where it goes, then type' },
+  { kind: 'flag', icon: 'flagtool', label: 'Flag', hint: 'Flag: tap where it goes, then type a label (clear it later in settings for a plain flag)' },
+  { kind: 'table', icon: 'table', label: 'Table', hint: 'Table: tap where it goes, then type cells separated by | and rows by ;' },
 ];
+
+/** Emoji stiker yang bisa dipilih. */
+/** Glif ikon teks untuk tab Icons di picker stiker (dirender sebagai teks berwarna gaya stiker). */
+export const ICON_GLYPHS = ['★', '♥', '▲', '▼', '●', '◆', '■', '✚', '⚑', '☀', '☾', '♞', '♜', '⚖', '⚡', '✈', '⚓', '♻', '☂', '✂', '✎', '⚙', '⌛', '♨'];
+
+export const EMOJIS = ['🔥', '🚀', '📈', '📉', '💰', '💎', '🐂', '🐻', '⭐', '❤️', '👍', '👎', '⚠️', '🎯', '💡', '🧠', '👀', '🙏', '😀', '😎', '🤔', '😱', '🥳', '💪', '✅', '❌', '🔔', '📌', '🏆', '🌙', '☀️', '⚡'];
 
 /** Seretan gambar terpilih: idx >= 0 = satu titik, -1 = seluruh gambar (S0 = posisi layar awal semua titik). */
 interface Edit {
@@ -87,8 +149,6 @@ export class DrawController {
   private lastTouch = -1e9;
   private btn = new Map<DrawKind, HTMLElement>();
   private delBtn!: HTMLButtonElement;
-  private undoBtn!: HTMLButtonElement;
-  private redoBtn!: HTMLButtonElement;
   private clrBtn!: HTMLButtonElement;
   private tap: Tap | null = null;
   /** true selama sheet isi teks terbuka (modal): pratinjau tidak boleh bergerak, Escape ditangani sheet. */
@@ -96,6 +156,12 @@ export class DrawController {
   /** Magnet: titik yang ditaruh / diseret ditarik ke O/H/L/C bar terdekat (<= SNAP_PX). Disimpan lewat onMagnet (main.ts -> st.magnet). */
   magnet = false;
   onMagnet: (on: boolean) => void = () => {};
+  /** Mode magnet: weak = menempel hanya bila dekat, strong = selalu ke O/H/L/C terdekat. Berlaku saat magnet menyala. */
+  magnetMode: MagnetMode = 'weak';
+  onMagnetMode: (m: MagnetMode) => void = () => {};
+  /** Keep tool on: alat tetap aktif setelah gambar selesai (gambar berikutnya langsung bisa dibuat). */
+  keepTool = false;
+  onKeepTool: (on: boolean) => void = () => {};
   /** Dipanggil tiap status tombol berubah (undo/redo tersedia, dst.): toolbar bawah ikut menyelaraskan diri. */
   onSync: () => void = () => {};
   private magBtn!: HTMLButtonElement;
@@ -116,6 +182,10 @@ export class DrawController {
   locked = false;
   /** Semua gambar disembunyikan (layer.hideAll). Memilih alat gambar menampilkannya lagi, seperti TV. Tidak disimpan. */
   hideAll = false;
+  /** Emoji stiker terpilih (menunggu titik ditaruh). */
+  private pendingEmoji = '🔥';
+  /** Tombol selesai path/polyline (melayang di atas chart). */
+  private finishBtn: HTMLElement;
 
   /** true = toolbar gambar dianggap selalu terbuka (mode laptop: rail kiri selalu ada; tray HP disembunyikan CSS, kelasnya tidak disentuh). Juga menyalakan fitur mouse/keyboard laptop (F8). */
   get alwaysOn(): boolean {
@@ -152,6 +222,7 @@ export class DrawController {
       if (this.busy) return;
       if (e.code === 'Space') return this.spaceKey(e, true);
       if (e.key === 'Escape') this.cancel();
+      else if (e.key === 'Enter' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) this.finishPath();
       else if ((e.key === 'Delete' || e.key === 'Backspace') && !(e.target instanceof HTMLInputElement)) this.del();
       else if ((e.ctrlKey || e.metaKey) && !(e.target instanceof HTMLInputElement)) {
         const k = e.key.toLowerCase();
@@ -167,6 +238,7 @@ export class DrawController {
       this.sync();
     };
     this.selbar = new SelBar({
+      settings: () => this.openSettings(),
       style: patch => this.setStyle(patch),
       lock: () => this.toggleLockSel(),
       clone: () => this.clone(),
@@ -174,6 +246,8 @@ export class DrawController {
       del: () => this.del(),
     });
     el.parentElement?.append(this.selbar.el);
+    this.finishBtn = h('button', { class: 'drawfinish hide', onClick: () => this.finishPath() }, ico('check', 18), 'Done');
+    el.parentElement?.append(this.finishBtn);
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => this.syncSel()).observe(el);
     this.tray = this.build();
   }
@@ -192,12 +266,47 @@ export class DrawController {
     this.g = null;
     this.layer.sel = null;
     if (this.tool === kind) this.tool = null;
-    else {
+    else if (kind === 'sticker') {
+      this.tool = null;
+      this.openEmoji(e => {
+        this.pendingEmoji = e;
+        this.tool = 'sticker';
+        toast(TOOLS.find(t => t.kind === kind)?.hint ?? '');
+        this.layer.refresh();
+        this.sync();
+      });
+    } else {
       this.tool = kind;
       toast(TOOLS.find(t => t.kind === kind)?.hint ?? '');
     }
     this.layer.refresh();
     this.sync();
+  }
+
+  /** Picker emoji stiker (grid). */
+  openEmoji(onPick: (emoji: string) => void): void {
+    const grid = h('div', { class: 'emoji-grid' });
+    const fill = (items: string[], cls: string): void => {
+      grid.replaceChildren(...items.map(e => h('button', { class: 'emoji-b ' + cls, 'aria-label': `Sticker ${e}`, onClick: () => { sheet.close(); onPick(e); } }, e)));
+    };
+    const tabs = h('div', { class: 'emoji-tabs', role: 'tablist' },
+      ...([['Emoji', EMOJIS, ''], ['Icons', ICON_GLYPHS, 'icon-glyph']] as Array<[string, string[], string]>).map(([name, items, cls], i) =>
+        h('button', { class: 'emoji-tab' + (i === 0 ? ' on' : ''), role: 'tab', onClick: (e: Event) => {
+          tabs.querySelectorAll('.emoji-tab').forEach(x => x.classList.toggle('on', x === e.currentTarget));
+          fill(items, cls);
+        } }, name)));
+    const sheet = openSheet('Sticker', h('div', null, tabs, grid));
+    fill(EMOJIS, '');
+  }
+
+  /** Selesaikan path/polyline yang sedang dibuat (tombol Done / Enter); titik < 2 = batal. */
+  finishPath(): void {
+    const cur = this.layer.cur;
+    if (!cur || (cur.kind !== 'path' && cur.kind !== 'polyline')) return;
+    this.g = null;
+    cur.float = null;
+    if (cur.pts.length >= 2) this.finish(cur);
+    else { this.layer.cur = null; this.layer.refresh(); this.sync(); }
   }
 
   /** Back/Escape: batalkan gambar yang sedang dibuat, lalu alat aktif, lalu pilihan. true bila ada yang dibatalkan. */
@@ -270,24 +379,25 @@ export class DrawController {
     );
     const act = (label: string, icon: string, text: string, fn: () => void) =>
       h('button', { class: 'dt', 'aria-label': label, disabled: true, onClick: fn }, ico(icon, 20), h('span', null, text));
-    this.undoBtn = act('Undo', 'undo', 'Undo', () => this.undo());
-    this.redoBtn = act('Redo', 'redo', 'Redo', () => this.redo());
+    // undo/redo ada di bar bawah HP; Delete/Clear ikut di ujung geser supaya alat gambar dapat tempat
     this.delBtn = act('Delete drawing', 'trash', 'Delete', () => this.del());
     this.clrBtn = act('Clear all drawings', 'clear', 'Clear', () => this.clearAll());
+    strip.append(h('i', { class: 'bsep' }), this.delBtn, this.clrBtn,
+      h('button', { class: 'dt', 'aria-label': 'Drawing menu', onClick: () => this.openGroupMenu() }, ico('more', 20), h('span', null, 'Menu')));
     this.magBtn = h('button', { class: 'dt', 'aria-label': 'Magnet', 'aria-pressed': 'false', onClick: () => this.setMagnet(!this.magnet, true) }, ico('magnet', 20), h('span', null, 'Magnet'));
     this.grip = h('button', { class: 'dgrip', 'aria-label': 'Move toolbar' }, ico('grip', 18));
-    return h('div', { class: 'drawbar hide' }, this.grip, strip, h('div', { class: 'dfix' }, this.magBtn, this.undoBtn, this.redoBtn, this.delBtn, this.clrBtn));
+    return h('div', { class: 'drawbar hide' }, this.grip, strip, h('div', { class: 'dfix' }, this.magBtn));
   }
 
   private sync(): void {
     this.setCur(this.baseCur());
     for (const [k, b] of this.btn) b.classList.toggle('on', this.tool === k);
     this.delBtn.disabled = !this.layer.sel;
-    this.undoBtn.disabled = !this.store.canUndo;
-    this.redoBtn.disabled = !this.store.canRedo;
     this.clrBtn.disabled = !this.store.items.length;
     this.magBtn.classList.toggle('on', this.magnet);
     this.magBtn.setAttribute('aria-pressed', String(this.magnet));
+    const cur = this.layer.cur;
+    this.finishBtn?.classList.toggle('hide', !(cur && (cur.kind === 'path' || cur.kind === 'polyline') && cur.pts.length >= 2));
     this.syncSel();
     this.onSync();
   }
@@ -302,7 +412,7 @@ export class DrawController {
     const d = this.selected();
     if (!d || d.hide || this.tool || this.locked || this.hideAll || this.hidden()) return this.selbar.hide();
     const s = styleOf(d.kind, d.style);
-    this.selbar.show({ color: s.color, width: s.w, dash: d.style?.dash ?? 0, fill: s.fill !== undefined, lock: !!d.lock, stylable: STYLABLE.has(d.kind), line: d.kind !== 'text', fillable: d.kind === 'rect' || d.kind === 'channel', tps: isPos(d.kind) ? (d.tps ?? TP_DEF) : 0 });
+    this.selbar.show({ color: s.color, width: s.w, dash: d.style?.dash ?? 0, fill: s.fill !== undefined, lock: !!d.lock, stylable: STYLABLE.has(d.kind), line: !['text', 'sticker', 'note', 'pricelabel', 'anchoredtext', 'anchorednote', 'callout', 'balloon', 'signpost', 'flag', 'table', 'arrowup', 'arrowdown'].includes(d.kind), fillable: FILLABLE.has(d.kind), tps: isPos(d.kind) ? (d.tps ?? TP_DEF) : 0 });
     const P = this.layer.screenPts(d.pts);
     const pane = this.layer.pane();
     if (P && pane) this.selbar.place(handlePts(d.kind, P), this.el, pane.h);
@@ -334,6 +444,167 @@ export class DrawController {
     this.store.checkpoint();
     d.tps = ((d.tps ?? TP_DEF) % TP_MAX) + 1;
     this.store.commit();
+  }
+
+  /* ---- menu konteks / kelompok (dipakai tray + menu klik kanan laptop) ---- */
+
+  bringToFront(): void { if (this.layer.sel) this.store.reorder(this.layer.sel, 'front'); }
+  sendToBack(): void { if (this.layer.sel) this.store.reorder(this.layer.sel, 'back'); }
+  /** Duplikat gambar terpilih (= clone). */
+  duplicate(): void { this.clone(); }
+  hideSelected(): void { if (this.layer.sel) this.toggle(this.layer.sel, 'hide'); }
+
+  /** Kunci/buka kunci SEMUA gambar satu per satu (model lock per gambar; bisa di-undo sekali). */
+  lockAllDrawings(on: boolean): void {
+    if (!this.store.items.length || this.store.items.every(d => !!d.lock === on)) return;
+    this.store.checkpoint();
+    for (const d of this.store.items) { if (on) d.lock = true; else delete d.lock; }
+    this.store.commit();
+    toast(on ? 'All drawings locked' : 'All drawings unlocked');
+  }
+
+  /** Hapus semua gambar dengan konfirmasi. */
+  clearAllConfirm(): void {
+    if (!this.store.items.length) return;
+    askConfirm('Remove drawings', `Remove all ${this.store.items.length} drawings on this symbol?`, 'Remove all', () => this.clearAll());
+  }
+
+  /** Menu kunci/hapus berkelompok dari tray. */
+  openGroupMenu(): void {
+    const sel = this.selected();
+    const items: Array<[string, string, boolean, () => void]> = [
+      ['gear', 'Drawing settings', !sel, () => this.openSettings()],
+      ['tofront', 'Bring to front', !sel, () => this.bringToFront()],
+      ['toback', 'Send to back', !sel, () => this.sendToBack()],
+      ['copy', 'Duplicate', !sel, () => this.duplicate()],
+      ['eyeoff', 'Hide selected drawing', !sel, () => this.hideSelected()],
+      [sel?.lock ? 'unlock' : 'lock', sel?.lock ? 'Unlock selected drawing' : 'Lock selected drawing', !sel, () => this.toggleLockSel()],
+      ['lock', 'Lock all drawings', !this.store.items.length, () => this.lockAllDrawings(true)],
+      ['unlock', 'Unlock all drawings', !this.store.items.some(d => d.lock), () => this.lockAllDrawings(false)],
+      ['trash', 'Delete selected drawing', !sel, () => this.del()],
+      ['clear', 'Remove all drawings', !this.store.items.length, () => this.clearAllConfirm()],
+    ];
+    const sheet = openSheet('Drawings', h('div', { class: 'dmenu' },
+      ...items.map(([icon, label, disabled, fn]) =>
+        h('button', { class: 'dmenu-b', disabled, onClick: () => { sheet.close(); fn(); } }, ico(icon, 18), label))));
+  }
+
+  /**
+   * Dialog pengaturan gambar terpilih: tab Style / Text / Coordinates / Visibility.
+   * Perubahan langsung diterapkan; satu checkpoint undo untuk seluruh sesi dialog.
+   */
+  openSettings(id?: string): void {
+    const d = id ? this.store.items.find(i => i.id === id) : this.selected();
+    if (!d) return;
+    const locked = !!d.lock;
+    let checked = false;
+    const apply = (fn: () => void): void => {
+      if (locked || !this.store.items.includes(d)) return;
+      if (!checked) { this.store.checkpoint(); checked = true; }
+      fn();
+      this.store.commit();
+    };
+    const setSt = (patch: DStyle): void => apply(() => { d.style = { ...d.style, ...patch }; });
+    const sty = styleOf(d.kind, d.style);
+    const row = (label: string, ...kids: Array<Node | string>) => h('div', { class: 'dset-row' }, h('span', { class: 'dset-lab' }, label), ...kids);
+
+    /* Style */
+    const swatches = h('div', { class: 'dset-pal' }, ...COLORS.map(([hex, name]) => {
+      const b = h('button', { class: 'dset-sw' + (sty.color === hex ? ' on' : ''), 'aria-label': name, title: name, disabled: locked || !STYLABLE.has(d.kind),
+        onClick: () => { setSt({ color: hex }); swatches.querySelectorAll('.dset-sw').forEach(x => x.classList.toggle('on', x === b)); } });
+      b.style.background = hex;
+      return b;
+    }));
+    const opVal = h('span', { class: 'dset-val' }, `${Math.round(sty.opacity * 100)}%`);
+    const opIn = h('input', { class: 'dset-range', type: 'range', min: '5', max: '100', step: '5', value: String(Math.round(sty.opacity * 100)), disabled: locked, 'aria-label': 'Opacity' }) as HTMLInputElement;
+    opIn.addEventListener('input', () => { opVal.textContent = `${opIn.value}%`; setSt({ opacity: Number(opIn.value) / 100 }); });
+    const seg = (vals: string[], cur: number, fn: (i: number) => void, dis = false) => {
+      const wrap = h('div', { class: 'dset-seg' }, ...vals.map((v, i) =>
+        h('button', { class: 'dset-seg-b' + (i === cur ? ' on' : ''), disabled: locked || dis,
+          onClick: (e: Event) => { fn(i); wrap.querySelectorAll('.dset-seg-b').forEach((x, j) => x.classList.toggle('on', j === i)); (e.currentTarget as HTMLElement).blur(); } }, v)));
+      return wrap;
+    };
+    const fillIn = h('input', { type: 'checkbox', checked: sty.fill !== undefined, disabled: locked, 'aria-label': 'Fill' }) as HTMLInputElement;
+    fillIn.addEventListener('change', () => setSt({ fill: fillIn.checked }));
+    const styleTab = h('div', { class: 'dset-tab' },
+      row('Color', swatches),
+      row('Opacity', opIn, opVal),
+      row('Line width', seg(['1', '2', '3', '4'], sty.w - 1, i => setSt({ width: i + 1 }), !STYLABLE.has(d.kind))),
+      row('Line style', seg(['Solid', 'Dashed', 'Dotted'], d.style?.dash ?? 0, i => setSt({ dash: i }), !STYLABLE.has(d.kind))),
+      ...(FILLABLE.has(d.kind) ? [row('Fill', h('label', { class: 'dset-check' }, fillIn, 'Fill background'))] : []),
+      ...(locked ? [h('p', { class: 'dset-note' }, 'This drawing is locked. Unlock it to change its settings.')] : []),
+    );
+
+    /* Text */
+    const textKinds: DrawKind[] = ['text', 'note', 'pricelabel', 'sticker', 'anchoredtext', 'anchorednote', 'callout', 'balloon', 'signpost', 'flag', 'table'];
+    const sizeVal = h('span', { class: 'dset-val' }, `${d.style?.size ?? (d.kind === 'sticker' ? 28 : 14)}px`);
+    const sizeIn = h('input', { class: 'dset-range', type: 'range', min: '10', max: '48', step: '1', value: String(d.style?.size ?? (d.kind === 'sticker' ? 28 : 14)), disabled: locked, 'aria-label': 'Text size' }) as HTMLInputElement;
+    sizeIn.addEventListener('input', () => { sizeVal.textContent = `${sizeIn.value}px`; setSt({ size: Number(sizeIn.value) }); });
+    let textTab: HTMLElement;
+    if (!textKinds.includes(d.kind)) {
+      textTab = h('div', { class: 'dset-tab' }, h('p', { class: 'dset-note' }, 'This drawing has no text.'));
+    } else if (d.kind === 'sticker') {
+      const cur = h('span', { class: 'dset-emoji' }, d.txt || '🔥');
+      textTab = h('div', { class: 'dset-tab' },
+        row('Sticker', cur, h('button', { class: 'btn', disabled: locked, onClick: () => this.openEmoji(e => apply(() => { d.txt = e; cur.textContent = e; })) }, 'Change emoji')),
+        row('Size', sizeIn, sizeVal));
+    } else {
+      const ta = h('textarea', { class: 'dset-text', rows: ['note', 'anchorednote', 'callout', 'balloon', 'table'].includes(d.kind) ? '3' : '1', maxlength: '200', disabled: locked, 'aria-label': 'Text', placeholder: d.kind === 'pricelabel' || d.kind === 'flag' ? 'Optional label' : d.kind === 'table' ? 'A|B;C|D' : 'Type text' }) as HTMLTextAreaElement;
+      ta.value = d.txt ?? '';
+      ta.addEventListener('change', () => apply(() => { const v = ta.value.trim(); if (v) d.txt = v; else delete d.txt; }));
+      textTab = h('div', { class: 'dset-tab' }, row('Text', ta), row('Text size', sizeIn, sizeVal));
+    }
+
+    /* Coordinates */
+    const labels = PATTERN_LABELS[d.kind];
+    const coordTab = h('div', { class: 'dset-tab' }, ...d.pts.map((p, i) => {
+      const inp = h('input', { class: 'dset-num', type: 'number', step: 'any', value: String(p.p), disabled: locked, 'aria-label': `Price ${i + 1}` }) as HTMLInputElement;
+      inp.addEventListener('change', () => {
+        const v = Number(inp.value);
+        if (Number.isFinite(v) && v > 0) apply(() => { d.pts[i] = { t: d.pts[i].t, p: v }; });
+        else inp.value = String(d.pts[i].p);
+      });
+      const when = new Date(p.t * 1000).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return row(labels?.[i] ? `Point ${labels[i]}` : `Point ${i + 1}`, inp, h('span', { class: 'dset-when' }, when));
+    }));
+
+    /* Visibility */
+    const tfIds = [...new Set([...TFS.map(t => t.id), ...(d.vis ?? [])])];
+    const only = !!d.vis?.length;
+    const boxes = new Map<string, HTMLInputElement>();
+    const tfGrid = h('div', { class: 'dset-tfs' }, ...tfIds.map(id => {
+      const cb = h('input', { type: 'checkbox', checked: only && d.vis!.includes(id), disabled: locked || !only, 'aria-label': id }) as HTMLInputElement;
+      boxes.set(id, cb);
+      cb.addEventListener('change', () => {
+        const picked = tfIds.filter(x => boxes.get(x)!.checked);
+        if (!picked.length) { cb.checked = true; toast('Pick at least one timeframe'); return; }
+        apply(() => { d.vis = picked; });
+      });
+      return h('label', { class: 'dset-check' }, cb, id);
+    }));
+    const visSeg = seg(['All timeframes', 'Only selected'], only ? 1 : 0, i => {
+      const on = i === 1;
+      boxes.forEach(cb => { cb.disabled = locked || !on; });
+      apply(() => {
+        if (!on) delete d.vis;
+        else d.vis = tfIds.filter(x => boxes.get(x)!.checked).length ? tfIds.filter(x => boxes.get(x)!.checked) : [this.layer.tfId() ?? '15m'];
+      });
+      if (on && d.vis) boxes.forEach((cb, id) => { cb.checked = d.vis!.includes(id); });
+    });
+    const visTab = h('div', { class: 'dset-tab' }, row('Show on', visSeg), tfGrid,
+      h('p', { class: 'dset-note' }, 'Drawings set to specific timeframes only appear on those timeframes.'));
+
+    const tabs: Array<[string, HTMLElement]> = [['Style', styleTab], ['Text', textTab], ['Coordinates', coordTab], ['Visibility', visTab]];
+    const body = h('div', { class: 'dset' });
+    const bar = h('div', { class: 'dset-tabs', role: 'tablist' }, ...tabs.map(([name, panel], i) =>
+      h('button', { class: 'dset-tab-b' + (i === 0 ? ' on' : ''), role: 'tab', onClick: () => {
+        bar.querySelectorAll('.dset-tab-b').forEach((x, j) => x.classList.toggle('on', j === i));
+        tabs.forEach(([, p], j) => { p.style.display = j === i ? '' : 'none'; });
+      } }, name)));
+    tabs.forEach(([, p], i) => { p.style.display = i === 0 ? '' : 'none'; });
+    body.append(bar, ...tabs.map(([, p]) => p));
+    const name = TOOLS.find(t => t.kind === d.kind)?.label ?? d.kind;
+    openSheet(`${name} settings`, body, { tall: true });
   }
 
   /* ---- Object Tree: aksi per gambar (tanpa syarat tray terbuka) ---- */
@@ -372,10 +643,30 @@ export class DrawController {
   /** Nyalakan/matikan magnet. `user` = dari ketukan tombol (simpan + toast); dari pemuat state cukup menyelaraskan tombol. */
   setMagnet(on: boolean, user = false): void {
     this.magnet = on;
+    this.layer.setMagnetMode(this.magnetMode);
     this.sync();
     if (!user) return;
     this.onMagnet(on);
     toast(on ? 'Magnet on: points snap to open, high, low, close' : 'Magnet off');
+  }
+
+  /** Ganti mode magnet weak/strong (tidak menyalakan/mematikan magnet). `user` = dari UI (callback + toast). */
+  setMagnetMode(m: MagnetMode, user = false): void {
+    this.magnetMode = m;
+    this.layer.setMagnetMode(m);
+    this.sync();
+    if (!user) return;
+    this.onMagnetMode(m);
+    toast(m === 'strong' ? 'Magnet strong: points always snap to the nearest open, high, low or close' : 'Magnet weak: points snap only when close to open, high, low or close');
+  }
+
+  /** Keep tool on/off. `user` = dari UI (callback + toast). */
+  setKeepTool(on: boolean, user = false): void {
+    this.keepTool = on;
+    this.sync();
+    if (!user) return;
+    this.onKeepTool(on);
+    toast(on ? 'Keep tool on: the drawing tool stays active' : 'Keep tool off');
   }
 
   private hidden(): boolean {
@@ -402,6 +693,7 @@ export class DrawController {
     if (d.txt !== undefined) n.txt = d.txt;
     if (d.style) n.style = { ...d.style };
     if (d.tps) n.tps = d.tps;
+    if (d.vis) n.vis = [...d.vis];
     if (!this.store.add(n)) return void toast(`Limit reached: ${MAX_DRAW} drawings per symbol`);
     L.sel = n.id;
     L.refresh();
@@ -546,7 +838,7 @@ export class DrawController {
     if (!pt) return false;
     const layer = this.layer;
     const first = !layer.cur;
-    if (!layer.cur) layer.cur = { kind: this.tool, pts: [pt], float: pt };
+    if (!layer.cur) layer.cur = { kind: this.tool, pts: [pt], float: pt, txt: this.tool === 'sticker' ? this.pendingEmoji : undefined };
     else layer.cur.float = pt;
     this.g = { x0: x, y0: y, moved: false, first };
     layer.refresh();
@@ -631,7 +923,7 @@ export class DrawController {
     const cur = this.layer.cur;
     if (!g || !cur) return;
     if (Math.hypot(x - g.x0, y - g.y0) > MOVE_PX) g.moved = true;
-    if (cur.kind === 'brush') return this.stroke(cur, x, y);
+    if (cur.kind === 'brush' || cur.kind === 'highlighter') return this.stroke(cur, x, y);
     ({ x, y } = this.angle(cur, x, y));
     const pt = this.spt(x, y, cur.kind);
     if (pt) {
@@ -662,18 +954,38 @@ export class DrawController {
       this.drag(g, g.edit, x, y);
       this.g = null;
       if (g.moved) this.store.commit();
-      else if (g.edit.d.kind === 'text') this.editText(g.edit.d);
+      else if ([...['text', 'note', 'anchoredtext', 'anchorednote', 'callout', 'balloon', 'signpost', 'flag', 'table'], 'pricelabel'].includes(g.edit.d.kind)) this.editText(g.edit.d);
+      else if (g.edit.d.kind === 'sticker' && !g.edit.d.lock) {
+        const d = g.edit.d;
+        this.openEmoji(e => { this.store.checkpoint(); d.txt = e; this.store.commit(); });
+      }
       return;
     }
     const cur = this.layer.cur;
     this.g = null;
     if (!g || !cur) return;
-    if (cur.kind === 'brush') {
+    if (cur.kind === 'brush' || cur.kind === 'highlighter') {
       this.stroke(cur, x, y);
       cur.float = null;
-      if (cur.pts.length >= NEED.brush) return this.finish(cur);
+      if (cur.pts.length >= NEED[cur.kind]) return this.finish(cur);
       this.layer.cur = null; // ketukan tanpa seret: alat tetap aktif
       return this.layer.refresh();
+    }
+    if (cur.kind === 'path' || cur.kind === 'polyline') {
+      const up0 = this.spt(x, y, cur.kind);
+      if (g.first) {
+        if (g.moved && up0) cur.pts.push(up0);
+      } else if (!g.moved && cur.pts.length >= 2) {
+        // ketuk titik terakhir lagi (termasuk ketuk ganda) = selesai, tanpa titik baru
+        const last = this.layer.screenPts(cur.pts.slice(-1))?.[0];
+        if (last && Math.hypot(x - last.x, y - last.y) <= 20) { cur.float = null; return this.finish(cur); }
+        if (up0) cur.pts.push(up0);
+      } else if (up0) cur.pts.push(up0);
+      cur.float = null;
+      if (cur.pts.length >= PATH_MAX) return this.finish(cur);
+      this.layer.refresh();
+      this.sync();
+      return;
     }
     const need = NEED[cur.kind];
     if (!g.first || g.moved) ({ x, y } = this.angle(cur, x, y));
@@ -686,7 +998,7 @@ export class DrawController {
     } else if (up) cur.pts.push(up);
     cur.float = null;
     if (cur.pts.length < need) this.layer.refresh();
-    else if (cur.kind === 'text') this.askNew(cur);
+    else if (['text', 'note', 'anchoredtext', 'anchorednote', 'callout', 'balloon', 'signpost', 'flag', 'table'].includes(cur.kind)) this.askNew(cur);
     else this.finish(cur);
   }
 
@@ -710,8 +1022,8 @@ export class DrawController {
     this.busy = true;
     this.layer.refresh();
     askText(
-      'Text',
-      '',
+      TOOLS.find(t => t.kind === cur.kind)?.label ?? 'Text',
+      cur.kind === 'table' ? 'A|B;1|2' : '',
       t => {
         this.busy = false;
         this.finish(cur, t);
@@ -719,10 +1031,11 @@ export class DrawController {
       () => {
         this.busy = false;
         this.layer.cur = null;
-        this.tool = null;
+        if (!this.keepTool) this.tool = null;
         this.layer.refresh();
         this.sync();
       },
+      { placeholder: cur.kind === 'table' ? 'A|B;C|D' : cur.kind === 'flag' ? 'Optional label' : 'Type text' },
     );
   }
 
@@ -731,7 +1044,7 @@ export class DrawController {
     if (d.lock) return;
     this.busy = true;
     askText(
-      'Edit text',
+      `Edit ${(TOOLS.find(t => t.kind === d.kind)?.label ?? 'text').toLowerCase()}`,
       d.txt ?? '',
       t => {
         this.busy = false;
@@ -748,13 +1061,14 @@ export class DrawController {
 
   private finish(cur: Cur, txt?: string): void {
     if (cur.kind === 'zoom') return this.zoomTo(cur.pts);
-    const d: Drawing = { id: newId(), kind: cur.kind, pts: cur.kind === 'brush' ? cur.pts : cur.pts.slice(0, NEED[cur.kind]) };
+    const d: Drawing = { id: newId(), kind: cur.kind, pts: isVarPts(cur.kind) ? cur.pts : cur.pts.slice(0, NEED[cur.kind]) };
     if (txt !== undefined) d.txt = txt;
+    else if (cur.txt !== undefined) d.txt = cur.txt;
     if (isPos(d.kind)) d.pts = this.layer.posNorm(d.kind, d.pts);
     this.layer.cur = null;
-    this.tool = null;
+    if (!this.keepTool) this.tool = null;
     if (!this.store.add(d)) toast(`Limit reached: ${MAX_DRAW} drawings per symbol`);
-    else if (!this.locked) this.layer.sel = d.id;
+    else if (!this.locked && !this.keepTool) this.layer.sel = d.id;
     this.layer.refresh();
     this.sync();
   }
@@ -766,7 +1080,7 @@ export class DrawController {
     const a = P && ts.coordinateToLogical(Math.min(P[0].x, P[1].x));
     const b = P && ts.coordinateToLogical(Math.max(P[0].x, P[1].x));
     this.layer.cur = null;
-    this.tool = null;
+    if (!this.keepTool) this.tool = null;
     if (a != null && b != null && b - a >= 3) ts.setVisibleLogicalRange({ from: a, to: b });
     else toast('Zoom box is too narrow');
     this.layer.refresh();

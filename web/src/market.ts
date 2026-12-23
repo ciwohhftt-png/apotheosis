@@ -40,9 +40,9 @@ export class Markets {
     return true;
   }
 
-  search(q: string, f: { ex?: ExId; type?: MType }, limit = 80): Market[] {
+  search(q: string, f: { ex?: ExId; type?: MType; quote?: string }, limit = 80): Market[] {
     const s = q.toUpperCase().replace(/[\s/\-_.]/g, '');
-    const pool = this.list.filter(m => (!f.ex || m.ex === f.ex) && (!f.type || m.type === f.type));
+    const pool = this.list.filter(m => (!f.ex || m.ex === f.ex) && (!f.type || m.type === f.type) && (!f.quote || m.quote === f.quote));
     const quoteRank = (m: Market) => (m.quote === 'USDT' ? 0 : m.quote === 'USDC' ? 1 : 2);
     const scored: Array<[number, Market]> = [];
     for (const m of pool) {

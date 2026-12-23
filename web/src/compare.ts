@@ -29,6 +29,13 @@ export class Compare {
   private fetched = 0;
   private sig = '';
   private chip = h('button', { class: 'cmp-chip', 'aria-label': 'Remove comparison', onClick: () => this.remove() });
+  mode: 'pct' | 'ratio' | 'spread' = 'pct';
+  private modeBtn = h('button', { class: 'cmp-chip cmp-mode', 'aria-label': 'Compare mode', onClick: () => {
+    this.mode = this.mode === 'pct' ? 'ratio' : this.mode === 'ratio' ? 'spread' : 'pct';
+    this.sig = '';
+    this.syncChip();
+    this.draw(this.d.shown());
+  } });
 
   constructor(private d: CompareDeps) {
     setInterval(() => void this.tick(), 1000);
@@ -40,8 +47,8 @@ export class Compare {
     this.m = m;
     this.reset();
     this.line ??= this.d.view.chart.addSeries(LineSeries, { color: COLOR, lineWidth: 2, priceLineVisible: false });
-    this.chip.textContent = `${nameOf(m)}  ✕`;
-    this.d.host.append(this.chip);
+    this.syncChip();
+    this.d.host.append(this.chip, this.modeBtn);
     this.d.setScale('pct');
     void this.tick();
   }
@@ -53,7 +60,13 @@ export class Compare {
     if (this.line) this.d.view.chart.removeSeries(this.line);
     this.line = null;
     this.chip.remove();
+    this.modeBtn.remove();
     this.d.setScale(this.prev);
+  }
+
+  private syncChip(): void {
+    if (this.m) this.chip.textContent = `${nameOf(this.m)}  ✕`;
+    this.modeBtn.textContent = this.mode === 'pct' ? 'Compare %' : this.mode === 'ratio' ? 'Ratio' : 'Spread %';
   }
 
   private reset(): void {
@@ -102,9 +115,19 @@ export class Compare {
 
   private draw(main: Candle[]): void {
     const end = main[main.length - 1]?.time;
-    const sig = `${main.length}:${main[0]?.time}:${end}:${this.data.get(end)}`;
+    const sig = `${this.mode}:${main.length}:${main[0]?.time}:${end}:${this.data.get(end)}`;
     if (!this.line || !this.data.size || sig === this.sig) return;
     this.sig = sig;
-    this.line.setData(main.filter(c => this.data.has(c.time)).map(c => ({ time: (c.time / 1000) as UTCTimestamp, value: this.data.get(c.time)! })));
+    const common = main.filter(c => this.data.has(c.time));
+    if (!common.length) return;
+    const baseMain = common[0].close;
+    const baseCmp = this.data.get(common[0].time)!;
+    this.line.setData(common.map(c => {
+      const cmp = this.data.get(c.time)!;
+      const value = this.mode === 'pct' ? cmp
+        : this.mode === 'ratio' ? (cmp ? (c.close / cmp) * (baseCmp / baseMain) * baseMain : NaN)
+        : baseMain * (1 + ((c.close / baseMain - 1) - (cmp / baseCmp - 1)));
+      return { time: (c.time / 1000) as UTCTimestamp, value };
+    }).filter(x => isFinite(x.value)));
   }
 }

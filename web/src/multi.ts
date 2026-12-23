@@ -1,14 +1,17 @@
-// Multi-chart: 2 atau 4 chart independen (simbol + TF per panel). Ditulis sendiri di atas Lightweight Charts.
-import { CandlestickSeries, createChart, type IChartApi, type UTCTimestamp } from 'lightweight-charts';
+// Multi-chart: 1..16 chart independen (simbol + TF per panel) dengan opsi sinkron antar panel.
+// Ditulis sendiri di atas Lightweight Charts. API publik (openMulti/closeMulti/MultiDeps) tetap sama;
+// pilihan layout + sync diatur lewat UI di dalam multi sendiri dan disimpan di kunci localStorage lama.
+import { CandlestickSeries, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
 import { DN, THEMES, UP, type ThemeName } from './chart';
 import { EXCHANGES } from './exchanges';
 import { tfById } from './tf';
 import { nameOf, type Candle, type Market } from './types';
-import { openTfSheet, toast } from './ui';
+import { ico, openSheet, openTfSheet, toast } from './ui';
 import { h } from './util';
 
 const KEY = 'apo.multi.v1';
-const POLL_MS = 5000;
+const MAX_PANELS = 16;
+export const MULTI_LAYOUTS = [1, 2, 3, 4, 6, 8, 9, 12, 16] as const;
 
 export interface MultiDeps {
   theme: ThemeName;
@@ -19,7 +22,16 @@ export interface MultiDeps {
   pickSymbol: (onPick: (m: Market) => void) => void;
 }
 interface Slot { key: string; tf: string }
-interface Saved { n: 2 | 4; slots: Slot[] }
+interface SyncOpts { sym: boolean; tf: boolean; cross: boolean; time: boolean }
+interface Saved { n: number; slots: Slot[]; sync: SyncOpts }
+
+/** Kolom x baris untuk tiap jumlah panel; layar lebar melebar, layar tegak meninggi. */
+export function gridDims(n: number, wide: boolean): { cols: number; rows: number } {
+  const w: Record<number, [number, number]> = { 1: [1, 1], 2: [2, 1], 3: [3, 1], 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 12: [4, 3], 16: [4, 4] };
+  const p: Record<number, [number, number]> = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3], 8: [2, 4], 9: [3, 3], 12: [3, 4], 16: [4, 4] };
+  const [cols, rows] = (wide ? w : p)[n] || [2, 2];
+  return { cols, rows };
+}
 
 let closeFn: (() => void) | null = null;
 
@@ -33,24 +45,51 @@ export function closeMulti(): boolean {
 function load(start: Slot): Saved {
   let s: Partial<Saved> = {};
   try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* kosong = bawaan */ }
-  const tfs = [...new Set([start.tf, '4h', '1D', '15m', '1h'])];
-  const slots = tfs.map((tf, i) => {
+  const tfs = [start.tf, '4h', '1D', '15m', '1h', '30m', '12h', '1W', '5m', '2h', '6h', '3D', '1m', '45m', '2D', '1M'];
+  const slots: Slot[] = [];
+  for (let i = 0; i < MAX_PANELS; i++) {
     const x = s.slots?.[i];
-    return x && typeof x.key === 'string' && tfById(x.tf) ? { key: x.key, tf: x.tf } : { key: start.key, tf };
-  });
-  return { n: s.n === 4 ? 4 : 2, slots: slots.slice(0, 4) };
+    slots.push(x && typeof x.key === 'string' && tfById(x.tf) ? { key: x.key, tf: x.tf } : { key: start.key, tf: tfs[i] });
+  }
+  const sy = (s.sync || {}) as Partial<SyncOpts>;
+  return {
+    n: (MULTI_LAYOUTS as readonly number[]).includes(s.n as number) ? (s.n as number) : 2,
+    slots,
+    sync: { sym: !!sy.sym, tf: !!sy.tf, cross: !!sy.cross, time: !!sy.time },
+  };
 }
 
-function cell(slot: Slot, d: MultiDeps, save: () => void) {
-  const symBtn = h('button', { class: 'mc-b' });
-  const tfBtn = h('button', { class: 'mc-b' });
+interface Hub {
+  sym: (c: Cell) => void;
+  tf: (c: Cell) => void;
+  cross: (c: Cell, time: number | undefined) => void;
+  range: (c: Cell, r: { from: number; to: number } | null) => void;
+  activate: (c: Cell) => void;
+}
+
+interface Cell {
+  el: HTMLElement;
+  slot: Slot;
+  open: () => Promise<void>;
+  stop: () => void;
+  chart: () => IChartApi | null;
+  series: () => ISeriesApi<'Candlestick'> | null;
+  /** Harga penutup bar terakhir pada/sebelum waktu chart (detik), null bila belum ada data. */
+  closeAt: (time: number) => number | null;
+}
+
+function cell(slot: Slot, d: MultiDeps, hub: Hub, pollMs: number, firstDelay: number): Cell {
+  const symBtn = h('button', { class: 'mc-b mc-sym', title: 'Change symbol' });
+  const tfBtn = h('button', { class: 'mc-b mc-tf', title: 'Change interval' });
   const last = h('span', { class: 'mc-px' });
   const box = h('div', { class: 'mc-chart' });
   const el = h('div', { class: 'mc-cell' }, h('div', { class: 'mc-h' }, symBtn, tfBtn, last), box);
   const th = THEMES[d.theme];
   let chart: IChartApi | null = null;
+  let series: ISeriesApi<'Candlestick'> | null = null;
   let timer = 0;
   let gen = 0;
+  let bars: Array<{ t: number; c: number }> = [];
 
   const bar = (c: Candle) => ({
     time: Math.floor((c.time - (d.localTime ? new Date(c.time).getTimezoneOffset() * 60000 : 0)) / 1000) as UTCTimestamp,
@@ -61,6 +100,9 @@ function cell(slot: Slot, d: MultiDeps, save: () => void) {
     const my = ++gen;
     clearTimeout(timer);
     chart?.remove();
+    chart = null;
+    series = null;
+    bars = [];
     const m = d.resolve(slot.key);
     const tf = tfById(slot.tf)!;
     symBtn.textContent = nameOf(m);
@@ -78,6 +120,9 @@ function cell(slot: Slot, d: MultiDeps, save: () => void) {
       upColor: UP, downColor: DN, wickUpColor: UP, wickDownColor: DN, borderVisible: false,
       priceFormat: { type: 'price', precision: prec, minMove: m.tick || 0.01 },
     });
+    series = s;
+    chart.subscribeCrosshairMove(p => hub.cross(api, typeof p.time === 'number' ? p.time : undefined));
+    chart.timeScale().subscribeVisibleTimeRangeChange(r => hub.range(api, r ? { from: r.from as number, to: r.to as number } : null));
     const show = (c: Candle) => { last.textContent = c.close.toFixed(prec); last.style.color = c.close >= c.open ? UP : DN; };
     let lastT = 0;
 
@@ -88,8 +133,17 @@ function cell(slot: Slot, d: MultiDeps, save: () => void) {
           const cs = await EXCHANGES[m.ex].candles(m, tf, lastT ? { limit: 2 } : {});
           if (my !== gen) return;
           if (lastT && cs.length && cs[0].time > lastT) { lastT = 0; return void tick(); } // ada celah: muat ulang
-          if (!lastT) s.setData(cs.map(bar));
-          else for (const c of cs) s.update(bar(c), c.time < lastT);
+          if (!lastT) {
+            s.setData(cs.map(bar));
+            bars = cs.map(c => ({ t: bar(c).time as number, c: c.close }));
+          } else {
+            for (const c of cs) {
+              s.update(bar(c), c.time < lastT);
+              const t = bar(c).time as number;
+              if (bars.length && bars[bars.length - 1].t === t) bars[bars.length - 1].c = c.close;
+              else if (!bars.length || t > bars[bars.length - 1].t) bars.push({ t, c: c.close });
+            }
+          }
           if (cs.length) { lastT = cs[cs.length - 1].time; show(cs[cs.length - 1]); }
           else if (!lastT) last.textContent = 'No data';
         }
@@ -97,19 +151,42 @@ function cell(slot: Slot, d: MultiDeps, save: () => void) {
         if (my !== gen) return;
         if (!lastT) last.textContent = 'Error, retrying…';
       }
-      timer = window.setTimeout(() => void tick(), POLL_MS);
+      timer = window.setTimeout(() => void tick(), pollMs);
     };
     if (!EXCHANGES[m.ex].supports(m, tf)) { last.textContent = 'TF not supported'; return; }
-    await tick();
+    if (firstDelay > 0) {
+      timer = window.setTimeout(() => { if (my === gen) void tick(); }, firstDelay);
+      firstDelay = 0;
+    } else await tick();
   }
 
-  symBtn.addEventListener('click', () => d.pickSymbol(m => { slot.key = d.keyOf(m); save(); void open(); }));
+  symBtn.addEventListener('click', () => d.pickSymbol(m => { slot.key = d.keyOf(m); hub.sym(api); }));
   tfBtn.addEventListener('click', () => {
     const m = d.resolve(slot.key);
-    openTfSheet(slot.tf, id => EXCHANGES[m.ex].supports(m, tfById(id)!), [], id => { slot.tf = id; save(); void open(); }, () => {});
+    openTfSheet(slot.tf, id => EXCHANGES[m.ex].supports(m, tfById(id)!), [], id => { slot.tf = id; hub.tf(api); }, () => {});
   });
-  const stop = (): void => { gen++; clearTimeout(timer); chart?.remove(); chart = null; };
-  return { el, open, stop };
+  el.addEventListener('pointerdown', () => hub.activate(api));
+  const api: Cell = {
+    el,
+    slot,
+    open,
+    stop: () => { gen++; clearTimeout(timer); chart?.remove(); chart = null; series = null; },
+    chart: () => chart,
+    series: () => series,
+    closeAt: time => {
+      if (!bars.length) return null;
+      let lo = 0;
+      let hi = bars.length - 1;
+      if (time <= bars[0].t) return bars[0].c;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (bars[mid].t <= time) lo = mid;
+        else hi = mid - 1;
+      }
+      return bars[lo].c;
+    },
+  };
+  return api;
 }
 
 export function openMulti(d: MultiDeps): void {
@@ -119,21 +196,159 @@ export function openMulti(d: MultiDeps): void {
     try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { toast('Layout could not be saved'); }
   };
   const grid = h('div', { class: 'mc-grid' });
-  const nBtn = h('button', { class: 'mc-b' });
+  const layoutBtn = h('button', { class: 'mc-b mc-layout', title: 'Layout', 'aria-label': 'Layout' });
+  const syncBtn = h('button', { class: 'mc-b mc-sync', title: 'Sync panels', 'aria-label': 'Sync panels' });
   const root = h('div', { class: 'mc' },
-    h('div', { class: 'mc-top' }, h('b', null, 'Multi-chart'), nBtn, h('button', { class: 'mc-b', onClick: () => closeMulti() }, 'Close')),
+    h('div', { class: 'mc-top' }, h('b', null, 'Multi-chart'), layoutBtn, syncBtn, h('button', { class: 'mc-b', onClick: () => closeMulti() }, 'Close')),
     grid);
-  let cells: ReturnType<typeof cell>[] = [];
+  let cells: Cell[] = [];
+  let active = 0;
+  let applyingCross = false;
+  let applyingRange = false;
+
+  const paintTop = (): void => {
+    layoutBtn.replaceChildren(ico('grid', 15, 2), h('span', null, String(st.n)));
+    const any = st.sync.sym || st.sync.tf || st.sync.cross || st.sync.time;
+    syncBtn.classList.toggle('on', any);
+    syncBtn.replaceChildren(h('span', null, 'Sync'), any ? h('span', { class: 'mc-dot' }) : '');
+  };
+  const paintActive = (): void => cells.forEach((c, i) => c.el.classList.toggle('act', i === active));
+  const wide = (): boolean => (grid.clientWidth || window.innerWidth) >= (grid.clientHeight || window.innerHeight);
+  const applyDims = (): void => {
+    const { cols, rows } = gridDims(st.n, wide());
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0,1fr))`;
+    grid.style.gridTemplateRows = `repeat(${rows}, minmax(0,1fr))`;
+  };
+  const pollMs = (): number => (st.n <= 4 ? 5000 : st.n <= 9 ? 8000 : 12000);
+
+  const hub: Hub = {
+    activate: c => {
+      const i = cells.indexOf(c);
+      if (i >= 0 && i !== active) { active = i; paintActive(); }
+    },
+    sym: src => {
+      if (st.sync.sym) {
+        for (const c of cells) c.slot.key = src.slot.key;
+        save();
+        cells.forEach(c => void c.open());
+      } else {
+        save();
+        void src.open();
+      }
+    },
+    tf: src => {
+      if (st.sync.tf) {
+        let skipped = 0;
+        for (const c of cells) {
+          if (c === src) continue;
+          const m = d.resolve(c.slot.key);
+          if (EXCHANGES[m.ex].supports(m, tfById(src.slot.tf)!)) c.slot.tf = src.slot.tf;
+          else skipped++;
+        }
+        save();
+        cells.forEach(c => void c.open());
+        if (skipped) toast(`Interval not supported on ${skipped} panel${skipped === 1 ? '' : 's'}`);
+      } else {
+        save();
+        void src.open();
+      }
+    },
+    cross: (src, time) => {
+      if (!st.sync.cross || applyingCross) return;
+      applyingCross = true;
+      try {
+        for (const c of cells) {
+          if (c === src) continue;
+          const ch = c.chart();
+          const se = c.series();
+          if (!ch || !se) continue;
+          const px = time === undefined ? null : c.closeAt(time);
+          if (time === undefined || px === null) ch.clearCrosshairPosition();
+          else ch.setCrosshairPosition(px, time as UTCTimestamp, se);
+        }
+      } catch { /* panel sedang dimuat ulang */ }
+      applyingCross = false;
+    },
+    range: (src, r) => {
+      if (!st.sync.time || applyingRange || !r || !(r.to > r.from)) return;
+      applyingRange = true;
+      try {
+        for (const c of cells) {
+          if (c === src) continue;
+          try { c.chart()?.timeScale().setVisibleRange({ from: r.from as UTCTimestamp, to: r.to as UTCTimestamp }); } catch { /* di luar data panel itu */ }
+        }
+      } finally {
+        applyingRange = false;
+      }
+    },
+  };
+
   const build = (): void => {
     cells.forEach(c => c.stop());
-    cells = st.slots.slice(0, st.n).map(s => cell(s, d, save));
-    grid.className = `mc-grid n${st.n}`;
+    if (active >= st.n) active = 0;
+    cells = st.slots.slice(0, st.n).map((s, i) => cell(s, d, hub, pollMs(), i * 250));
+    grid.className = `mc-grid n${st.n}` + (st.n >= 6 ? ' dense' : '');
     grid.replaceChildren(...cells.map(c => c.el));
-    nBtn.textContent = st.n === 2 ? '4 charts' : '2 charts';
+    paintTop();
+    paintActive();
+    applyDims();
     cells.forEach(c => void c.open());
   };
-  nBtn.addEventListener('click', () => { st.n = st.n === 2 ? 4 : 2; save(); build(); });
+
+  layoutBtn.addEventListener('click', () => {
+    let sh: { close: () => void } | null = null;
+    const isWide = wide();
+    const btns = MULTI_LAYOUTS.map(n => {
+      const { cols, rows } = gridDims(n, isWide);
+      const prev = h('span', { class: 'mc-prev', style: { gridTemplateColumns: `repeat(${cols},1fr)`, gridTemplateRows: `repeat(${rows},1fr)` } },
+        ...Array.from({ length: n }, () => h('i')));
+      return h('button', {
+        class: 'mc-lay' + (n === st.n ? ' on' : ''),
+        'aria-label': `${n} charts, ${cols} by ${rows}`,
+        onClick: () => { sh?.close(); if (n !== st.n) { st.n = n; save(); build(); } },
+      }, prev, h('span', null, `${n} · ${cols}×${rows}`));
+    });
+    sh = openSheet('Layout', h('div', { class: 'mc-lays' }, ...btns));
+  });
+
+  syncBtn.addEventListener('click', () => {
+    const rows: Array<[keyof SyncOpts, string, string]> = [
+      ['sym', 'Sync symbol', 'Changing the symbol in one panel changes every panel'],
+      ['tf', 'Sync interval', 'Changing the interval in one panel changes every panel'],
+      ['cross', 'Sync crosshair', 'Crosshair follows the same time in every panel'],
+      ['time', 'Sync time range', 'Pan and zoom keep every panel on the same time window'],
+    ];
+    const body = h('div', { class: 'settings' }, ...rows.map(([id, label, sub]) => {
+      const input = h('input', { type: 'checkbox', class: 'mc-chk' }) as HTMLInputElement;
+      input.checked = st.sync[id];
+      input.addEventListener('change', () => {
+        st.sync[id] = input.checked;
+        save();
+        paintTop();
+        if (!input.checked || !cells.length) return;
+        // Menyalakan sync langsung menyelaraskan panel lain ke panel aktif.
+        const src = cells[Math.min(active, cells.length - 1)];
+        if (id === 'sym') hub.sym(src);
+        else if (id === 'tf') hub.tf(src);
+        else if (id === 'time') {
+          const r = src.chart()?.timeScale().getVisibleRange();
+          if (r) hub.range(src, { from: r.from as number, to: r.to as number });
+        }
+      });
+      return h('label', { class: 'set-row mc-sync-row' },
+        h('span', { class: 'mc-sync-tx' }, h('b', null, label), h('small', null, sub)), input);
+    }));
+    openSheet('Sync panels', body);
+  });
+
+  const onResize = (): void => applyDims();
+  window.addEventListener('resize', onResize);
   document.body.append(root);
-  closeFn = () => { closeFn = null; cells.forEach(c => c.stop()); root.remove(); };
+  closeFn = () => {
+    closeFn = null;
+    window.removeEventListener('resize', onResize);
+    cells.forEach(c => c.stop());
+    root.remove();
+  };
   build();
 }

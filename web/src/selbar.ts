@@ -6,6 +6,8 @@ import { h } from './util';
 export const COLORS: Array<[string, string]> = [
   ['#2962FF', 'Blue'], ['#089981', 'Green'], ['#F23645', 'Red'], ['#FF9800', 'Orange'],
   ['#9C27B0', 'Purple'], ['#00BCD4', 'Cyan'], ['#787B86', 'Gray'], ['#FFFFFF', 'White'],
+  ['#131722', 'Black'], ['#FFEB3B', 'Yellow'], ['#E91E63', 'Pink'], ['#795548', 'Brown'],
+  ['#4CAF50', 'Light green'], ['#03A9F4', 'Light blue'], ['#FF5722', 'Deep orange'], ['#607D8B', 'Blue gray'],
 ];
 const DASH_NAME = ['Solid', 'Dashed', 'Dotted'];
 const DASH_SVG = ['', '7 4', '2 4'];
@@ -26,6 +28,7 @@ export interface SelState {
 }
 
 export interface SelActions {
+  settings(): void;
   style(patch: DStyle): void;
   lock(): void;
   clone(): void;
@@ -66,7 +69,7 @@ export class SelBar {
         }, c);
       }),
     );
-    const row = h('div', { class: 'selrow' }, this.color, this.fill, this.width, this.dash, this.tp, this.lock, btn('Clone drawing', () => a.clone(), ico('copy', 18)), btn('Remove selected', () => a.del(), ico('trash', 18)));
+    const row = h('div', { class: 'selrow' }, btn('Drawing settings', () => a.settings(), ico('gear', 18)), this.color, this.fill, this.width, this.dash, this.tp, this.lock, btn('Clone drawing', () => a.clone(), ico('copy', 18)), btn('Remove selected', () => a.del(), ico('trash', 18)));
     this.el = h('div', { class: 'selbar hide' }, row, this.pal);
   }
 

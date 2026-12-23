@@ -3,11 +3,10 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- tiga candle naik, semua di zona aman 66dp tengah -->
-    <path android:fillColor="#EF5350" android:pathData="M35,52h2v26h-2z" />
-    <path android:fillColor="#EF5350" android:pathData="M32,58h8v14h-8z" />
-    <path android:fillColor="#26A69A" android:pathData="M53,38h2v32h-2z" />
-    <path android:fillColor="#26A69A" android:pathData="M50,46h8v18h-8z" />
-    <path android:fillColor="#26A69A" android:pathData="M71,28h2v30h-2z" />
-    <path android:fillColor="#26A69A" android:pathData="M68,34h8v16h-8z" />
+    <!-- Logo Apotheosis sendiri: huruf A geometris + candle di tengah, zona aman 66dp -->
+    <path android:fillColor="#D1D4DC" android:pathData="M29,80 L50,28 L57,28 L39,80 Z" />
+    <path android:fillColor="#D1D4DC" android:pathData="M79,80 L58,28 L51,28 L69,80 Z" />
+    <path android:fillColor="#2962FF" android:pathData="M41,65 L67,65 L67,70 L41,70 Z" />
+    <path android:fillColor="#089981" android:pathData="M53,42 L55,42 L55,72 L53,72 Z" />
+    <path android:fillColor="#089981" android:pathData="M49,48 L59,48 L59,66 L49,66 Z" />
 </vector>

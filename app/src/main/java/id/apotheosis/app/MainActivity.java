@@ -50,7 +50,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        gateway = new Gateway(path -> getAssets().open("www/" + path), Gateway.defaultUpstreams());
+        gateway = new Gateway(new Gateway.Assets() {
+            @Override
+            public java.io.InputStream open(String path) throws IOException {
+                return getAssets().open("www/" + path);
+            }
+        }, Gateway.defaultUpstreams());
         root = new FrameLayout(this);
         root.setBackgroundColor(BG_DARK);
         setContentView(root);
@@ -140,10 +145,13 @@ public class MainActivity extends Activity {
         }
         web.evaluateJavascript(
                 "(function(){try{return typeof window.__apoBack==='function'&&window.__apoBack()===true}catch(e){return false}})()",
-                value -> {
-                    if ("true".equals(value)) return;
-                    if (web != null && web.canGoBack()) web.goBack();
-                    else finish();
+                new android.webkit.ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String value) {
+                        if ("true".equals(value)) return;
+                        if (web != null && web.canGoBack()) web.goBack();
+                        else finish();
+                    }
                 });
     }
 
@@ -258,15 +266,25 @@ public class MainActivity extends Activity {
         /** argb: warna bar (int ARGB bertanda dari JS); lightBars: true di tema terang (ikon bar jadi gelap). */
         @JavascriptInterface
         public void setBars(final int argb, final boolean lightBars) {
-            runOnUiThread(() -> applyBars(argb, lightBars));
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    applyBars(argb, lightBars);
+                }
+            });
         }
 
         /** true = kunci landscape, false = ikuti sensor/pengaturan sistem. */
         @JavascriptInterface
         public void setLandscape(final boolean land) {
-            runOnUiThread(() -> setRequestedOrientation(land
-                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    setRequestedOrientation(land
+                            ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                            : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                }
+            });
         }
 
         /** PNG base64 -> cache, lalu sheet bagikan Android (simpan ke galeri / kirim). false = gagal. */
@@ -315,7 +333,12 @@ public class MainActivity extends Activity {
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 send.setClipData(ClipData.newRawUri(name, uri));
                 Intent chooser = Intent.createChooser(send, name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                runOnUiThread(() -> startActivity(chooser));
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        startActivity(chooser);
+                    }
+                });
                 return true;
             } catch (IOException | IllegalArgumentException e) {
                 return false;
@@ -383,14 +406,24 @@ public class MainActivity extends Activity {
         /** Selama merekam: layar tetap menyala dan refresh rate tertinggi (rekaman 120 fps jadi secepat aslinya). */
         @JavascriptInterface
         public void setRecording(final boolean on) {
-            runOnUiThread(() -> applyRecording(on));
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    applyRecording(on);
+                }
+            });
         }
 
         @JavascriptInterface
         public void openExternal(String url) {
             if (url == null || url.length() > 2048) return;
             final Uri u = Uri.parse(url);
-            runOnUiThread(() -> launchExternal(u));
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    launchExternal(u);
+                }
+            });
         }
     }
 }

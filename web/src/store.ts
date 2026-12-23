@@ -2,7 +2,7 @@ import { CANDLE_DEF, CANDLE_TV, cleanCandle } from './candle';
 import type { CandleColors } from './candle';
 import { PREF_DEF, cleanPrefs } from './chartset';
 import type { Prefs } from './chartset';
-import { IND_DEFAULTS } from './indicators';
+import { IND_DEFAULTS, cleanInd } from './indicators';
 import type { IndCfg } from './indicators';
 import { cleanSort, normLists, tidy } from './lists';
 import type { WList } from './lists';
@@ -13,7 +13,9 @@ export interface State {
   tf: string;
   type: ChartType;
   scale: 'auto' | 'log' | 'pct';
-  theme: 'dark' | 'light';
+  theme: 'dark' | 'light' | 'system';
+  accent: string;
+  tzName: string;
   tz: 'local' | 'utc';
   vol: boolean;
   grid: boolean;
@@ -27,6 +29,8 @@ export interface State {
   ind: IndCfg;
   /** Magnet alat gambar: titik menempel ke O/H/L/C bar terdekat. */
   magnet: boolean;
+  magnetMode: 'weak' | 'strong' | 'indicators';
+  keepTool: boolean;
   /** Tata letak: auto (lebar >= 900) | phone | laptop (HP bisa pakai laptop). */
   layout: 'auto' | 'phone' | 'laptop';
   /** Paksa layar landscape (hanya di app Android). */
@@ -49,14 +53,14 @@ export interface State {
   /** Panel kanan mode laptop terbuka (F5; tombol di rail kanan, F6). */
   rp: boolean;
   /** Isi panel kanan laptop. */
-  rpTab: 'watch' | 'tree';
+  rpTab: 'watch' | 'tree' | 'alerts' | 'paper' | 'support' | 'script' | 'backtest' | 'notify';
   /** Lebar panel kanan laptop dalam px (F6: diseret lewat splitter; dijepit RP_MIN..RP_MAX). */
   rpw: number;
   /** Urutan tabel watchlist laptop (F6): "sym+" | "sym-" | "last+" | "last-" | "chg+" | "chg-" | "" (urutan daftar). */
   rps: string;
 }
 
-export const RP_DEF = 320;
+export const RP_DEF = 325;
 export const RP_MIN = 260;
 export const RP_MAX = 560;
 /** Jepit lebar panel kanan; `max` = batas efektif (mis. 50% lebar jendela). Bukan angka -> RP_DEF. */
@@ -70,6 +74,8 @@ export const DEFAULTS: State = {
   type: 'candles',
   scale: 'auto',
   theme: 'dark',
+  accent: '#2962FF',
+  tzName: '',
   tz: 'local',
   vol: true,
   grid: true,
@@ -79,6 +85,8 @@ export const DEFAULTS: State = {
   favTf: ['1m', '5m', '15m', '1h', '4h', '1D', '1W'],
   ind: IND_DEFAULTS,
   magnet: false,
+  magnetMode: 'weak',
+  keepTool: false,
   layout: 'auto',
   landscape: false,
   numfmt: 'en',
@@ -122,19 +130,25 @@ export function loadState(): State {
     if (!['en', 'id'].includes(o.numfmt)) o.numfmt = 'en';
     if (!['en', 'id'].includes(o.lang)) o.lang = 'en';
     o.cd = o.cd !== false;
+    o.ind = cleanInd(j.ind); // state lama: field indikator baru diisi bawaan (mati), setelan lama utuh
     o.candle = cleanCandle(o.candle);
     o.prefs = cleanPrefs(o.prefs);
     if (o.look !== 1) applyLook(o);
     o.lgOff = o.lgOff === true;
     o.rp = o.rp !== false;
-    if (o.rpTab !== 'tree') o.rpTab = 'watch';
+    if (!['watch','tree','alerts','paper','support','script','backtest','notify'].includes(o.rpTab)) o.rpTab = 'watch';
+    if (!['dark','light','system'].includes(o.theme)) o.theme = 'dark';
+    if (typeof o.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(o.accent)) o.accent = '#2962FF';
+    if (typeof o.tzName !== 'string') o.tzName = '';
+    if (!['weak','strong','indicators'].includes(o.magnetMode)) o.magnetMode = 'weak';
+    o.keepTool = o.keepTool === true;
     o.rpw = clampRpw(j.rpw);
     o.rps = cleanSort(j.rps);
     const d = o.dbar as { x?: unknown; y?: unknown } | null;
     o.dbar = d && typeof d.x === 'number' && typeof d.y === 'number' && isFinite(d.x) && isFinite(d.y) ? { x: Math.min(1, Math.max(0, d.x)), y: Math.min(1, Math.max(0, d.y)) } : null;
     return o;
   } catch {
-    return { ...DEFAULTS, lists: normLists(null, null, DEFAULT_WATCH), flags: [] };
+    return { ...DEFAULTS, ind: cleanInd(null), lists: normLists(null, null, DEFAULT_WATCH), flags: [] };
   }
 }
 

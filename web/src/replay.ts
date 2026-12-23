@@ -11,12 +11,13 @@ import { REC_FPS, REC_MAX_S, Recorder } from './recorder';
 import { saveVideo } from './shot';
 import type { Candle } from './types';
 import { ico } from './ui';
-import { h } from './util';
+import { autoDecimals, fmtNum, fmtPx, h } from './util';
 
 /* CONFIG */
-const SPEEDS = [1, 3, 10, 0.5]; // bar per detik; ketuk tombol kecepatan untuk berputar
-const MIN_BARS = 2;
+const SPEEDS = [0.1, 0.2, 0.3, 0.5, 1, 3, 5, 7, 10]; // langkah (bar) per detik, dipilih dari menu kecepatan
 const STEP_S = 0.35; // lama animasi tombol maju 1 bar (paling lama)
+const ANIM_S = 1; // candle terbentuk paling lama 1 dtk; sisa interval kecepatan rendah = jeda terjadwal sebelum bar berikut
+const PREF_KEY = 'apo.replay.v1'; // pilihan kecepatan + qty paper (bukan posisi: posisi tidak pernah disimpan)
 const DRAG_PX = 12; // geser sejauh ini = pengguna ambil alih, Follow mati
 
 /** Candle yang baru terbentuk sebagian (p = 0..1). Naik: O-L-H-C, turun: O-H-L-C. */
@@ -40,6 +41,72 @@ export function forming(c: Candle, p: number): Candle {
 const frame = (): Promise<number> => new Promise(r => requestAnimationFrame(r));
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+/**
+ * Buku paper trading murni (simulasi lokal, tanpa order/API key/leverage/biaya).
+ * Satu posisi bersih: beli saat short / jual saat long mengurangi, menutup, atau membalik posisi.
+ * PnL long = (keluar - masuk) * qty; short sebaliknya. Masuk dirata-rata tertimbang qty saat menambah.
+ */
+export class PaperBook {
+  dir: 0 | 1 | -1 = 0; // 1 = long, -1 = short, 0 = datar
+  qty = 0;
+  entry = 0; // harga masuk rata-rata tertimbang
+  realized = 0; // PnL terealisasi total sesi replay ini
+
+  trade(side: 1 | -1, qty: number, price: number): void {
+    if (!(qty > 0) || !(price > 0)) return;
+    if (this.dir === 0) {
+      this.dir = side;
+      this.qty = qty;
+      this.entry = price;
+      return;
+    }
+    if (this.dir === side) {
+      this.entry = (this.entry * this.qty + price * qty) / (this.qty + qty);
+      this.qty += qty;
+      return;
+    }
+    const closed = Math.min(this.qty, qty);
+    this.realized += this.dir * (price - this.entry) * closed;
+    if (qty < this.qty - 1e-9) this.qty -= closed;
+    else if (qty > this.qty + 1e-9) {
+      this.dir = side; // sisa qty membalik posisi di harga ini
+      this.qty = qty - closed;
+      this.entry = price;
+    } else this.flat();
+  }
+
+  close(price: number): void {
+    if (this.dir !== 0 && price > 0) this.realized += this.dir * (price - this.entry) * this.qty;
+    this.flat();
+  }
+
+  unrealized(price: number): number {
+    return this.dir === 0 ? 0 : this.dir * (price - this.entry) * this.qty;
+  }
+
+  reset(): void {
+    this.flat();
+    this.realized = 0;
+  }
+
+  private flat(): void {
+    this.dir = 0;
+    this.qty = 0;
+    this.entry = 0;
+  }
+}
+
+const fmtPnl = (v: number): string => {
+  const a = Math.abs(v);
+  return (v > 0 ? '+' : '') + fmtNum(v, a >= 1 || a === 0 ? 2 : a >= 0.01 ? 4 : 6);
+};
+const fmtQty = (q: number): string => {
+  const dec = q.toFixed(8).replace(/0+$/, '').split('.')[1]?.length ?? 0;
+  return fmtNum(q, dec);
+};
+/** Nilai untuk input datetime-local (zona waktu perangkat). */
+const localInput = (ms: number): string => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
 export interface ReplayEnv {
   feed: Feed;
   view: ChartView;
@@ -56,9 +123,17 @@ export interface ReplayEnv {
 }
 
 export class Replay {
-  private mode: 'off' | 'pick' | 'on' = 'off';
+  private mode: 'off' | 'menu' | 'pick' | 'on' = 'off';
   private playing = false;
-  private speed = 0;
+  private speed = SPEEDS.indexOf(1);
+  /** Jeda terjadwal (detik) sebelum bar berikutnya dimulai saat play; inilah yang membuat 0,1x benar-benar 1 bar/10 dtk. */
+  private wait = 0;
+  /** Jeda yang berlaku begitu animasi bar berjalan selesai. */
+  private pendingWait = 0;
+  private dateOpen = false;
+  private speedOpen = false;
+  private readonly paper = new PaperBook();
+  private qty = 0.1;
   /** Bar yang sedang terbentuk. */
   private anim: { full: Candle; t: number; dur: number; step: boolean } | null = null;
   private follow = true;
@@ -70,9 +145,55 @@ export class Replay {
   private readonly fingers = new Map<number, { x: number; y: number }>();
   /** Bar yang tampil (array yang sama dengan view.data). */
   private shown: Candle[] = [];
+  /** Batas bawah replay: bar sebelum titik awal tidak boleh ikut tampil walau feed memuat data lama (prepend). */
+  private startMs = 0;
   private readonly label = h('div', { class: 'rp-label' });
   private readonly playBtn = this.btn('Play', 'play', () => (this.playing ? this.pause() : this.play()));
-  private readonly speedBtn = h('button', { class: 'rp-b rp-speed', 'aria-label': 'Replay speed', onClick: () => this.cycle() }, '1x');
+  private readonly speedBtn = h('button', { class: 'rp-b rp-speed', 'aria-label': 'Replay speed', title: 'Replay speed', onClick: () => { this.speedOpen = !this.speedOpen; this.ui(); } }, '1x');
+  private readonly speedOpts = SPEEDS.map((v, i) => h('button', { class: 'rp-speed-opt', onClick: () => this.setSpeed(i) }, `${v}x`));
+  private readonly speeds = h('div', { class: 'rp-speeds hide' }, ...this.speedOpts);
+  private readonly menu = h(
+    'div',
+    { class: 'rp-menu hide' },
+    h('button', { class: 'rp-menu-b', onClick: () => this.pick() }, 'Pick a candle'),
+    h('button', { class: 'rp-menu-b', onClick: () => this.openDate() }, 'Pick a date…'),
+    h('button', { class: 'rp-menu-b', onClick: () => this.startAt(0) }, 'Earliest date'),
+    h('button', { class: 'rp-menu-b', onClick: () => this.startRandom() }, 'Random candle'),
+  );
+  private readonly dateIn = h('input', { class: 'rp-date-in', type: 'datetime-local', 'aria-label': 'Start date and time' });
+  private readonly dateRow = h(
+    'div',
+    { class: 'rp-date hide' },
+    this.dateIn,
+    h('button', { class: 'rp-menu-b rp-date-go', onClick: () => this.startDate() }, 'Start replay'),
+  );
+  private readonly qtyIn = h('input', { class: 'rp-qty', type: 'text', inputmode: 'decimal', value: '0.10', 'aria-label': 'Quantity', title: 'Quantity' });
+  private readonly closePosBtn = h('button', { class: 'rp-paper-b rp-closepos', onClick: () => this.closePaper() }, 'Close position');
+  private readonly paperRow = h(
+    'div',
+    { class: 'rp-paper hide' },
+    h('button', { class: 'rp-paper-b rp-sell', 'aria-label': 'Sell', onClick: () => this.trade(-1) }, 'Sell'),
+    h('span', { class: 'rp-qty-l' }, 'Qty'),
+    this.qtyIn,
+    h('button', { class: 'rp-paper-b rp-buy', 'aria-label': 'Buy', onClick: () => this.trade(1) }, 'Buy'),
+    this.closePosBtn,
+    h('button', { class: 'rp-paper-b rp-reset', onClick: () => { this.paper.reset(); this.syncPaper(); } }, 'Reset paper'),
+  );
+  private readonly posDir = h('span', { class: 'rp-pos-dir' }, 'No position');
+  private readonly posVal = h('span', { class: 'rp-pos-val' });
+  private readonly uPnl = h('span', { class: 'rp-pnl rp-upnl' }, '0.00');
+  private readonly rPnl = h('span', { class: 'rp-pnl rp-rpnl' }, '0.00');
+  private readonly paperInfo = h(
+    'div',
+    { class: 'rp-paper-info hide' },
+    this.posDir,
+    this.posVal,
+    h('span', { class: 'rp-pnl-l' }, 'Unrealized PnL'),
+    this.uPnl,
+    h('span', { class: 'rp-pnl-l' }, 'Realized PnL'),
+    this.rPnl,
+    h('span', { class: 'rp-paper-note' }, 'Paper trading simulation'),
+  );
   private readonly followBtn = this.btn('Follow price', 'follow', () => this.setFollow(!this.follow));
   private readonly recBtn = this.btn('Record video', 'record', () => void (this.rec ? this.stopRec() : this.startRec()));
   private readonly ctl = h(
@@ -86,10 +207,30 @@ export class Replay {
     this.followBtn,
     this.recBtn,
   );
-  private readonly bar = h('div', { class: 'rp hide' }, this.label, h('div', { class: 'rp-row' }, this.ctl, this.btn('Exit replay', 'close', () => this.exit())));
+  private readonly bar = h(
+    'div',
+    { class: 'rp hide' },
+    this.label,
+    this.menu,
+    this.dateRow,
+    this.speeds,
+    h('div', { class: 'rp-row' }, this.ctl, this.btn('Exit replay', 'close', () => this.exit())),
+    this.paperRow,
+    this.paperInfo,
+  );
 
   constructor(private readonly e: ReplayEnv) {
+    try {
+      const j = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') as { speed?: number; qty?: number };
+      const i = SPEEDS.indexOf(j.speed as number);
+      if (i >= 0) this.speed = i;
+      if (typeof j.qty === 'number' && j.qty > 0) this.qty = j.qty;
+    } catch { /* pilihan lama rusak: pakai bawaan */ }
+    this.speedBtn.textContent = `${SPEEDS[this.speed]}x`;
+    this.speedOpts[this.speed].classList.add('on');
+    this.qtyIn.value = this.qty === 0.1 ? '0.10' : String(this.qty);
     e.host.append(this.bar);
+    this.syncPaper();
     this.cam = new Camera(e.view);
     this.followBtn.classList.add('on');
     const el = e.view.element;
@@ -117,20 +258,88 @@ export class Replay {
 
   toggle(): void {
     if (this.active) this.exit();
-    else if (this.e.feed.candles.length > MIN_BARS) this.pick();
+    else if (this.e.feed.candles.length > 1) this.menuStart();
     else this.e.notify('No data to replay yet');
+  }
+
+  /** Menu mulai (dari keadaan mati). Tombol keluar + Back tetap bekerja dari sini. */
+  private menuStart(): void {
+    void this.stopRec();
+    this.pause();
+    this.dropAnim();
+    this.wait = 0;
+    this.cam.release();
+    this.e.picking();
+    this.mode = 'menu';
+    this.shown = [];
+    this.dateOpen = false;
+    this.speedOpen = false;
+    this.e.view.replaying = false;
+    this.bar.classList.remove('hide');
+    this.ui();
+  }
+
+  private openDate(): void {
+    const all = this.e.feed.candles;
+    if (all.length < 2) return;
+    const last = all[all.length - 2].time; // bar terakhir masih berjalan, tidak direplay
+    this.dateIn.min = localInput(all[0].time);
+    this.dateIn.max = localInput(last);
+    if (!this.dateIn.value) this.dateIn.value = localInput(all[Math.floor((all.length - 1) / 2)].time);
+    this.dateOpen = true;
+    this.ui();
+    this.dateIn.focus();
+  }
+
+  private startDate(): void {
+    const all = this.e.feed.candles;
+    const ms = this.dateIn.value ? new Date(this.dateIn.value).getTime() : NaN;
+    if (!isFinite(ms)) return this.e.notify('Pick a valid date');
+    if (ms > all[all.length - 2].time) return this.e.notify('No closed bar at that date yet');
+    // bar tertutup terakhir pada/sebelum tanggal pilihan; sebelum data termuat = bar paling awal
+    let lo = 0;
+    let hi = all.length - 2;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (all[mid].time <= ms) lo = mid;
+      else hi = mid - 1;
+    }
+    this.startAt(lo);
+  }
+
+  private startRandom(): void {
+    const n = this.e.feed.candles.length;
+    const lastClosed = n - 2;
+    // acak yang masuk akal: sisakan ruang di depan untuk diputar, jangan bar terakhir/tertutup terakhir
+    const hi = Math.max(0, lastClosed - Math.max(5, Math.floor(n * 0.05)));
+    const lo = Math.min(20, hi);
+    this.startAt(lo + Math.floor(Math.random() * (hi - lo + 1)));
+  }
+
+  /** Tampilkan/sembunyikan bagian bar sesuai mode. */
+  private ui(): void {
+    const on = this.mode === 'on';
+    this.menu.classList.toggle('hide', this.mode !== 'menu');
+    this.dateRow.classList.toggle('hide', !(this.mode === 'menu' && this.dateOpen));
+    this.ctl.classList.toggle('hide', !on);
+    this.speeds.classList.toggle('hide', !(on && this.speedOpen));
+    this.paperRow.classList.toggle('hide', !on);
+    this.paperInfo.classList.toggle('hide', !on);
+    if (this.mode === 'menu') this.label.textContent = 'Start from:';
+    else if (this.mode === 'pick') this.label.textContent = 'Tap a candle to start replay';
   }
 
   /** Data untuk chart: potongan sampai posisi replay, atau data feed utuh. */
   slice(cs: Candle[]): Candle[] {
     if (this.mode === 'off' || !this.shown.length) return cs;
     const cut = this.shown[this.shown.length - 1].time;
-    this.shown = cs.filter(c => c.time <= cut);
+    this.shown = cs.filter(c => c.time >= this.startMs && c.time <= cut);
     const a = this.anim;
     if (a && this.shown.length) {
       a.full = this.shown[this.shown.length - 1];
       this.shown[this.shown.length - 1] = forming(a.full, a.t / a.dur);
     }
+    if (this.mode === 'on') this.syncPaper();
     return this.shown;
   }
 
@@ -140,6 +349,11 @@ export class Replay {
     void this.stopRec();
     this.pause();
     this.dropAnim();
+    this.wait = 0;
+    // Posisi paper tidak bocor ke mode live: keluar replay (termasuk ganti simbol/TF) = posisi ditutup & sesi direset.
+    this.paper.reset();
+    this.dateOpen = false;
+    this.speedOpen = false;
     this.cam.release();
     this.mode = 'off';
     this.shown = [];
@@ -155,28 +369,45 @@ export class Replay {
     void this.stopRec();
     this.pause();
     this.dropAnim();
+    this.wait = 0;
+    this.paper.reset(); // pilih ulang titik awal = sesi paper baru
     this.cam.release();
     this.e.picking();
     // pilih ulang: tampilkan lagi seluruh data supaya titik mana pun bisa diketuk
     if (this.mode === 'on') this.e.view.refresh(this.e.feed.candles);
     this.mode = 'pick';
     this.shown = [];
+    this.dateOpen = false;
+    this.speedOpen = false;
     this.e.view.replaying = false;
     this.bar.classList.remove('hide');
-    this.ctl.classList.add('hide');
-    this.label.textContent = 'Tap a candle to start replay';
+    this.ui();
   }
 
   private start(ms: number): void {
-    const all = this.e.feed.candles;
     const i = this.e.view.indexOfTime(ms);
-    if (i < 0) return;
-    // bar terakhir (masih berjalan) tidak ikut direplay
-    this.shown = all.slice(0, Math.max(MIN_BARS, Math.min(i + 1, all.length - 1)));
+    if (i >= 0) this.startAt(i);
+  }
+
+  /** Mulai replay dengan bar ke-i sebagai bar aktif terakhir yang tampil. */
+  private startAt(i: number): void {
+    const all = this.e.feed.candles;
+    if (all.length < 2) return;
+    this.pause();
+    this.dropAnim();
+    this.wait = 0;
+    this.paper.reset(); // sesi paper baru tiap titik awal baru
+    // bar terakhir (masih berjalan) tidak ikut direplay; paling awal = bar pertama data termuat saja
+    const idx = Math.max(0, Math.min(i, all.length - 2));
+    this.shown = all.slice(0, idx + 1);
+    this.startMs = this.shown[0].time;
     this.mode = 'on';
+    this.dateOpen = false;
+    this.speedOpen = false;
     this.e.view.replaying = true;
     this.e.view.refresh(this.shown);
-    this.ctl.classList.remove('hide');
+    this.bar.classList.remove('hide');
+    this.ui();
     this.cam.reset();
     this.sync();
     void this.loop();
@@ -184,13 +415,15 @@ export class Replay {
 
   private step(): void {
     if (this.mode !== 'on') return;
+    this.wait = 0; // langkah manual tidak menunggu jadwal kecepatan
     // bar yang masih terbentuk: tombol maju menuntaskannya
-    if (this.anim) this.grow(Infinity);
-    else this.next(Math.min(STEP_S, 1 / SPEEDS[this.speed]), true);
+    if (this.anim) { this.grow(Infinity); this.wait = 0; }
+    else this.next(STEP_S, true, 0);
+    this.sync();
   }
 
-  /** Mulai bentuk bar berikutnya; false bila sudah di bar tertutup terakhir. */
-  private next(dur: number, step: boolean): boolean {
+  /** Mulai bentuk bar berikutnya; false bila sudah di bar tertutup terakhir. waitAfter = jeda terjadwal sesudah animasi selesai. */
+  private next(dur: number, step: boolean, waitAfter: number): boolean {
     const all = this.e.feed.candles;
     const cut = this.shown[this.shown.length - 1].time;
     let i = all.length;
@@ -201,6 +434,7 @@ export class Replay {
       return false;
     }
     this.anim = { full: all[i], t: 0, dur, step };
+    this.pendingWait = waitAfter;
     const c = forming(all[i], 0);
     this.shown.push(c);
     this.e.view.replayLeft = 1;
@@ -211,6 +445,7 @@ export class Replay {
 
   private dropAnim(): void {
     this.anim = null;
+    this.pendingWait = 0;
     this.e.view.replayLeft = null;
   }
 
@@ -220,20 +455,43 @@ export class Replay {
     const c = forming(a.full, a.t / a.dur);
     this.shown[this.shown.length - 1] = c;
     const done = a.t >= a.dur;
-    this.e.view.replayLeft = done ? (this.playing ? 0 : null) : 1 - a.t / a.dur;
+    // sisa interval langkah (animasi + jeda terjadwal), bukan hanya sisa animasi
+    const total = a.dur + this.pendingWait;
+    this.e.view.replayLeft = done && !this.playing ? null : (a.dur - a.t + this.pendingWait) / total;
     this.e.view.update(c);
-    if (done) this.anim = null;
+    if (done) {
+      this.anim = null;
+      this.wait = this.pendingWait; // jadwal langkah berikutnya mulai dihitung dari sini
+      this.pendingWait = 0;
+    }
   }
 
+  /**
+   * Jadwal langkah: interval = 1/kecepatan detik per bar. Animasi pembentukan dibatasi ANIM_S;
+   * sisanya jeda (wait) sebelum bar berikutnya, jadi 0,1x = 1 bar per 10 dtk tanpa animasi dipaksa melar.
+   * Di kecepatan >= 1x animasi mengisi seluruh interval seperti sebelumnya.
+   */
   private advance(dt: number): void {
     let left = dt;
-    if (this.anim && (this.playing || this.anim.step)) {
-      const used = Math.min(left, this.anim.dur - this.anim.t);
-      this.grow(left);
-      left -= used;
+    if (this.anim && !this.playing && this.anim.step) {
+      this.grow(left); // animasi langkah manual tetap jalan saat jeda
+      left = 0;
     }
-    // sisa waktu dipakai bar berikutnya supaya kecepatan tetap tepat
-    if (this.playing && !this.anim && this.next(1 / SPEEDS[this.speed], false)) this.grow(left);
+    while (this.playing && left > 0) {
+      if (this.anim) {
+        const used = Math.min(left, this.anim.dur - this.anim.t);
+        this.grow(used);
+        left -= used;
+      } else if (this.wait > 0) {
+        const used = Math.min(left, this.wait);
+        this.wait -= used;
+        left -= used;
+      } else {
+        const interval = 1 / SPEEDS[this.speed];
+        const dur = Math.min(ANIM_S, interval);
+        if (!this.next(dur, false, interval - dur)) break; // sudah di bar tertutup terakhir: pause + notify di next()
+      }
+    }
     const a = this.anim as { t: number; dur: number } | null;
     if (this.follow && !this.fingers.size) this.cam.frame(dt, a ? a.t / a.dur : 1);
   }
@@ -252,6 +510,7 @@ export class Replay {
       const rec = this.rec;
       if (!rec) {
         this.advance(dt);
+        this.sync();
         continue;
       }
       // chart sudah tergambar oleh frame ini: salin dulu, baru majukan
@@ -345,16 +604,63 @@ export class Replay {
   }
 
   private back(): void {
-    if (this.mode !== 'on' || this.shown.length <= MIN_BARS) return;
+    if (this.mode !== 'on' || this.shown.length <= 1) return;
     this.dropAnim();
+    this.wait = 0;
     this.shown.pop();
     this.e.view.refresh(this.shown);
     this.sync();
   }
 
-  private cycle(): void {
-    this.speed = (this.speed + 1) % SPEEDS.length;
-    this.speedBtn.textContent = SPEEDS[this.speed] + 'x';
+  private setSpeed(i: number): void {
+    const oldInterval = 1 / SPEEDS[this.speed];
+    this.speed = i;
+    const interval = 1 / SPEEDS[this.speed];
+    if (this.wait > 0) this.wait *= interval / oldInterval; // jeda berjalan diskalakan, tidak mulai dari nol
+    if (this.anim && !this.anim.step) this.pendingWait = Math.max(0, interval - this.anim.dur);
+    this.speedBtn.textContent = `${SPEEDS[this.speed]}x`;
+    this.speedOpts.forEach((b, k) => b.classList.toggle('on', k === i));
+    this.speedOpen = false;
+    this.savePref();
+    this.ui();
+  }
+
+  private savePref(): void {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify({ speed: SPEEDS[this.speed], qty: this.qty })); } catch { /* abaikan */ }
+  }
+
+  /* Paper trading: harga = close bar replay aktif yang tampil (bar terbentuk = harga formasinya, bukan close masa depan). */
+  private trade(side: 1 | -1): void {
+    if (this.mode !== 'on' || !this.shown.length) return;
+    const q = Number(this.qtyIn.value.trim().replace(',', '.'));
+    if (!(q > 0) || !isFinite(q)) {
+      this.qtyIn.value = this.qty === 0.1 ? '0.10' : String(this.qty);
+      return this.e.notify('Enter a quantity above 0');
+    }
+    this.qty = q;
+    this.savePref();
+    this.paper.trade(side, q, this.shown[this.shown.length - 1].close);
+    this.syncPaper();
+  }
+
+  private closePaper(): void {
+    if (this.mode !== 'on' || !this.shown.length || this.paper.dir === 0) return;
+    this.paper.close(this.shown[this.shown.length - 1].close);
+    this.syncPaper();
+  }
+
+  private syncPaper(): void {
+    const price = this.shown.length ? this.shown[this.shown.length - 1].close : 0;
+    const b = this.paper;
+    this.posDir.textContent = b.dir === 0 ? 'No position' : b.dir === 1 ? 'Long' : 'Short';
+    this.posDir.className = 'rp-pos-dir' + (b.dir === 1 ? ' rp-up' : b.dir === -1 ? ' rp-down' : '');
+    this.posVal.textContent = b.dir === 0 ? '' : `${fmtQty(b.qty)} @ ${fmtPx(b.entry, autoDecimals(b.entry))}`;
+    const u = b.unrealized(price);
+    this.uPnl.textContent = fmtPnl(u);
+    this.uPnl.className = 'rp-pnl rp-upnl' + (u > 0 ? ' rp-up' : u < 0 ? ' rp-down' : '');
+    this.rPnl.textContent = fmtPnl(b.realized);
+    this.rPnl.className = 'rp-pnl rp-rpnl' + (b.realized > 0 ? ' rp-up' : b.realized < 0 ? ' rp-down' : '');
+    this.closePosBtn.disabled = b.dir === 0;
   }
 
   private setPlay(on: boolean): void {
@@ -363,9 +669,11 @@ export class Replay {
   }
 
   private sync(): void {
+    if (this.mode !== 'on' || !this.shown.length) return;
     const c = this.shown[this.shown.length - 1];
     const text = (this.rec ? `REC ${clock(this.rec.seconds)} · ` : 'Replay · ') + this.e.view.timeLabel(c.time);
     if (this.label.textContent !== text) this.label.textContent = text;
+    this.syncPaper();
   }
 
   private btn(label: string, icon: string, fn: () => void): HTMLButtonElement {

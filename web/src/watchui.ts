@@ -1,5 +1,5 @@
-import { FLAG_TAB, MAX_LISTS, MAX_SYMS, NAME_MAX, activeList, activeSyms, addList, cleanSort, deleteList, nextSort, removeSym, renameList, sortKeys, tidy, toggleFlag, toggleSym } from './lists';
-import type { SortCol, WList } from './lists';
+import { FLAG_TAB, MAX_LISTS, MAX_SYMS, NAME_MAX, activeList, activeSyms, addList, cleanSort, deleteList, groupKeys, nextSort, removeSym, renameList, sortKeys, tidy, toggleFlag, toggleSym } from './lists';
+import type { SortCol, SymGroup, WList } from './lists';
 import type { Markets, TickerStore } from './market';
 import type { State } from './store';
 import { EX_NAME, keyOf, nameOf, parseKey } from './types';
@@ -20,6 +20,26 @@ export interface WatchCtx {
   searchChart: () => void;
   /** Daftar aktif / isinya berubah: strip simbol bawah ikut; fetch = muat ulang ticker. */
   changed: (fetch?: boolean) => void;
+  /**
+   * Opsional: buka dialog alert untuk simbol ini (menu klik kanan/tekan-tahan "Add alert").
+   * Bila koordinator belum menyambungkannya, item menu tidak ditampilkan (bukan tombol mati).
+   */
+  addAlert?: (key: string) => void;
+}
+
+/** Setelan tampilan watchlist (lokal, bukan State): kolom, avatar, grup lipat. */
+interface WatchPrefs { last: boolean; chg: boolean; avatar: boolean; group: boolean; collapsed: Partial<Record<SymGroup, boolean>> }
+const PREF_KEY = 'apo.watchui.v1';
+function loadPrefs(): WatchPrefs {
+  let p: Partial<WatchPrefs> = {};
+  try { p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch { /* bawaan */ }
+  return {
+    last: p.last !== false,
+    chg: p.chg !== false,
+    avatar: p.avatar !== false,
+    group: !!p.group,
+    collapsed: p.collapsed && typeof p.collapsed === 'object' ? p.collapsed : {},
+  };
 }
 
 type Sheet = { close: () => void };
@@ -44,6 +64,11 @@ export class WatchPage {
   private tName = h('span', { class: 'wt-name' });
   private tAdd: HTMLElement;
   private cols = {} as Record<SortCol, HTMLElement>;
+  private prefs = loadPrefs();
+
+  private savePrefs(): void {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(this.prefs)); } catch { toast('Watchlist settings could not be saved'); }
+  }
 
   constructor(private c: WatchCtx) {
     const done = (): HTMLElement => h('button', { class: 'wdone hide', 'aria-label': 'Done editing', onClick: () => this.setEdit(false) }, 'Done');
@@ -81,6 +106,9 @@ export class WatchPage {
   }
 
   render(): void {
+    this.el.classList.toggle('hide-last', !this.prefs.last);
+    this.el.classList.toggle('hide-chg', !this.prefs.chg);
+    this.el.classList.toggle('no-avatar', !this.prefs.avatar);
     if (this.table) this.renderHead();
     else this.renderTabs();
     this.renderRows();
@@ -143,6 +171,7 @@ export class WatchPage {
       const on = cur.slice(0, -1) === id;
       this.cols[id].classList.toggle('on', on);
       this.cols[id].classList.toggle('asc', on && cur.endsWith('+'));
+      this.cols[id].setAttribute('aria-sort', on ? (cur.endsWith('+') ? 'ascending' : 'descending') : 'none');
     }
   }
 
@@ -160,7 +189,19 @@ export class WatchPage {
     const inFlag = s.list === FLAG_TAB;
     const base = activeSyms(s);
     const syms = this.table ? sortKeys(base, s.rps, k => c.tickers.map.get(k)) : base;
-    const kids: Node[] = syms.map(k => (this.table ? this.rowT(k, inFlag) : this.row(k, inFlag)));
+    const mk = (k: string): HTMLElement => (this.table ? this.rowT(k, inFlag) : this.row(k, inFlag));
+    const kids: Node[] = [];
+    if (this.prefs.group && syms.length) {
+      for (const g of groupKeys(syms)) {
+        const shut = !!this.prefs.collapsed[g.id];
+        kids.push(h('button', {
+          class: 'wgroup' + (shut ? ' shut' : ''),
+          'aria-expanded': String(!shut),
+          onClick: () => { this.prefs.collapsed[g.id] = !shut; this.savePrefs(); this.renderRows(); },
+        }, ico('down', 14, 2.4), h('span', null, g.label), h('span', { class: 'wgroup-n' }, String(g.keys.length))));
+        if (!shut) kids.push(...g.keys.map(mk));
+      }
+    } else kids.push(...syms.map(mk));
     if (!syms.length) kids.push(h('div', { class: 'empty' }, inFlag ? `No flagged symbols. ${this.table ? 'Right-click' : 'Long-press'} a symbol in a list to flag it.` : 'This list is empty.'));
     if (!inFlag && !this.table) kids.push(h('div', { class: 'wadd' }, h('button', { class: 'wbtn2', 'aria-label': 'Add symbol', onClick: () => this.addSymbol() }, ico('plus', 20, 2.4), 'Add Symbol')));
     this.list.replaceChildren(...kids);
@@ -208,7 +249,7 @@ export class WatchPage {
         h('div', { class: 'wl-c ' + (t ? (t.chg >= 0 ? 'up' : 'dn') : '') }, t ? `${abs >= 0 ? '+' : ''}${fmtNum(abs, dec)} ${fmtPct(t.chg)}` : ''),
       );
     }
-    const row = h('div', { class: 'row', 'data-key': k }, flagged ? h('span', { class: 'wflag' }) : null, avatar(m.base || m.id, 34), h('div', { class: 'row-main' }, h('b', null, nameOf(p)), h('small', null, desc)), right);
+    const row = h('div', { class: 'row', 'data-key': k }, flagged ? h('span', { class: 'wflag' }) : null, this.prefs.avatar ? avatar(m.base || m.id, 34) : null, h('div', { class: 'row-main' }, h('b', null, nameOf(p)), h('small', null, desc)), right);
     this.wire(row, k, inFlag);
     return row;
   }
@@ -221,7 +262,11 @@ export class WatchPage {
     const cells: HTMLElement[] = this.editing
       ? [this.editBox(k, flagged, inFlag)]
       : [h('div', { class: 'wt-l' }, t ? fmtNum(t.last, dec) : '–'), h('div', { class: 'wt-c ' + (t ? (t.chg >= 0 ? 'up' : 'dn') : '') }, t ? fmtPct(t.chg) : '')];
-    const row = h('div', { class: 'row' + (k === this.c.st.symbol ? ' sel' : ''), 'data-key': k, title: desc }, flagged ? h('span', { class: 'wflag' }) : null, h('div', { class: 'wt-s' }, avatar(m.base || m.id, 18), h('b', null, nameOf(p)), h('small', { class: 'wt-x' }, EX_NAME[p.ex])), ...cells);
+    // Tombol hapus muncul saat hover/fokus baris (laptop); di tab bendera tidak ada (bukan anggota daftar).
+    const del = !this.editing && !inFlag
+      ? h('button', { class: 'wt-del', 'aria-label': 'Remove ' + nameOf(p) + ' from list', title: 'Remove from list', onClick: (e: Event) => (e.stopPropagation(), this.remove(k)) }, ico('close', 14, 2.2))
+      : null;
+    const row = h('div', { class: 'row' + (k === this.c.st.symbol ? ' sel' : ''), 'data-key': k, title: desc }, flagged ? h('span', { class: 'wflag' }) : null, h('div', { class: 'wt-s' }, this.prefs.avatar ? avatar(m.base || m.id, 18) : null, h('b', null, nameOf(p)), h('small', { class: 'wt-x' }, EX_NAME[p.ex])), ...cells, del);
     this.wire(row, k, inFlag);
     return row;
   }
@@ -292,6 +337,7 @@ export class WatchPage {
     this.c.changed(false);
   }
 
+  /** Dialog tambah simbol: mode 'watch' di openSearch (ui.ts) tidak menutup sheet setelah memilih, jadi bisa tambah banyak sekaligus; tanda centang/plus ikut berubah. */
   private addSymbol(): void {
     const c = this.c;
     const l = activeList(c.st);
@@ -330,14 +376,36 @@ export class WatchPage {
     );
   }
 
-  /** Menu simbol (tekan-tahan): buka chart, bendera, keluarkan dari daftar. */
+  private copySymbol(k: string): void {
+    const done = (): void => toast('Copied ' + k);
+    const fail = (): void => toast('Copy failed');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(k).then(done, fail);
+      return;
+    }
+    // WebView lama tanpa Clipboard API: textarea sementara + execCommand.
+    const ta = h('textarea', { style: { position: 'fixed', opacity: '0' } }) as HTMLTextAreaElement;
+    ta.value = k;
+    document.body.append(ta);
+    ta.select();
+    try { document.execCommand('copy') ? done() : fail(); } catch { fail(); }
+    ta.remove();
+  }
+
+  /** Menu simbol (klik kanan / tekan-tahan): buka chart, alert, salin simbol, bendera, keluarkan dari daftar. */
   private rowMenu(k: string, inFlag: boolean): void {
     if (this.menuBusy) return;
     this.menuBusy = true;
     let sh: Sheet | null = null;
     const r = (label: string, icon: string, fn: () => void, cls = '') => this.mrow(() => sh, label, icon, fn, cls);
     const flagged = this.c.st.flags.includes(k);
-    sh = openSheet(nameOf(parseKey(k)!), h('div', { class: 'settings' }, r('Open chart', 'candles', () => this.c.openChart(k)), r(flagged ? 'Remove flag' : 'Flag symbol', 'tvflag', () => this.flag(k)), inFlag ? null : r('Remove from list', 'trash', () => this.remove(k), 'danger')), {
+    const addAlert = this.c.addAlert;
+    sh = openSheet(nameOf(parseKey(k)!), h('div', { class: 'settings' },
+      r('Open chart', 'candles', () => this.c.openChart(k)),
+      addAlert ? r('Add alert', 'alarm', () => addAlert(k)) : null,
+      r('Copy symbol', 'copy', () => this.copySymbol(k)),
+      r(flagged ? 'Remove flag' : 'Flag symbol', 'tvflag', () => this.flag(k)),
+      inFlag ? null : r('Remove from list', 'trash', () => this.remove(k), 'danger')), {
       onClose: () => (this.menuBusy = false),
       grace: 450,
     });
@@ -349,12 +417,37 @@ export class WatchPage {
     const l = activeList(s);
     let sh: Sheet | null = null;
     const r = (label: string, icon: string, fn: () => void, cls = '') => this.mrow(() => sh, label, icon, fn, cls);
-    const kids: HTMLElement[] = [r(this.editing ? 'Done editing' : 'Edit symbols', 'edit', () => this.setEdit(!this.editing))];
+    const kids: HTMLElement[] = [
+      r(this.editing ? 'Done editing' : 'Edit symbols', 'edit', () => this.setEdit(!this.editing)),
+      r('Watchlist settings', 'gear', () => this.openSettings()),
+    ];
     if (l) {
       kids.push(r('Rename list', 'pen', () => this.rename(l)));
       if (s.lists.length > 1) kids.push(r('Delete list', 'trash', () => this.del(l), 'danger'));
     }
     sh = openSheet(l ? l.name : 'Flagged symbols', h('div', { class: 'settings' }, ...kids));
+  }
+
+  /** Pengaturan watchlist: kolom Last/Chg%, avatar koin, grup Perpetual/Spot yang bisa dilipat. Tersimpan lokal. */
+  private openSettings(): void {
+    const rows: Array<[keyof Omit<WatchPrefs, 'collapsed'>, string, string]> = [
+      ['last', 'Last column', 'Show the last price'],
+      ['chg', 'Chg% column', 'Show the 24h change'],
+      ['avatar', 'Coin avatar', 'Show the letter avatar next to each symbol'],
+      ['group', 'Group by type', 'Perpetual and Spot sections, tap a section to collapse it'],
+    ];
+    const body = h('div', { class: 'settings' }, ...rows.map(([id, label, sub]) => {
+      const input = h('input', { type: 'checkbox', class: 'mc-chk' }) as HTMLInputElement;
+      input.checked = this.prefs[id];
+      input.addEventListener('change', () => {
+        this.prefs[id] = input.checked;
+        this.savePrefs();
+        this.render();
+      });
+      return h('label', { class: 'set-row mc-sync-row' },
+        h('span', { class: 'mc-sync-tx' }, h('b', null, label), h('small', null, sub)), input);
+    }));
+    openSheet('Watchlist settings', body);
   }
 
   /** Semua daftar (ikon tiga garis): pilih daftar, tambah daftar. */

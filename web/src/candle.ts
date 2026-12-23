@@ -11,7 +11,7 @@ export interface CandleColors {
 const two = (up: string, dn: string): CandleColors => ({ up, dn, bUp: up, bDn: dn, wUp: up, wDn: dn });
 
 export const CANDLE_DEF = two('#089981', '#F23645');
-export const CANDLE_TV: CandleColors = { up: '#B8B8B8', dn: '#2962FF', bUp: '#FFFFFF', bDn: '#5B9CF6', wUp: '#FFFFFF', wDn: '#90BFF9' };
+export const CANDLE_TV: CandleColors = { up: '#089981', dn: '#F23645', bUp: '#089981', bDn: '#F23645', wUp: '#089981', wDn: '#F23645' };
 export const PRESETS: Array<{ id: string; label: string; c: CandleColors }> = [
   { id: 'tv', label: 'White / Blue', c: CANDLE_TV },
   { id: 'classic', label: 'Classic', c: CANDLE_DEF },

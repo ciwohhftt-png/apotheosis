@@ -1,5 +1,5 @@
 /** Panel "Chart settings" bertab ala TradingView. Semua opsi data-driven. */
-import { CANDLE_FIELDS, PRESETS } from './candle';
+import { CANDLE_DEF, CANDLE_FIELDS, PRESETS } from './candle';
 import type { CandleColors } from './candle';
 import { h } from './util';
 
@@ -11,6 +11,19 @@ export const PREF_DEF = {
   bg: '', gridV: true, gridH: true, gridC: '', cross: '', text: '', mark: false,
   top: 10, bottom: 20, right: 6,
   grad: false, sep: '', line: '', crossStyle: 3, fs: 14, prec: 0, gridHC: '',
+  // Baris status
+  stLogo: true, stInterval: true, stEx: true, stChg: true, lgVol: true,
+  indTitle: true, indArgs: true, indVal: true,
+  // Skala
+  scaleName: false, prevDayLine: false, prevDayLbl: false,
+  dateFmt: 0, timeFmt: 0, dow: true, scaleSide: 0, invert: false, lockRatio: false,
+  timeLbl: true, priceLbl: true,
+  // Kanvas
+  crossSnap: false, crossLbl: true, markTf: true, navBtns: false, paneBtns: false,
+  // Trading (paper lokal; diwire koordinator di replay/main)
+  paperBtns: true, paperLine: true, paperPnl: true,
+  // Peristiwa
+  dayMark: false, weekMark: false,
 };
 export type Prefs = typeof PREF_DEF;
 const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
@@ -21,7 +34,8 @@ export function cleanPrefs(v: unknown): Prefs {
     const x = (v as Record<string, unknown> | null)?.[k];
     if (typeof x !== typeof d) continue;
     if (typeof d === 'string' && x !== '' && !HEX.test(x as string)) continue;
-    o[k] = typeof x === 'number' ? Math.min(40, Math.max(0, x)) : x;
+    const R: Record<string, number> = { dateFmt: 3, timeFmt: 2, scaleSide: 1, crossStyle: 3, prec: 7 };
+    o[k] = typeof x === 'number' && isFinite(x) ? Math.min(R[k] ?? 40, Math.max(0, Math.round(x))) : x;
   }
   return o as Prefs;
 }
@@ -36,10 +50,12 @@ const COLORS = [
 
 const svg = (d: string) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">${d}</svg>`;
 const ICONS: Array<[string, string]> = [
-  ['Candle', '<path d="M7 3v4m0 10v4M17 5v3m0 8v3M5 7h4v10H5zM15 8h4v8h-4z"/>'],
+  ['Simbol', '<path d="M7 3v4m0 10v4M17 5v3m0 8v3M5 7h4v10H5zM15 8h4v8h-4z"/>'],
   ['Baris status', '<path d="M4 5h16M4 10h16M4 14h11M4 19h11"/>'],
   ['Skala', '<path d="M6 3v15h15M3 6l3-3 3 3M18 15l3 3-3 3"/>'],
   ['Kanvas', '<path d="M4 20l1-4L16 5l3 3L8 19z"/>'],
+  ['Trading', '<path d="M4 17l5-6 4 3 7-8M15 6h5v5"/>'],
+  ['Peristiwa', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'],
 ];
 
 export interface SetEnv {
@@ -56,7 +72,11 @@ export function chartSettingsBody(env: SetEnv): HTMLElement {
   const root = h('div', { class: 'settings chartset' });
   let tab = 0;
   let open = '';
-  let menu = false;
+  const onKey = (e: KeyboardEvent): void => {
+    if (!root.isConnected) { window.removeEventListener('keydown', onKey, true); return; }
+    if (e.key === 'Escape' && open) { e.stopPropagation(); open = ''; render(); }
+  };
+  window.addEventListener('keydown', onKey, true);
   const redo = <T>(f: (v: T) => void) => (v: T) => (f(v), render());
   const put = (k: keyof Prefs, v: unknown) => env.setPrefs({ ...env.prefs(), [k]: v });
   const head = (t: string) => h('div', { class: 'cs-head' }, t);
@@ -102,6 +122,7 @@ export function chartSettingsBody(env: SetEnv): HTMLElement {
   const pair = (label: string, k: 'body' | 'border' | 'wick', a: keyof CandleColors, b: keyof CandleColors) =>
     pref(label, k, ...[a, b].map(f => sw(CANDLE_FIELDS.find(x => x[0] === f)![1], env.candle()[f], c => env.setCandle({ ...env.candle(), [f]: c }))));
 
+  const note = (t: string) => h('div', { class: 'cs-note' }, t);
   const TABS: Array<() => HTMLElement[]> = [
     () => [
       head('CANDLE'),
@@ -109,35 +130,81 @@ export function chartSettingsBody(env: SetEnv): HTMLElement {
       pair('Badan', 'body', 'up', 'dn'),
       pair('Batas-Batas', 'border', 'bUp', 'bDn'),
       pair('Sumbu', 'wick', 'wUp', 'wDn'),
+      row('Preset candle', ...PRESETS.map(pr => btn(pr.label, 'cs-btn', () => (env.setCandle({ ...pr.c }), render())))),
       head('MODIFIKASI DATA'),
       row('Presisi', pick('Presisi', env.prefs().prec, [[0, 'Bawaan'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n + 1, `${n} desimal`] as [number, string])], v => put('prec', v))),
       row('Zona waktu', pick('Zona waktu', env.flags().tz, [['local', 'Lokal (HP)'], ['utc', 'UTC']], v => env.setFlag('tz', v))),
     ],
     () => [
-      head('INSTRUMEN'), pref('Judul', 'title'), pref('Nilai chart', 'ohlc'), flag('Volume', 'vol'),
-      head('INDIKATOR'), pref('Judul dan nilai', 'indv'),
-      check('Latar', env.prefs().lgBg > 0, v => put('lgBg', v ? 20 : 0)),
+      head('INSTRUMEN'),
+      pref('Logo', 'stLogo'),
+      pref('Judul', 'title'),
+      pref('Interval', 'stInterval'),
+      pref('Bursa', 'stEx'),
+      pref('Nilai chart (OHLC)', 'ohlc'),
+      pref('Perubahan bar', 'stChg'),
+      pref('Volume di baris status', 'lgVol'),
+      flag('Seri volume di chart', 'vol'),
+      head('INDIKATOR'),
+      pref('Tampilkan indikator', 'indv'),
+      pref('Judul indikator', 'indTitle'),
+      pref('Argumen indikator', 'indArgs'),
+      pref('Nilai indikator', 'indVal'),
+      check('Latar baris status', env.prefs().lgBg > 0, v => put('lgBg', v ? 20 : 0)),
     ],
     () => [
       head('SKALA HARGA'),
-      row('Mode skala', pick('Mode skala', env.flags().scale, [['auto', 'Otomatis'], ['log', 'Logaritmik'], ['pct', 'Persen']], v => env.setFlag('scale', v))),
+      row('Mode skala', pick('Mode skala', env.flags().scale, [['auto', 'Otomatis'], ['log', 'Logaritmik'], ['pct', 'Persen'], ['idx', 'Terindeks ke 100']], v => env.setFlag('scale', v))),
+      row('Penempatan skala', pick('Penempatan skala', env.prefs().scaleSide, [[0, 'Kanan'], [1, 'Kiri']], v => put('scaleSide', v))),
+      pref('Balik skala (invert)', 'invert'),
+      pref('Kunci rasio harga/bar', 'lockRatio'),
+      pref('Label skala harga', 'priceLbl'),
       head('LABEL HARGA & GARIS'),
-      pref('Label Tertumpuk Tidak Diperbolehkan', 'align'),
-      flag('Hitung Mundur Ke Penutupan Bar', 'cd'),
+      flag('Hitung mundur ke penutupan bar', 'cd'),
+      pref('Nama simbol di label harga terakhir', 'scaleName'),
+      pref('Garis penutupan hari sebelumnya', 'prevDayLine'),
+      pref('Label penutupan hari sebelumnya', 'prevDayLbl'),
+      pref('Label tumpang tindih tidak diperbolehkan', 'align'),
       row('Simbol', pick('Simbol', `${+env.prefs().lastLbl}${+env.prefs().lastLine}`, [['11', 'Nilai, garis'], ['10', 'Nilai'], ['01', 'Garis'], ['00', 'Tersembunyi']],
         v => env.setPrefs({ ...env.prefs(), lastLbl: v[0] === '1', lastLine: v[1] === '1' }))),
+      head('SKALA WAKTU'),
+      pref('Label skala waktu', 'timeLbl'),
+      row('Format tanggal', pick('Format tanggal', env.prefs().dateFmt, [[0, '12 Jan \'26'], [1, '12 Jan 2026'], [2, '2026-01-12'], [3, '12/01/2026']], v => put('dateFmt', v))),
+      row('Format jam', pick('Format jam', env.prefs().timeFmt, [[0, '14:30 (24 jam)'], [1, '14:30:05 (detik)'], [2, '2:30 PM (12 jam)']], v => put('timeFmt', v))),
+      pref('Hari dalam minggu (label crosshair)', 'dow'),
     ],
     () => [
+      head('LATAR & GRID'),
       row('Latar', pick('Jenis latar', env.prefs().grad, [[false, 'Solid'], [true, 'Gradasi']], v => put('grad', v)), color('Latar', 'bg')),
       check('Garis grid vertikal', env.flags().grid && env.prefs().gridV, v => (v && env.setFlag('grid', true), put('gridV', v)), color('Grid vertikal', 'gridC')),
       check('Garis grid horizontal', env.flags().grid && env.prefs().gridH, v => (v && env.setFlag('grid', true), put('gridH', v)), color('Grid horizontal', 'gridHC')),
       row('Pemisah panel', color('Pemisah panel', 'sep')),
+      head('CROSSHAIR'),
       row('Garis kursor', color('Garis kursor', 'cross'), pick('Jenis kursor', env.prefs().crossStyle, [[0, 'Penuh'], [1, 'Titik'], [3, 'Putus']], v => put('crossStyle', v))),
+      pref('Crosshair menempel ke bar (magnet)', 'crossSnap'),
+      pref('Label crosshair di sumbu', 'crossLbl'),
+      head('TANDA AIR & TOMBOL'),
       row('Tanda air', pick('Tanda air', env.prefs().mark, [[false, 'Tersembunyi'], [true, 'Simbol']], v => put('mark', v))),
+      pref('Tanda air menyertakan timeframe', 'markTf'),
+      pref('Tombol navigasi chart', 'navBtns'),
+      pref('Tombol lipat pane indikator', 'paneBtns'),
       head('SKALA'),
       row('Teks', color('Teks skala', 'text'), pick('Ukuran teks', env.prefs().fs, [10, 11, 12, 14, 16].map(n => [n, String(n)] as [number, string]), v => put('fs', v))),
       row('Garis', color('Garis skala', 'line')),
       head('MARJIN'), num('Teratas', 'top', '%'), num('Dasar', 'bottom', '%'), num('Kanan', 'right', 'bar'),
+    ],
+    () => [
+      head('PAPER TRADING (LOKAL)'),
+      note('Hanya simulasi lokal di Replay. Tidak ada order sungguhan dan tidak ada API key.'),
+      pref('Tombol Jual/Beli di Replay', 'paperBtns'),
+      pref('Garis posisi paper di chart', 'paperLine'),
+      pref('Tampilkan PnL paper', 'paperPnl'),
+    ],
+    () => [
+      head('PERISTIWA'),
+      note('Data peristiwa perusahaan/berita tidak tersedia untuk pasar crypto di app ini, jadi tidak ditampilkan. Yang bisa ditandai dari data candle sendiri: pergantian hari/minggu UTC.'),
+      pref('Tandai pergantian hari UTC', 'dayMark'),
+      pref('Tandai awal minggu UTC (Senin)', 'weekMark'),
     ],
   ];
   const btn = (t: string, cls: string, onClick: () => void) => h('button', { class: cls, onClick }, t);
@@ -145,17 +212,15 @@ export function chartSettingsBody(env: SetEnv): HTMLElement {
     const y = root.querySelector('.cs-main')?.scrollTop ?? 0;
     const nav = h('div', { class: 'cs-nav' }, ...ICONS.map(([name, d], i) => {
       const b = h('button', { class: i === tab ? 'on' : '', 'aria-label': name, onClick: () => ((tab = i), (open = ''), render()) });
-      b.innerHTML = svg(d);
+      b.innerHTML = svg(d) + `<span>${name}</span>`;
       return b;
     }));
     const main = h('div', { class: 'cs-main' }, ...TABS[tab]());
-    const extra = menu
-      ? h('div', { class: 'cs-row' }, ...PRESETS.map(p => btn(p.label, 'cs-btn', () => (env.setCandle({ ...p.c }), render()))), btn('Reset', 'cs-btn', () => (env.setPrefs({ ...PREF_DEF }), render())))
-      : '';
     root.replaceChildren(
       h('div', { class: 'cs-body' }, nav, main),
-      extra,
-      h('div', { class: 'cs-foot' }, btn('•••', 'cs-btn', () => ((menu = !menu), render())), h('i'), btn('Batal', 'cs-btn', () => env.done(false)), btn('Ok', 'cs-btn ok', () => env.done(true))),
+      h('div', { class: 'cs-foot' },
+        btn('Bawaan', 'cs-btn', () => (env.setPrefs({ ...PREF_DEF }), env.setCandle({ ...CANDLE_DEF }), render())),
+        h('i'), btn('Batal', 'cs-btn', () => env.done(false)), btn('Ok', 'cs-btn ok', () => env.done(true))),
     );
     main.scrollTop = y;
   }

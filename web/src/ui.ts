@@ -1,14 +1,17 @@
 import type { Markets } from './market';
-import { TFS } from './tf';
+import { TFS, addCustomTf, isCustomTf, removeCustomTf } from './tf';
+import type { TfUnit } from './tf';
 import { EX_NAME, nameOf } from './types';
 import type { ChartType, ExId, Market, MType } from './types';
-import { h } from './util';
+import { avatar, h } from './util';
 import { LUCIDE, nodeToSvg } from './icons';
 
 /** Ikon khusus alat gambar (garis + simpul) dan fx/clear: tidak ada padanannya di Lucide. Lainnya = Lucide (icons.ts). */
 const PATHS: Record<string, string> = {
   fx: '<path d="M4 20c4 0 3-16 8-16M5 10h7"/><path d="M13 13l7 7M20 13l-7 7"/>',
   trend: '<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.7"/><circle cx="20" cy="5" r="1.7"/>',
+  extended: '<path d="M2 21L22 3"/><circle cx="8" cy="15.6" r="1.7"/><circle cx="16" cy="8.4" r="1.7"/>',
+  arrow: '<path d="M4 20L20 4M11 4h9v9"/><circle cx="4" cy="20" r="1.7"/>',
   ray: '<path d="M4 18L22 6"/><circle cx="4" cy="18" r="1.7"/><circle cx="13" cy="12" r="1.4"/>',
   hline: '<path d="M3 12h18"/><circle cx="12" cy="12" r="1.7"/>',
   vline: '<path d="M12 3v18"/><circle cx="12" cy="12" r="1.7"/>',
@@ -46,8 +49,11 @@ export function toast(msg: string, ms = 2600): void {
 /* ------------------------------ sheet ------------------------------ */
 
 const stack: Array<() => void> = [];
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && stack.length) { e.preventDefault(); stack[stack.length - 1](); }
+});
 
-export function openSheet(title: string, body: HTMLElement, o: { onClose?: () => void; tall?: boolean; grace?: number } = {}): { close: () => void } {
+export function openSheet(title: string, body: HTMLElement, o: { onClose?: () => void; tall?: boolean; wide?: boolean; grace?: number } = {}): { close: () => void } {
   const back = h('div', { class: 'backdrop' });
   // grace (ms): sheet dibuka saat jari masih menekan (tekan-tahan) -> abaikan ketukan susulan sebentar
   if (o.grace) {
@@ -56,20 +62,26 @@ export function openSheet(title: string, body: HTMLElement, o: { onClose?: () =>
   }
   const sheet = h(
     'div',
-    { class: 'sheet' + (o.tall ? ' tall' : '') },
+    { class: 'sheet' + (o.tall ? ' tall' : '') + (o.wide ? ' wide' : '') },
     h('div', { class: 'sheet-h' }, h('b', null, title), h('button', { class: 'x', 'aria-label': 'Close', onClick: () => close() }, ico('close'))),
     body,
   );
   back.addEventListener('click', e => {
     if (e.target === back) close();
   });
+  back.style.zIndex = String(30 + stack.length);
   back.append(sheet);
   document.body.append(back);
   requestAnimationFrame(() => back.classList.add('on'));
+  let closing = false;
   function close(): void {
+    if (closing) return;
+    closing = true;
     const i = stack.indexOf(close);
     if (i >= 0) stack.splice(i, 1);
-    back.remove();
+    back.classList.remove('on');
+    back.style.pointerEvents = 'none';
+    setTimeout(() => back.remove(), 150);
     if (o.onClose) o.onClose();
   }
   stack.push(close);
@@ -163,6 +175,7 @@ export function openSearch(o: {
 }): void {
   let ex: ExId | '' = '';
   let type: MType | '' = '';
+  let quote = '';
   const input = h('input', {
     class: 'search-in',
     type: 'text',
@@ -185,6 +198,10 @@ export function openSearch(o: {
       chip('Any', !type, () => ((type = ''), renderChips(), renderList())),
       chip('Spot', type === 'spot', () => ((type = 'spot'), renderChips(), renderList())),
       chip('Perp', type === 'perp', () => ((type = 'perp'), renderChips(), renderList())),
+      h('span', { class: 'sep' }),
+      ...['', 'USDT', 'USDC', 'BTC', 'ETH'].map(q =>
+        chip(q || 'All quotes', quote === q, () => ((quote = q), renderChips(), renderList())),
+      ),
     );
   }
 
@@ -193,7 +210,7 @@ export function openSearch(o: {
       list.replaceChildren(h('div', { class: 'empty' }, 'Symbol list is not loaded yet. Check your connection and reopen this panel.'));
       return;
     }
-    const res = o.markets.search(input.value, { ex: ex || undefined, type: type || undefined });
+    const res = o.markets.search(input.value, { ex: ex || undefined, type: type || undefined, quote: quote || undefined });
     if (!res.length) {
       list.replaceChildren(h('div', { class: 'empty' }, 'No symbols found.'));
       return;
@@ -214,7 +231,8 @@ export function openSearch(o: {
               else sheet.close();
             },
           },
-          h('div', { class: 'row-main' }, h('b', null, nameOf(m)), h('small', null, `${m.base}/${m.quote}`)),
+          avatar(m.base || m.id, 30),
+          h('div', { class: 'row-main' }, h('b', null, nameOf(m)), h('small', null, `${m.base} / ${m.quote} · ${EX_NAME[m.ex]} · ${m.type === 'perp' ? 'Perpetual' : 'Spot'}`)),
           h('div', { class: 'row-tags' }, h('span', { class: 'tag' }, m.type === 'perp' ? 'PERP' : 'SPOT'), h('span', { class: 'tag ex' }, EX_NAME[m.ex])),
           mark,
         );
@@ -234,12 +252,18 @@ export function openSearch(o: {
 /* ------------------------------ tipe chart ------------------------------ */
 
 export const CHART_TYPES: Array<{ id: ChartType; label: string }> = [
+  { id: 'bars', label: 'Bars' },
   { id: 'candles', label: 'Candles' },
   { id: 'hollow', label: 'Hollow candles' },
-  { id: 'bars', label: 'Bars' },
+  { id: 'volcandles', label: 'Volume candles' },
   { id: 'line', label: 'Line' },
+  { id: 'markers', label: 'Line with markers' },
+  { id: 'step', label: 'Step line' },
   { id: 'area', label: 'Area' },
+  { id: 'hlcarea', label: 'HLC area' },
   { id: 'baseline', label: 'Baseline' },
+  { id: 'columns', label: 'Columns' },
+  { id: 'highlow', label: 'High-low bars' },
   { id: 'ha', label: 'Heikin Ashi' },
 ];
 
@@ -270,40 +294,83 @@ export function openTypeSheet(cur: ChartType, onPick: (t: ChartType) => void): v
 
 /* ------------------------------ timeframe ------------------------------ */
 
+const TF_GROUPS: Array<{ unit: TfUnit; label: string }> = [
+  { unit: 'm', label: 'Minutes' },
+  { unit: 'h', label: 'Hours' },
+  { unit: 'D', label: 'Days' },
+  { unit: 'W', label: 'Weeks' },
+  { unit: 'M', label: 'Months' },
+];
+
 export function openTfSheet(cur: string, supported: (id: string) => boolean, favs: string[], onPick: (id: string) => void, onFav: (id: string) => void): void {
-  const grid = h('div', { class: 'tf-grid' });
-  const sheet = openSheet(
-    'Timeframe',
-    h('div', null, grid, h('div', { class: 'hint' }, 'Tap a timeframe to open it. Press and hold (or right-click) to add or remove it from the quick bar.')),
-  );
-  for (const t of TFS) {
-    const ok = supported(t.id);
+  const favSet = new Set(favs); // salinan lokal: onFav parent bisa mengganti array favs-nya sendiri
+  const body = h('div', { class: 'tf-sheet' });
+  const sheet = openSheet('Timeframe', body, { tall: true });
+
+  const toggleFav = (id: string): void => {
+    if (favSet.has(id)) favSet.delete(id);
+    else favSet.add(id);
+    onFav(id);
+    render();
+  };
+
+  function cell(id: string): HTMLElement {
+    const ok = supported(id);
+    const custom = isCustomTf(id);
     let pressT = 0;
     let touchAt = -1e9;
-    const b = h(
+    const star = h(
       'button',
-      { class: 'tfc' + (t.id === cur ? ' on' : '') + (ok ? '' : ' off') + (favs.includes(t.id) ? ' fav' : '') },
-      t.id,
+      {
+        class: 'tf-star' + (favSet.has(id) ? ' on' : ''),
+        'aria-label': `Favorite ${id}`,
+        onClick: (e: Event) => {
+          e.stopPropagation();
+          toggleFav(id);
+        },
+      },
+      favSet.has(id) ? '★' : '☆',
+    );
+    const main = h('button', { class: 'tfc-main' }, id);
+    const wrap = h(
+      'div',
+      { class: 'tfc' + (id === cur ? ' on' : '') + (ok ? '' : ' off') + (favSet.has(id) ? ' fav' : '') + (custom ? ' custom' : '') },
+      main,
+      star,
+      custom
+        ? h(
+            'button',
+            {
+              class: 'tf-del',
+              'aria-label': `Remove ${id}`,
+              onClick: (e: Event) => {
+                e.stopPropagation();
+                if (favSet.has(id)) toggleFav(id); // keluarkan juga dari bar cepat
+                removeCustomTf(id);
+                render();
+              },
+            },
+            '×',
+          )
+        : null,
     );
     if (ok) {
-      b.addEventListener('click', () => {
+      main.addEventListener('click', () => {
         if (pressT === -1) return;
-        onPick(t.id);
+        onPick(id);
         sheet.close();
       });
       // mouse (laptop): klik kanan = tambah/hapus dari bar cepat. contextmenu susulan tekan-tahan sentuh diabaikan (sudah ditangani di bawah).
-      b.addEventListener('contextmenu', e => {
+      wrap.addEventListener('contextmenu', e => {
         e.preventDefault();
         if (performance.now() - touchAt < 2000) return;
-        onFav(t.id);
-        b.classList.toggle('fav');
+        toggleFav(id);
       });
-      b.addEventListener('touchstart', () => {
+      main.addEventListener('touchstart', () => {
         touchAt = performance.now();
         pressT = window.setTimeout(() => {
           pressT = -1;
-          onFav(t.id);
-          b.classList.toggle('fav');
+          toggleFav(id);
           setTimeout(() => (pressT = 0), 300);
         }, 550);
       });
@@ -311,9 +378,105 @@ export function openTfSheet(cur: string, supported: (id: string) => boolean, fav
         if (pressT > 0) clearTimeout(pressT);
         if (pressT !== -1) pressT = 0;
       };
-      b.addEventListener('touchend', cancel);
-      b.addEventListener('touchmove', cancel);
+      main.addEventListener('touchend', cancel);
+      main.addEventListener('touchmove', cancel);
     }
-    grid.append(b);
+    return wrap;
   }
+
+  function render(): void {
+    const kids: HTMLElement[] = [];
+    for (const g of TF_GROUPS) {
+      const items = TFS.filter(t => t.unit === g.unit).sort((a, b) => a.n - b.n);
+      if (!items.length) continue;
+      kids.push(h('div', { class: 'tf-group' }, g.label), h('div', { class: 'tf-grid' }, ...items.map(t => cell(t.id))));
+    }
+    kids.push(
+      h(
+        'button',
+        { class: 'btn tf-add', onClick: () => openCustomTfDialog() },
+        '+ Add custom timeframe',
+      ),
+      h('div', { class: 'hint' }, 'Tap a timeframe to open it. Tap the star (or press and hold) to add or remove it from the quick bar.'),
+    );
+    body.replaceChildren(...kids);
+  }
+
+  /** Dialog "Add custom timeframe": jenis + angka. Berhasil = tersimpan dan langsung dibuka. */
+  function openCustomTfDialog(): void {
+    let unit: TfUnit = 'm';
+    const chips = h('div', { class: 'chips tf-units' });
+    const input = h('input', {
+      class: 'txt-in tf-num',
+      type: 'number',
+      min: '1',
+      step: '1',
+      inputmode: 'numeric',
+      placeholder: '45',
+      autocomplete: 'off',
+    }) as HTMLInputElement;
+    const err = h('div', { class: 'hint tf-err' });
+    const renderChips = (): void => {
+      chips.replaceChildren(
+        ...TF_GROUPS.map(g =>
+          h(
+            'button',
+            {
+              class: 'chip' + (unit === g.unit ? ' on' : ''),
+              onClick: () => {
+                unit = g.unit;
+                renderChips();
+              },
+            },
+            g.label,
+          ),
+        ),
+      );
+    };
+    const dlg = openSheet(
+      'Add custom timeframe',
+      h(
+        'div',
+        { class: 'txt tf-custom' },
+        h('div', { class: 'tf-field' }, h('span', null, 'Unit'), chips),
+        h('div', { class: 'tf-field' }, h('span', null, 'Value'), input),
+        err,
+        h(
+          'div',
+          { class: 'txt-btns' },
+          h('button', { class: 'btn', onClick: () => dlg.close() }, 'Cancel'),
+          h(
+            'button',
+            {
+              class: 'btn pri',
+              onClick: () => {
+                const r = addCustomTf(unit, Number(input.value));
+                if (typeof r === 'string') {
+                  err.textContent = r;
+                  return;
+                }
+                dlg.close();
+                if (supported(r.id)) {
+                  onPick(r.id);
+                  sheet.close();
+                } else {
+                  toast('Timeframe not supported for this symbol');
+                  render();
+                }
+              },
+            },
+            'Add',
+          ),
+        ),
+      ),
+    );
+    renderChips();
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') (e.target as HTMLElement).closest('.txt')?.querySelector<HTMLButtonElement>('.btn.pri')?.click();
+    });
+    input.focus();
+    setTimeout(() => input.focus(), 120);
+  }
+
+  render();
 }

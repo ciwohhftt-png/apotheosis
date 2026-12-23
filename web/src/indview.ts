@@ -1,29 +1,58 @@
-import { LineSeries, LineStyle, createTextWatermark } from 'lightweight-charts';
+import { HistogramSeries, LineSeries, LineStyle, createTextWatermark } from 'lightweight-charts';
 import type { IChartApi, ISeriesApi, ISeriesPrimitive, Logical, Time, UTCTimestamp } from 'lightweight-charts';
-import { ema, rsi, stoch } from './indicators';
-import type { IndCfg, Vals } from './indicators';
+import { atr, bollinger, ema, macd, rsi, sma, stoch, vwap } from './indicators';
+import type { IndCfg, IndKey, Vals } from './indicators';
+import { IND_META, computeInd, evalScript, metaOf, paramsOf } from './ind2';
 import type { Candle } from './types';
 import { fmtNum } from './util';
 
 const EMA_COL = ['#FF9800', '#2962FF', '#E91E63', '#9C27B0', '#00BCD4'];
+const SMA_COL = ['#42A5F5', '#AB47BC', '#26A69A', '#FFCA28', '#EF5350'];
+const BB_COL = '#2962FF';
+const BB_MID = '#FF6D00';
+const VWAP_COL = '#B388FF';
 const RSI_COL = '#7E57C2';
 const K_COL = '#2962FF';
 const D_COL = '#FF6D00';
+const MACD_COL = '#2962FF';
+const MACD_SIG = '#FF6D00';
+const ATR_COL = '#26A69A';
+const HIST_UP = 'rgba(8,153,129,.55)';
+const HIST_DN = 'rgba(242,54,69,.55)';
+const GEN_COL = ['#2962FF', '#FF6D00', '#089981', '#F23645', '#9C27B0', '#00BCD4', '#FFCA28'];
+const SERIES_N: Partial<Record<IndKey, number>> = { adx: 3, ichimoku: 5, donchian: 3, keltner: 3, envelopes: 3, pivot: 7, fractals: 2, stochrsi: 2, aroon: 2, vortex: 2, linreg: 3, alligator: 3, gator: 2, kst: 2, fisher: 2, macross: 2, maribbon: 5, ppo: 3, rvi: 2 };
+
+interface OLine {
+  vals: Vals;
+  color: string;
+  width?: number;
+  /** Indeks bar yang TIDAK boleh disambung ke bar sebelumnya (mis. VWAP reset hari UTC). */
+  breaks?: Set<number>;
+  points?: boolean;
+  sparse?: boolean;
+}
 
 /**
- * Garis EMA digambar sebagai primitive pada seri harga, bukan seri terpisah: mode % LWC memakai basis
- * per seri, jadi seri EMA terpisah akan bergeser dari candle. Tidak ikut autoskala (seperti TradingView).
+ * Garis overlay (EMA/SMA/Bollinger/VWAP) digambar sebagai primitive pada seri harga, bukan seri
+ * terpisah: mode % LWC memakai basis per seri, jadi seri terpisah akan bergeser dari candle.
+ * Tidak ikut autoskala (seperti TradingView).
  */
-class EmaLines implements ISeriesPrimitive<Time> {
-  private lines: Vals[] = [];
+class OverlayLines implements ISeriesPrimitive<Time> {
+  private lines: OLine[] = [];
+  private bands: Array<{ up: Vals; lo: Vals; color?: string }> = [];
   private p: any = null;
   private view = { renderer: () => ({ draw: (t: any) => t.useBitmapCoordinateSpace((s: any) => this.draw(s)) }) };
 
   attached(p: any): void {
     this.p = p;
   }
-  set(lines: Vals[]): void {
+  detached(): void {
+    // Seri harga diganti (ganti tipe chart): jangan pegang referensi lama.
+    this.p = null;
+  }
+  set(lines: OLine[], bands: Array<{ up: Vals; lo: Vals; color?: string }>): void {
     this.lines = lines;
+    this.bands = bands;
     this.p?.requestUpdate();
   }
   paneViews() {
@@ -34,22 +63,65 @@ class EmaLines implements ISeriesPrimitive<Time> {
     const r = ts.getVisibleLogicalRange();
     if (!r) return;
     const ctx: CanvasRenderingContext2D = s.context;
+    const hx = s.horizontalPixelRatio;
+    const vy = s.verticalPixelRatio;
+    const xy = (i: number, v: number | undefined): [number, number] | null => {
+      if (v === undefined) return null;
+      const x = ts.logicalToCoordinate(i as Logical);
+      const y = this.p.series.priceToCoordinate(v);
+      return x === null || y === null ? null : [x * hx, y * vy];
+    };
     ctx.save();
-    ctx.lineWidth = 1.25 * s.horizontalPixelRatio;
     ctx.lineJoin = 'round';
-    this.lines.forEach((v, n) => {
-      const to = Math.min(v.length - 1, Math.ceil(r.to) + 1);
-      ctx.strokeStyle = EMA_COL[n % EMA_COL.length];
-      ctx.beginPath();
-      for (let i = Math.max(0, Math.floor(r.from) - 1); i <= to; i++) {
-        const val = v[i];
-        if (val === undefined) continue;
-        const x = ts.logicalToCoordinate(i as Logical);
-        const y = this.p.series.priceToCoordinate(val);
-        if (x !== null && y !== null) ctx.lineTo(x * s.horizontalPixelRatio, y * s.verticalPixelRatio);
+    // Isi pita (Bollinger/Donchian/Keltner/Ichimoku/dll, di bawah garisnya)
+    for (const band of this.bands) {
+      const { up, lo } = band;
+      const from = Math.max(0, Math.floor(r.from) - 1);
+      const to = Math.min(up.length - 1, Math.ceil(r.to) + 1);
+      ctx.fillStyle = band.color || 'rgba(41,98,255,.09)';
+      let run: Array<[number, number, number]> = []; // [x, yAtas, yBawah]
+      const flush = (): void => {
+        if (run.length > 1) {
+          ctx.beginPath();
+          run.forEach(([x, y], j) => (j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          for (let j = run.length - 1; j >= 0; j--) ctx.lineTo(run[j][0], run[j][2]);
+          ctx.closePath();
+          ctx.fill();
+        }
+        run = [];
+      };
+      for (let i = from; i <= to; i++) {
+        const a = xy(i, up[i]);
+        const b = xy(i, lo[i]);
+        if (a && b) run.push([a[0], a[1], b[1]]);
+        else flush();
       }
-      ctx.stroke();
-    });
+      flush();
+    }
+    for (const ln of this.lines) {
+      const v = ln.vals;
+      const to = Math.min(v.length - 1, Math.ceil(r.to) + 1);
+      ctx.strokeStyle = ln.color;
+      ctx.fillStyle = ln.color;
+      ctx.lineWidth = (ln.width ?? 1.25) * hx;
+      ctx.beginPath();
+      let pen = false;
+      for (let i = Math.max(0, Math.floor(r.from) - 1); i <= to; i++) {
+        const pt = xy(i, v[i]);
+        if (!pt || ln.breaks?.has(i)) pen = ln.sparse ? pen : false;
+        if (!pt) continue;
+        if (ln.points) {
+          ctx.moveTo(pt[0] + 2.2 * hx, pt[1]);
+          ctx.arc(pt[0], pt[1], 2.2 * hx, 0, Math.PI * 2);
+          continue;
+        }
+        if (pen) ctx.lineTo(pt[0], pt[1]);
+        else ctx.moveTo(pt[0], pt[1]);
+        pen = true;
+      }
+      if (ln.points) ctx.fill();
+      else ctx.stroke();
+    }
     ctx.restore();
   }
 }
@@ -59,47 +131,121 @@ const point = (c: Candle, v: number | undefined) => {
   return v === undefined ? { time } : { time, value: v };
 };
 
+/** Desimal sumbu pane MACD/ATR mengikuti besar nilai (koin murah butuh desimal lebih banyak). */
+const paneDec = (v: number | undefined): number => {
+  const a = Math.abs(v ?? 0);
+  return a >= 10 ? 2 : a >= 1 ? 3 : a >= 0.01 ? 5 : 8;
+};
+
 export class Indicators {
-  private lines = new EmaLines();
+  private lines = new OverlayLines();
   private emaV: Vals[] = [];
+  private smaV: Vals[] = [];
+  private bbV: [Vals, Vals, Vals] = [[], [], []];
+  private vwapV: Vals = [];
   private rsiV: Vals = [];
   private kd: [Vals, Vals] = [[], []];
+  private macdV: [Vals, Vals, Vals] = [[], [], []];
+  private atrV: Vals = [];
   private rsiS: ISeriesApi<'Line'> | null = null;
   private stS: ISeriesApi<'Line'>[] = [];
+  private macdS: Array<ISeriesApi<'Line'> | ISeriesApi<'Histogram'>> = [];
+  private atrS: ISeriesApi<'Line'> | null = null;
+  private fmtDec = -1;
   private labels: Array<{ applyOptions(o: { visible: boolean }): void }> = [];
+  private genV = new Map<IndKey, Vals[]>();
+  private genS = new Map<IndKey, Array<ISeriesApi<'Line'> | ISeriesApi<'Histogram'>>>();
 
+  private tfId = '';
   constructor(private chart: IChartApi, private cfg: IndCfg, private mut: string) {}
 
-  /** Pasang garis EMA ke seri harga (ulang setiap seri harga diganti). */
+  /** Menyala + tidak disembunyikan mata + TF aktif termasuk visibilitas. */
+  /** Terpasang + TF aktif termasuk visibilitas (legend tetap tampil walau mata mati). */
+  private shown(k: IndKey): boolean {
+    const v = this.cfg.vis?.[k];
+    return !!this.cfg[k] && (!v?.length || v.includes(this.tfId));
+  }
+  private eff(k: IndKey): boolean {
+    return this.shown(k) && !this.cfg.hide?.[k];
+  }
+  private col(k: IndKey, def: string): string {
+    return this.cfg.col?.[k] || def;
+  }
+  private wid(k: IndKey, def = 1.25): number {
+    return this.cfg.wid?.[k] ?? def;
+  }
+
+  /** Pasang garis overlay ke seri harga (ulang setiap seri harga diganti). */
   attach(main: any): void {
     main.attachPrimitive(this.lines);
   }
 
-  /** Bangun ulang pane RSI/Stochastic sesuai konfigurasi. */
-  build(cfg: IndCfg): void {
+  /** Bangun ulang pane RSI/Stochastic/MACD/ATR sesuai konfigurasi. */
+  build(cfg: IndCfg, tfId = this.tfId): void {
     this.cfg = cfg;
-    for (const s of [...this.stS, this.rsiS]) if (s) this.chart.removeSeries(s);
+    this.tfId = tfId;
+    for (const s of [...this.stS, ...this.macdS, this.rsiS, this.atrS, ...[...this.genS.values()].flat()]) if (s) this.chart.removeSeries(s);
+    this.genS.clear();
     this.rsiS = null;
     this.stS = [];
+    this.macdS = [];
+    this.atrS = null;
+    this.fmtDec = -1;
     this.labels = [];
     let pane = 1;
-    if (cfg.rsi) {
-      this.rsiS = this.osc(RSI_COL, pane, 30, 70);
+    if (this.eff('rsi')) {
+      this.rsiS = this.osc(this.col('rsi', RSI_COL), pane, 30, 70, this.wid('rsi', 1));
       this.decor(this.rsiS, pane++, `RSI ${cfg.rsiLen}`, [30, 70]);
     }
-    if (cfg.stoch) {
-      this.stS = [this.osc(K_COL, pane, 20, 80), this.osc(D_COL, pane, 20, 80)];
-      this.decor(this.stS[0], pane, `Stoch ${cfg.k} ${cfg.smooth} ${cfg.d}`, [20, 80]);
+    if (this.eff('stoch')) {
+      this.stS = [this.osc(this.col('stoch', K_COL), pane, 20, 80, this.wid('stoch', 1)), this.osc(D_COL, pane, 20, 80, this.wid('stoch', 1))];
+      this.decor(this.stS[0], pane++, `Stoch ${cfg.k} ${cfg.smooth} ${cfg.d}`, [20, 80]);
+    }
+    if (this.eff('macd')) {
+      // Histogram dulu supaya garis MACD/sinyal tergambar di atasnya.
+      const hist = this.chart.addSeries(
+        HistogramSeries,
+        { priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } },
+        pane,
+      );
+      this.macdS = [hist, this.paneLine(this.col('macd', MACD_COL), pane, this.wid('macd', 1)), this.paneLine(MACD_SIG, pane, this.wid('macd', 1))];
+      this.decor(this.macdS[1] as ISeriesApi<'Line'>, pane++, `MACD ${cfg.macdFast} ${cfg.macdSlow} ${cfg.macdSignal}`, [0]);
+    }
+    if (this.eff('atr')) {
+      this.atrS = this.paneLine(this.col('atr', ATR_COL), pane, this.wid('atr', 1));
+      this.decor(this.atrS, pane++, `ATR ${cfg.atrLen}`, []);
+    }
+    const paneKeys = IND_META.filter(m => m.pane && this.eff(m.key)).map(m => m.key)
+      .sort((a, b) => (cfg.order?.indexOf(a) ?? 99) - (cfg.order?.indexOf(b) ?? 99));
+    for (const k of paneKeys) {
+      const meta = metaOf(k)!;
+      const series: Array<ISeriesApi<'Line'> | ISeriesApi<'Histogram'>> = [];
+      const nSeries = SERIES_N[k] || 1;
+      for (let j = 0; j < nSeries; j++) {
+        if (meta.hist === j) {
+          series.push(this.chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: !!cfg.pin?.[k], priceFormat: { type: 'price', precision: 2, minMove: 0.01 } }, pane));
+        } else {
+          const line = meta.bands && meta.bands.length === 2
+            ? this.osc(GEN_COL[j % GEN_COL.length], pane, Math.min(...meta.bands), Math.max(...meta.bands), this.wid(k, 1))
+            : this.paneLine(j === 0 ? this.col(k, GEN_COL[0]) : GEN_COL[j % GEN_COL.length], pane, this.wid(k, 1));
+          line.applyOptions({ lastValueVisible: !!cfg.pin?.[k] });
+          series.push(line);
+        }
+      }
+      this.genS.set(k, series);
+      const first = series.find(x => x !== series[meta.hist ?? -1]) as ISeriesApi<'Line'> | undefined;
+      if (first) this.decor(first, pane, `${meta.name.split(' (')[0]} ${paramsOf(meta, cfg.p?.[k]).join(' ')}`.trim(), meta.bands || []);
+      pane++;
     }
     this.chart.panes().forEach((p, i) => p.setStretchFactor(i ? 1 : 4));
   }
 
-  private osc(color: string, pane: number, lo: number, hi: number): ISeriesApi<'Line'> {
+  private osc(color: string, pane: number, lo: number, hi: number, width = 1): ISeriesApi<'Line'> {
     return this.chart.addSeries(
       LineSeries,
       {
         color,
-        lineWidth: 1,
+        lineWidth: width as 1 | 2 | 3 | 4,
         priceLineVisible: false,
         priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
         autoscaleInfoProvider: (orig: () => any) => {
@@ -107,6 +253,15 @@ export class Indicators {
           return { priceRange: { minValue: Math.min(r?.minValue ?? lo, lo), maxValue: Math.max(r?.maxValue ?? hi, hi) } };
         },
       },
+      pane,
+    );
+  }
+
+  /** Garis pane tanpa rentang paksa (MACD/ATR: autoskala bebas). */
+  private paneLine(color: string, pane: number, width = 1): ISeriesApi<'Line'> {
+    return this.chart.addSeries(
+      LineSeries,
+      { color, lineWidth: width as 1 | 2 | 3 | 4, priceLineVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } },
       pane,
     );
   }
@@ -124,16 +279,86 @@ export class Indicators {
   private compute(cs: Candle[]): void {
     const g = this.cfg;
     const c = cs.map(x => x.close);
-    this.emaV = g.ema ? g.emaLens.map(n => ema(c, n)) : [];
-    this.rsiV = g.rsi ? rsi(c, g.rsiLen) : [];
-    this.kd = g.stoch ? stoch(cs, g.k, g.smooth, g.d) : [[], []];
-    this.lines.set(this.emaV);
+    this.emaV = this.shown('ema') ? g.emaLens.map(n => ema(c, n)) : [];
+    this.smaV = this.shown('sma') ? g.smaLens.map(n => sma(c, n)) : [];
+    this.bbV = this.shown('bb') ? bollinger(c, g.bbLen, g.bbMult) : [[], [], []];
+    this.vwapV = this.shown('vwap') ? vwap(cs) : [];
+    this.rsiV = this.shown('rsi') ? rsi(c, g.rsiLen) : [];
+    this.kd = this.shown('stoch') ? stoch(cs, g.k, g.smooth, g.d) : [[], []];
+    this.macdV = this.shown('macd') ? macd(c, g.macdFast, g.macdSlow, g.macdSignal) : [[], [], []];
+    this.atrV = this.shown('atr') ? atr(cs, g.atrLen) : [];
+    const out: OLine[] = [
+      ...(this.eff('ema') ? this.emaV.map((vals, n) => ({ vals, color: this.col('ema', EMA_COL[n % EMA_COL.length]), width: this.wid('ema') })) : []),
+      ...(this.eff('sma') ? this.smaV.map((vals, n) => ({ vals, color: this.col('sma', SMA_COL[n % SMA_COL.length]), width: this.wid('sma') })) : []),
+    ];
+    if (this.eff('bb')) {
+      out.push({ vals: this.bbV[0], color: this.col('bb', BB_COL), width: this.wid('bb', 1) });
+      out.push({ vals: this.bbV[1], color: BB_MID, width: this.wid('bb', 1) });
+      out.push({ vals: this.bbV[2], color: this.col('bb', BB_COL), width: this.wid('bb', 1) });
+    }
+    if (this.eff('vwap')) {
+      const breaks = new Set<number>();
+      for (let i = 1; i < cs.length; i++) if (Math.floor(cs[i].time / 86400000) !== Math.floor(cs[i - 1].time / 86400000)) breaks.add(i);
+      out.push({ vals: this.vwapV, color: this.col('vwap', VWAP_COL), width: this.wid('vwap', 1.5), breaks });
+    }
+    const bands: Array<{ up: Vals; lo: Vals; color?: string }> = this.eff('bb') ? [{ up: this.bbV[0], lo: this.bbV[2] }] : [];
+    this.genV.clear();
+    for (const meta of IND_META) {
+      if (!this.shown(meta.key)) continue;
+      const vals = computeInd(meta.key, cs, g.p?.[meta.key]);
+      this.genV.set(meta.key, vals);
+      if (!meta.pane && this.eff(meta.key)) {
+        vals.forEach((v, j) => out.push({
+          vals: v,
+          color: j === 0 ? this.col(meta.key, GEN_COL[0]) : GEN_COL[j % GEN_COL.length],
+          width: this.wid(meta.key, 1),
+          points: meta.points,
+          sparse: meta.sparse,
+        }));
+        if (meta.fill && vals[meta.fill[0]] && vals[meta.fill[1]]) bands.push({ up: vals[meta.fill[0]], lo: vals[meta.fill[1]] });
+      }
+    }
+    if (g.scriptOn && g.script) {
+      try { out.push({ vals: evalScript(g.script, cs), color: '#FFCA28', width: 1.5 }); } catch { /* ekspresi rusak: tidak digambar */ }
+    }
+    this.lines.set(out, bands);
+  }
+
+  /** Samakan desimal sumbu MACD/ATR dengan besar nilai terakhir (sekali per perubahan orde). */
+  private syncFmt(i: number): void {
+    if (!this.macdS.length && !this.atrS) return;
+    const dec = Math.max(paneDec(this.macdV[0][i]), paneDec(this.atrV[i]));
+    if (dec === this.fmtDec) return;
+    this.fmtDec = dec;
+    const priceFormat = { type: 'price' as const, precision: dec, minMove: Math.pow(10, -dec) };
+    for (const s of this.macdS) s.applyOptions({ priceFormat });
+    this.atrS?.applyOptions({ priceFormat });
+  }
+
+  private histPoint(c: Candle, v: number | undefined) {
+    const time = Math.floor(c.time / 1000) as UTCTimestamp;
+    return v === undefined ? { time } : { time, value: v, color: v >= 0 ? HIST_UP : HIST_DN };
   }
 
   setData(cs: Candle[]): void {
     this.compute(cs);
     this.rsiS?.setData(cs.map((c, i) => point(c, this.rsiV[i])));
     this.stS.forEach((s, j) => s.setData(cs.map((c, i) => point(c, this.kd[j][i]))));
+    if (this.macdS.length) {
+      (this.macdS[0] as ISeriesApi<'Histogram'>).setData(cs.map((c, i) => this.histPoint(c, this.macdV[2][i])));
+      (this.macdS[1] as ISeriesApi<'Line'>).setData(cs.map((c, i) => point(c, this.macdV[0][i])));
+      (this.macdS[2] as ISeriesApi<'Line'>).setData(cs.map((c, i) => point(c, this.macdV[1][i])));
+    }
+    this.atrS?.setData(cs.map((c, i) => point(c, this.atrV[i])));
+    for (const [k, series] of this.genS) {
+      const meta = metaOf(k)!;
+      series.forEach((ser, j) => {
+        const vals = this.genV.get(k)?.[j] || [];
+        if (meta.hist === j) (ser as ISeriesApi<'Histogram'>).setData(cs.map((c, i) => this.histPoint(c, vals[i])));
+        else (ser as ISeriesApi<'Line'>).setData(cs.map((c, i) => point(c, vals[i])));
+      });
+    }
+    if (cs.length) this.syncFmt(cs.length - 1);
   }
 
   /** i = bar terakhir / bar baru, sama dengan yang dikirim ke seri harga. */
@@ -141,15 +366,55 @@ export class Indicators {
     this.compute(cs);
     this.rsiS?.update(point(cs[i], this.rsiV[i]));
     this.stS.forEach((s, j) => s.update(point(cs[i], this.kd[j][i])));
+    if (this.macdS.length) {
+      (this.macdS[0] as ISeriesApi<'Histogram'>).update(this.histPoint(cs[i], this.macdV[2][i]));
+      (this.macdS[1] as ISeriesApi<'Line'>).update(point(cs[i], this.macdV[0][i]));
+      (this.macdS[2] as ISeriesApi<'Line'>).update(point(cs[i], this.macdV[1][i]));
+    }
+    this.atrS?.update(point(cs[i], this.atrV[i]));
+    for (const [k, series] of this.genS) {
+      const meta = metaOf(k)!;
+      series.forEach((ser, j) => {
+        const v = this.genV.get(k)?.[j]?.[i];
+        if (meta.hist === j) (ser as ISeriesApi<'Histogram'>).update(this.histPoint(cs[i], v));
+        else (ser as ISeriesApi<'Line'>).update(point(cs[i], v));
+      });
+    }
+    this.syncFmt(i);
   }
 
   legend(i: number, dec: number): string {
+    const g = this.cfg;
     const val = (v: number | undefined, color: string, d: number) => `<b style="color:${color}">${v === undefined ? '–' : fmtNum(v, d)}</b>`;
-    const row = (body: string) => (body ? `<div>${body}</div>` : '');
+    const ico = (path: string) => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+    const EYE = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+    const EYEOFF = '<path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.9M6.6 6.9C3.6 8.7 2 12 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/>';
+    const GEAR = '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/>';
+    const TRASH = '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>';
+    const NAMES = { ema: 'EMA', sma: 'SMA', bb: 'Bollinger Bands', vwap: 'VWAP', rsi: 'RSI', stoch: 'Stochastic', macd: 'MACD', atr: 'ATR' } as Record<IndKey, string>;
+    for (const m of IND_META) NAMES[m.key] = m.name;
+    const row = (k: IndKey, body: string): string => {
+      if (!this.shown(k)) return '';
+      const hidden = !!g.hide?.[k];
+      const btn = (act: string, label: string, path: string) =>
+        `<button class="lg-act${act === 'eye' && hidden ? ' off' : ''}" data-ind-act="${act}" data-ind-key="${k}" aria-label="${label} ${NAMES[k]}" title="${label} ${NAMES[k]}">${ico(path)}</button>`;
+      return `<div class="lg-row${hidden ? ' dim' : ''}">${body}${btn('eye', hidden ? 'Show' : 'Hide', hidden ? EYEOFF : EYE)}${btn('gear', 'Settings', GEAR)}${btn('trash', 'Remove', TRASH)}</div>`;
+    };
+    const hist = this.macdV[2][i];
     return (
-      row(this.emaV.map((v, n) => `<span><i>EMA ${this.cfg.emaLens[n]}</i>${val(v[i], EMA_COL[n % EMA_COL.length], dec)}</span>`).join('')) +
-      row(this.cfg.rsi ? `<span><i>RSI ${this.cfg.rsiLen}</i>${val(this.rsiV[i], RSI_COL, 2)}</span>` : '') +
-      row(this.cfg.stoch ? `<span><i>Stoch</i>${val(this.kd[0][i], K_COL, 2)}${val(this.kd[1][i], D_COL, 2)}</span>` : '')
+      row('ema', this.emaV.map((v, n) => `<span><i>EMA ${g.emaLens[n]}</i>${val(v[i], this.col('ema', EMA_COL[n % EMA_COL.length]), dec)}</span>`).join('')) +
+      row('sma', this.smaV.map((v, n) => `<span><i>SMA ${g.smaLens[n]}</i>${val(v[i], this.col('sma', SMA_COL[n % SMA_COL.length]), dec)}</span>`).join('')) +
+      row('bb', `<span><i>BB ${g.bbLen} ${g.bbMult}</i>${val(this.bbV[0][i], this.col('bb', BB_COL), dec)}${val(this.bbV[1][i], BB_MID, dec)}${val(this.bbV[2][i], this.col('bb', BB_COL), dec)}</span>`) +
+      row('vwap', `<span><i>VWAP</i>${val(this.vwapV[i], this.col('vwap', VWAP_COL), dec)}</span>`) +
+      row('rsi', `<span><i>RSI ${g.rsiLen}</i>${val(this.rsiV[i], this.col('rsi', RSI_COL), 2)}</span>`) +
+      row('stoch', `<span><i>Stoch</i>${val(this.kd[0][i], this.col('stoch', K_COL), 2)}${val(this.kd[1][i], D_COL, 2)}</span>`) +
+      row('macd', `<span><i>MACD ${g.macdFast} ${g.macdSlow} ${g.macdSignal}</i>${val(this.macdV[0][i], this.col('macd', MACD_COL), dec)}${val(this.macdV[1][i], MACD_SIG, dec)}${val(hist, hist !== undefined && hist < 0 ? '#F23645' : '#089981', dec)}</span>`) +
+      row('atr', `<span><i>ATR ${g.atrLen}</i>${val(this.atrV[i], this.col('atr', ATR_COL), dec)}</span>`) +
+      IND_META.map(meta => {
+        const vals = this.genV.get(meta.key) || [];
+        const label = `${meta.name.split(' (')[0]} ${paramsOf(meta, g.p?.[meta.key]).join(' ')}`.trim();
+        return row(meta.key, `<span><i>${label}</i>${vals.map((v, j) => val(v[i], j === 0 ? this.col(meta.key, GEN_COL[0]) : GEN_COL[j % GEN_COL.length], meta.dec ?? dec)).join('')}</span>`);
+      }).join('')
     );
   }
 }

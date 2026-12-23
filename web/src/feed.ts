@@ -58,7 +58,7 @@ export class Feed {
     this.failing = false;
     this.setStatus('loading');
     try {
-      const cs = await EXCHANGES[m.ex].candles(m, tf, {});
+      const cs = clean(await EXCHANGES[m.ex].candles(m, tf, {}));
       if (gen !== this.gen) return;
       if (!cs.length) throw new Error('Tidak ada data candle');
       this.candles = cs;
@@ -95,7 +95,7 @@ export class Feed {
       const before = this.candles[0].time;
       const cs = await EXCHANGES[m.ex].candles(m, tf, { before });
       if (gen !== this.gen) return;
-      const fresh = cs.filter(c => c.time < before);
+      const fresh = clean(cs).filter(c => c.time < before);
       if (!fresh.length) {
         this.older = 'done';
         return;
@@ -227,7 +227,14 @@ export class Feed {
       }
       let i = lastIdx;
       while (i >= 0 && cs[i].time > r.time) i--;
-      if (i < 0 || cs[i].time !== r.time) continue;
+      if (i < 0) continue;
+      if (cs[i].time !== r.time) {
+        // bar yang hilang di tengah (lompatan tick melewati batas grup): sisipkan, chart gambar ulang
+        cs.splice(i + 1, 0, { ...r });
+        changed = true;
+        this.needRefresh = true;
+        continue;
+      }
       const l = cs[i];
       if (i === lastIdx && this.lastTickAt > t0) {
         // ada tick yang lebih baru dari permintaan ini: pertahankan close lokal, lebarkan high/low
@@ -301,4 +308,14 @@ export class Feed {
     this.status = s;
     this.onStatus(s, msg);
   }
+}
+
+/** Urut naik + tanpa duplikat waktu (hasil agregasi/paging tidak boleh menggeser bar yang sudah ada). */
+function clean(cs: Candle[]): Candle[] {
+  const out: Candle[] = [];
+  for (const c of [...cs].sort((a, b) => a.time - b.time)) {
+    if (out.length && out[out.length - 1].time === c.time) out[out.length - 1] = c;
+    else out.push(c);
+  }
+  return out;
 }

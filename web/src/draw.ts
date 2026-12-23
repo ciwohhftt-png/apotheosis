@@ -1,7 +1,11 @@
 import { cacheGet, cacheSet } from './store';
 import type { Candle, TF } from './types';
 
-export type DrawKind = 'trend' | 'extended' | 'arrow' | 'ray' | 'hline' | 'vline' | 'rect' | 'channel' | 'fib' | 'fibext' | 'measure' | 'text' | 'long' | 'short' | 'brush' | 'circle' | 'zoom';
+export type DrawKind =
+  | 'trend' | 'extended' | 'arrow' | 'ray' | 'hline' | 'vline' | 'rect' | 'channel' | 'fib' | 'fibext' | 'measure' | 'text' | 'long' | 'short' | 'brush' | 'circle' | 'zoom'
+  | 'hray' | 'path' | 'polyline' | 'triangle' | 'curve' | 'ellipse' | 'pitchfork' | 'xabcd' | 'abcd' | 'cypher' | 'headshoulders' | 'elliott' | 'elliottabc'
+  | 'sticker' | 'note' | 'pricelabel' | 'volprofile' | 'fibchannel' | 'regression'
+  | 'trendangle' | 'crossline' | 'flattopbottom' | 'disjointchannel' | 'fibtimezone' | 'fibspeedfan' | 'fibcircles' | 'fibarcs' | 'fibwedge' | 'pitchfan' | 'gannbox' | 'gannfan' | 'threedrives' | 'cycliclines' | 'timecycles' | 'sine' | 'forecast' | 'projection' | 'anchoredvwap' | 'anchoredvolprofile' | 'pricerange' | 'daterange' | 'datepricerange' | 'rotatedrect' | 'doublecurve' | 'highlighter' | 'arrowup' | 'arrowdown' | 'anchoredtext' | 'anchorednote' | 'callout' | 'balloon' | 'signpost' | 'flag' | 'table';
 
 /** t = detik UTC (bebas TF), p = harga. */
 export interface DPt {
@@ -17,6 +21,10 @@ export interface DStyle {
   dash?: number;
   /** false = rect/channel tanpa isi. */
   fill?: boolean;
+  /** 0..1; kosong = 1 (penuh). */
+  opacity?: number;
+  /** Ukuran huruf px (text/note/sticker/pricelabel); kosong = bawaan alat. */
+  size?: number;
 }
 
 export interface Drawing {
@@ -31,12 +39,23 @@ export interface Drawing {
   hide?: boolean;
   /** Jumlah TP (posisi Long/Short); kosong = TP_DEF. */
   tps?: number;
+  /** Hanya tampil di TF ini (id TF, mis. '15m'); kosong/kosong-array = semua TF. */
+  vis?: string[];
 }
 
-/** Jumlah titik tiap alat. */
-export const NEED: Record<DrawKind, number> = { trend: 2, extended: 2, arrow: 2, ray: 2, hline: 1, vline: 1, rect: 2, channel: 3, fib: 2, fibext: 3, measure: 2, text: 1, long: 2, short: 2, brush: 2, circle: 2, zoom: 2 };
+/** Jumlah titik tiap alat (path/polyline/brush: NEED = minimal, jumlah bebas). */
+export const NEED: Record<DrawKind, number> = {
+  trend: 2, extended: 2, arrow: 2, ray: 2, hline: 1, vline: 1, rect: 2, channel: 3, fib: 2, fibext: 3, measure: 2, text: 1, long: 2, short: 2, brush: 2, circle: 2, zoom: 2,
+  hray: 1, path: 2, polyline: 2, triangle: 3, curve: 3, ellipse: 2, pitchfork: 3, xabcd: 5, abcd: 4, cypher: 5, headshoulders: 5, elliott: 5, elliottabc: 3,
+  sticker: 1, note: 1, pricelabel: 1, volprofile: 2, fibchannel: 3, regression: 2,
+  trendangle: 2, crossline: 1, flattopbottom: 3, disjointchannel: 4, fibtimezone: 2, fibspeedfan: 2, fibcircles: 2, fibarcs: 2, fibwedge: 3, pitchfan: 3, gannbox: 2, gannfan: 2, threedrives: 7, cycliclines: 2, timecycles: 2, sine: 2, forecast: 2, projection: 3, anchoredvwap: 1, anchoredvolprofile: 1, pricerange: 2, daterange: 2, datepricerange: 2, rotatedrect: 3, doublecurve: 4, highlighter: 2, arrowup: 1, arrowdown: 1, anchoredtext: 2, anchorednote: 2, callout: 2, balloon: 2, signpost: 1, flag: 1, table: 1,
+};
 /** Brush: jumlah titik bebas, NEED = minimal. */
 export const BRUSH_MAX = 300;
+/** Path/polyline: titik bebas ketuk-ketuk, NEED = minimal. */
+export const PATH_MAX = 60;
+export const isVarPts = (k: DrawKind): boolean => k === 'brush' || k === 'highlighter' || k === 'path' || k === 'polyline';
+export const maxPts = (k: DrawKind): number => (k === 'brush' || k === 'highlighter' ? BRUSH_MAX : PATH_MAX);
 
 export const MAX_DRAW = 200;
 const MAX_UNDO = 50;
@@ -118,6 +137,72 @@ export function spanText(sec: number): string {
   return out.length ? out.join(' ') : '0m';
 }
 
+/* ---------------- profil volume + regresi (murni, dites unit) ---------------- */
+
+export interface VolRow { lo: number; hi: number; vol: number }
+export interface VolProfile { lo: number; hi: number; rows: VolRow[]; max: number; total: number; poc: number }
+
+/**
+ * Profil volume rentang tetap: bar yang waktu bukanya di dalam [t0,t1] (detik, urutan bebas).
+ * Volume tiap bar dibagi ke baris harga sebanding tumpang-tindih [low,high] bar dengan barisnya
+ * (high==low: semua ke baris yang memuat harga itu). poc = indeks baris volume terbesar (-1 bila total 0).
+ */
+export function volProfile(bars: Candle[], t0: number, t1: number, nRows = 24): VolProfile | null {
+  const a = Math.min(t0, t1) * 1000;
+  const b = Math.max(t0, t1) * 1000;
+  const inR = bars.filter(c => c.time >= a && c.time <= b);
+  if (!inR.length) return null;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const c of inR) { lo = Math.min(lo, c.low); hi = Math.max(hi, c.high); }
+  if (!(hi > lo)) { const pad = Math.abs(lo) * 0.001 || 1; lo -= pad; hi += pad; }
+  const n = Math.max(1, Math.min(60, Math.floor(nRows) || 24));
+  const step = (hi - lo) / n;
+  const rows: VolRow[] = Array.from({ length: n }, (_, i) => ({ lo: lo + i * step, hi: lo + (i + 1) * step, vol: 0 }));
+  let total = 0;
+  for (const c of inR) {
+    const v = Number.isFinite(c.volume) && c.volume > 0 ? c.volume : 0;
+    if (!v) continue;
+    total += v;
+    if (!(c.high > c.low)) {
+      const i = Math.max(0, Math.min(n - 1, Math.floor((c.low - lo) / step)));
+      rows[i].vol += v;
+      continue;
+    }
+    for (let i = 0; i < n; i++) {
+      const ov = Math.min(c.high, rows[i].hi) - Math.max(c.low, rows[i].lo);
+      if (ov > 0) rows[i].vol += (v * ov) / (c.high - c.low);
+    }
+  }
+  let max = 0;
+  let poc = -1;
+  rows.forEach((r, i) => { if (r.vol > max) { max = r.vol; poc = i; } });
+  return { lo, hi, rows, max, total, poc };
+}
+
+export interface Regression { /** Harga garis regresi di t awal / t akhir rentang. */ a: number; b: number; /** Simpangan baku residual (populasi). */ sd: number; n: number; slope: number }
+
+/** Regresi linear close terhadap waktu (bar dalam [t0,t1] detik); null bila < 2 bar. */
+export function regression(bars: Candle[], t0: number, t1: number): Regression | null {
+  const lo = Math.min(t0, t1);
+  const hi = Math.max(t0, t1);
+  const inR = bars.filter(c => c.time / 1000 >= lo && c.time / 1000 <= hi);
+  const n = inR.length;
+  if (n < 2) return null;
+  let mx = 0;
+  let my = 0;
+  for (const c of inR) { mx += c.time / 1000 - lo; my += c.close; }
+  mx /= n; my /= n;
+  let sxx = 0;
+  let sxy = 0;
+  for (const c of inR) { const dx = c.time / 1000 - lo - mx; sxx += dx * dx; sxy += dx * (c.close - my); }
+  const slope = sxx > 0 ? sxy / sxx : 0;
+  const at = (t: number): number => my + slope * (t - lo - mx);
+  let ss = 0;
+  for (const c of inR) { const r = c.close - at(c.time / 1000); ss += r * r; }
+  return { a: at(lo), b: at(hi), sd: Math.sqrt(ss / n), n, slope };
+}
+
 /* ---------------- model + simpan + undo/redo ---------------- */
 
 function cleanStyle(v: unknown): DStyle | undefined {
@@ -128,14 +213,25 @@ function cleanStyle(v: unknown): DStyle | undefined {
   if ([1, 2, 3, 4].includes(s.width as number)) o.width = s.width;
   if ([0, 1, 2].includes(s.dash as number)) o.dash = s.dash;
   if (typeof s.fill === 'boolean') o.fill = s.fill;
+  if (typeof s.opacity === 'number' && Number.isFinite(s.opacity)) o.opacity = Math.max(0, Math.min(1, s.opacity));
+  if (typeof s.size === 'number' && Number.isFinite(s.size)) o.size = Math.max(10, Math.min(48, Math.round(s.size)));
   return Object.keys(o).length ? o : undefined;
 }
 
-function sanitize(a: unknown): Drawing[] {
+/** vis hanya id TF yang masuk akal ('15m','1D','1W','1M', juga TF kustom '45m'/'2D'); kosong = semua TF. */
+function cleanVis(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out = [...new Set(v.filter((x): x is string => typeof x === 'string' && /^\d{1,3}[mDhWM]$/.test(x)))].slice(0, 30);
+  return out.length ? out : undefined;
+}
+
+export function sanitizeDrawings(a: unknown): Drawing[] {
   if (!Array.isArray(a)) return [];
   const out: Drawing[] = [];
   for (const d of a) {
-    if (!d || typeof d.id !== 'string' || !Object.prototype.hasOwnProperty.call(NEED, d.kind) || !Array.isArray(d.pts) || (d.kind === 'brush' ? d.pts.length < 2 || d.pts.length > BRUSH_MAX : d.pts.length !== NEED[d.kind as DrawKind]) || d.kind === 'zoom') continue;
+    if (!d || typeof d.id !== 'string' || !Object.prototype.hasOwnProperty.call(NEED, d.kind) || !Array.isArray(d.pts) || d.kind === 'zoom') continue;
+    const k = d.kind as DrawKind;
+    if (isVarPts(k) ? d.pts.length < NEED[k] || d.pts.length > maxPts(k) : d.pts.length !== NEED[k]) continue;
     if (!d.pts.every((p: DPt) => p && Number.isFinite(p.t) && Number.isFinite(p.p))) continue;
     const o: Drawing = { id: d.id, kind: d.kind, pts: d.pts.map((p: DPt) => ({ t: p.t, p: p.p })) };
     if (typeof d.txt === 'string') o.txt = d.txt.slice(0, 200);
@@ -144,6 +240,8 @@ function sanitize(a: unknown): Drawing[] {
     if (d.lock === true) o.lock = true;
     if (d.hide === true) o.hide = true;
     if ([1, 2, 3, 4].includes(d.tps)) o.tps = d.tps;
+    const vis = cleanVis(d.vis);
+    if (vis) o.vis = vis;
     out.push(o);
     if (out.length >= MAX_DRAW) break;
   }
@@ -172,7 +270,7 @@ export class DrawStore {
   setSymbol(key: string): void {
     if (key === this.key) return;
     this.key = key;
-    this.items = sanitize(this.book()[key]);
+    this.items = sanitizeDrawings(this.book()[key]);
     this.un = [];
     this.re = [];
     this.onChange();
@@ -220,7 +318,7 @@ export class DrawStore {
     const s = this.un.pop();
     if (s === undefined) return false;
     this.re.push(JSON.stringify(this.items));
-    this.items = sanitize(JSON.parse(s));
+    this.items = sanitizeDrawings(JSON.parse(s));
     this.commit();
     return true;
   }
@@ -230,7 +328,19 @@ export class DrawStore {
     if (s === undefined) return false;
     this.un.push(JSON.stringify(this.items));
     if (this.un.length > MAX_UNDO) this.un.shift();
-    this.items = sanitize(JSON.parse(s));
+    this.items = sanitizeDrawings(JSON.parse(s));
+    this.commit();
+    return true;
+  }
+
+  /** Urutan tumpukan = urutan array: pindah ke paling atas (akhir) / paling bawah (awal). Bisa di-undo. */
+  reorder(id: string, to: 'front' | 'back'): boolean {
+    const i = this.items.findIndex(d => d.id === id);
+    if (i < 0 || (to === 'front' && i === this.items.length - 1) || (to === 'back' && i === 0)) return false;
+    this.checkpoint();
+    const [d] = this.items.splice(i, 1);
+    if (to === 'front') this.items.push(d);
+    else this.items.unshift(d);
     this.commit();
     return true;
   }

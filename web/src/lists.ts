@@ -130,6 +130,17 @@ export function toggleFlag(s: ListSt, key: string): boolean {
   return s.flags.includes(key);
 }
 
+/* ---- grup tampilan watchlist: pisah perpetual / spot (urutan di dalam grup dipertahankan) ---- */
+export type SymGroup = 'perp' | 'spot';
+export function groupKeys(keys: string[]): Array<{ id: SymGroup; label: string; keys: string[] }> {
+  const perp = keys.filter(k => parseKey(k)?.type === 'perp');
+  const spot = keys.filter(k => parseKey(k)?.type !== 'perp');
+  const out: Array<{ id: SymGroup; label: string; keys: string[] }> = [];
+  if (perp.length) out.push({ id: 'perp', label: 'Perpetual', keys: perp });
+  if (spot.length) out.push({ id: 'spot', label: 'Spot', keys: spot });
+  return out;
+}
+
 /* ---- urutan tabel watchlist laptop (F6): hanya urutan TAMPILAN, daftar tersimpan tidak berubah ---- */
 export type SortCol = 'sym' | 'last' | 'chg';
 

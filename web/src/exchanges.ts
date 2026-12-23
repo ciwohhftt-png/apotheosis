@@ -1,4 +1,5 @@
 import { getJSON } from './net';
+import { aggregateCandles, baseFor, supportsTf, tokenFor } from './tf';
 import type { Candle, ExId, Market, MType, Ticker, TF } from './types';
 import type { WsSpec } from './ws';
 
@@ -43,6 +44,137 @@ function bitgetData(j: any): any {
   return j.data;
 }
 
+/* --------------------------- agregasi TF --------------------------- */
+
+type RawCandles = (m: Market, tf: TF, o: { before?: number; limit: number }) => Promise<Candle[]>;
+
+const MAX_PAGES = 32; // batas permintaan base per panggilan candles() agregasi
+
+/**
+ * Ambil `want` candle base (terbaru, atau yang lebih lama dari `before`), paging melewati batas
+ * limit bursa (Bybit 1000, Bitget riwayat 200). Halaman lama diambil paralel per 4 dengan batas
+ * waktu hasil hitungan (aman: langkah = ukuran halaman nyata x interval base, jadi tidak ada bar
+ * yang terlewati; duplikat dibuang). truncated=true bila berhenti karena want/batas halaman dan
+ * riwayat lebih lama mungkin masih ada (grup kiri bisa parsial). Halaman kosong = riwayat habis.
+ */
+async function fetchBase(raw: RawCandles, m: Market, base: TF, want: number, before?: number): Promise<{ bars: Candle[]; truncated: boolean }> {
+  const histMax = m.ex === 'bybit' ? 1000 : 200;
+  const stepMs = base.unit === 'M' ? 28 * 864e5 : base.ms; // bulan terpendek, supaya langkah paralel tidak melompati bar
+  const byTime = new Map<number, Candle>();
+  let pages = 0;
+  let oldest = Infinity;
+  const add = (cs: Candle[]): number => {
+    let fresh = 0;
+    for (const c of cs) {
+      if (before != null && c.time >= before) continue;
+      if (!byTime.has(c.time)) fresh++;
+      byTime.set(c.time, c);
+      if (c.time < oldest) oldest = c.time;
+    }
+    return fresh;
+  };
+
+  const first = await raw(m, base, { before, limit: Math.min(want, before != null ? histMax : 1000) });
+  pages++;
+  add(first);
+  if (!first.length) return { bars: [], truncated: false };
+  if (byTime.size >= want) return { bars: sorted(byTime), truncated: true };
+
+  // Satu halaman lama sekuensial dulu: ukuran halamannya nyata (bisa di bawah limit bila server membatasi)
+  let pageSize = 0;
+  while (byTime.size < want && pages < MAX_PAGES) {
+    if (!pageSize) {
+      let cs: Candle[];
+      try {
+        cs = await raw(m, base, { before: oldest, limit: histMax });
+      } catch (e) {
+        if (!byTime.size) throw e;
+        return { bars: sorted(byTime), truncated: true };
+      }
+      pages++;
+      if (!cs.length || !add(cs)) return { bars: sorted(byTime), truncated: false }; // riwayat habis
+      pageSize = cs.length;
+      continue;
+    }
+    const need = Math.ceil((want - byTime.size) / pageSize);
+    const batch = Math.min(4, need, MAX_PAGES - pages);
+    const bounds = Array.from({ length: batch }, (_, k) => oldest - k * pageSize * stepMs);
+    const res = await Promise.allSettled(bounds.map(b => raw(m, base, { before: b, limit: histMax })));
+    pages += batch;
+    let fresh = 0;
+    let exhausted = false;
+    let ok = 0;
+    for (const r of res) {
+      if (r.status !== 'fulfilled') continue;
+      ok++;
+      fresh += add(r.value);
+      if (r.value.length < pageSize) exhausted = true; // halaman pendek/kosong: tidak ada lagi yang lebih lama dari batasnya
+    }
+    if (!ok) return { bars: sorted(byTime), truncated: true }; // semua gagal: pakai yang sudah ada
+    if (exhausted || !fresh) return { bars: sorted(byTime), truncated: false };
+  }
+  return { bars: sorted(byTime), truncated: byTime.size >= want || pages >= MAX_PAGES };
+}
+
+const sorted = (byTime: Map<number, Candle>): Candle[] => [...byTime.values()].sort((a, b) => a.time - b.time);
+
+/**
+ * Candle TF apa pun: native langsung dari bursa, selain itu agregasi base native terbesar.
+ * Muat awal ~1000 bar hasil, loadOlder ~200 bar hasil, limit N = N bar hasil (base diambil
+ * rasio*(N+1) supaya N bar terakhir grupnya utuh di tepi kiri).
+ */
+async function candlesWith(raw: RawCandles, m: Market, tf: TF, o: CandleOpts): Promise<Candle[]> {
+  if (tokenFor(tf, m.ex, m.type)) return raw(m, tf, { before: o.before, limit: o.limit ?? 1000 });
+  const plan = baseFor(tf, m.ex, m.type);
+  if (!plan) throw new Error(`Timeframe ${tf.id} not supported for this symbol`);
+  const want = o.limit != null ? plan.ratio * (o.limit + 1) : o.before != null ? Math.min(plan.ratio * 200, 4000) : Math.min(plan.ratio * 1001, 10000);
+  const { bars, truncated } = await fetchBase(raw, m, plan.base, want, o.before);
+  let agg = aggregateCandles(bars, tf, truncated);
+  if (o.before != null) agg = agg.filter(c => c.time < o.before!);
+  if (o.limit != null) agg = agg.slice(-o.limit);
+  else if (o.before == null) agg = agg.slice(-1000);
+  return agg;
+}
+
+const bybitRaw: RawCandles = async (m, tf, o) => {
+  const q = new URLSearchParams({
+    category: m.type === 'spot' ? 'spot' : 'linear',
+    symbol: m.id,
+    interval: tf.bybit!,
+    limit: String(o.limit),
+  });
+  if (o.before != null) q.set('end', String(o.before - 1)); // end inklusif
+  const r = bybitResult(await getJSON('/x/bybit/v5/market/kline?' + q.toString()));
+  // Bybit: terbaru dulu -> balik jadi urut naik
+  const cs = (r.list as string[][]).map(a => mk(a[0], a[1], a[2], a[3], a[4], a[5])).filter(valid).reverse();
+  return o.before != null ? cs.filter(c => c.time < o.before!) : cs;
+};
+
+const bitgetRaw: RawCandles = async (m, tf, o) => {
+  const spot = m.type === 'spot';
+  const g = (spot ? tf.bgS : tf.bgP)!;
+  const base = spot ? '/x/bitget/api/v2/spot/market/' : '/x/bitget/api/v2/mix/market/';
+  const common = `symbol=${encodeURIComponent(m.id)}&granularity=${g}` + (spot ? '' : '&productType=USDT-FUTURES');
+  // Tangga batas jumlah: kalau server menolak, coba lebih kecil.
+  const ladder = [...new Set(o.before != null ? [Math.min(o.limit, 200), 100] : [o.limit, 500, 200])].filter(x => x <= o.limit);
+  let lastErr: unknown;
+  for (const lim of ladder) {
+    const url =
+      o.before != null
+        ? `${base}history-candles?${common}&endTime=${o.before}&limit=${lim}`
+        : `${base}candles?${common}&limit=${lim}`;
+    try {
+      const rows = bitgetData(await getJSON(url, 1)) as string[][];
+      const cs = rows.map(a => mk(a[0], a[1], a[2], a[3], a[4], a[5])).filter(valid);
+      cs.sort((a, b) => a.time - b.time); // Bitget: urut naik
+      return o.before != null ? cs.filter(c => c.time < o.before!) : cs;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+};
+
 /* ------------------------------ Bybit v5 ------------------------------ */
 
 const bybit: Exchange = {
@@ -84,21 +216,9 @@ const bybit: Exchange = {
     return out;
   },
 
-  supports: (_m, tf) => !!tf.bybit,
+  supports: (m, tf) => supportsTf(tf, m.ex, m.type),
 
-  async candles(m, tf, o) {
-    const q = new URLSearchParams({
-      category: m.type === 'spot' ? 'spot' : 'linear',
-      symbol: m.id,
-      interval: tf.bybit!,
-      limit: String(o.limit ?? 1000),
-    });
-    if (o.before != null) q.set('end', String(o.before - 1)); // end inklusif
-    const r = bybitResult(await getJSON('/x/bybit/v5/market/kline?' + q.toString()));
-    // Bybit: terbaru dulu -> balik jadi urut naik
-    const cs = (r.list as string[][]).map(a => mk(a[0], a[1], a[2], a[3], a[4], a[5])).filter(valid).reverse();
-    return o.before != null ? cs.filter(c => c.time < o.before!) : cs;
-  },
+  candles: (m, tf, o) => candlesWith(bybitRaw, m, tf, o),
 
   ws(m) {
     return {
@@ -156,32 +276,9 @@ const bitget: Exchange = {
     return out;
   },
 
-  supports: (m, tf) => !!(m.type === 'spot' ? tf.bgS : tf.bgP),
+  supports: (m, tf) => supportsTf(tf, m.ex, m.type),
 
-  async candles(m, tf, o) {
-    const spot = m.type === 'spot';
-    const g = (spot ? tf.bgS : tf.bgP)!;
-    const base = spot ? '/x/bitget/api/v2/spot/market/' : '/x/bitget/api/v2/mix/market/';
-    const common = `symbol=${encodeURIComponent(m.id)}&granularity=${g}` + (spot ? '' : '&productType=USDT-FUTURES');
-    // Tangga batas jumlah: kalau server menolak, coba lebih kecil.
-    const ladder = o.before != null ? [200, 100] : o.limit != null ? [o.limit] : [1000, 500, 200];
-    let lastErr: unknown;
-    for (const lim of ladder) {
-      const url =
-        o.before != null
-          ? `${base}history-candles?${common}&endTime=${o.before}&limit=${lim}`
-          : `${base}candles?${common}&limit=${lim}`;
-      try {
-        const rows = bitgetData(await getJSON(url, 1)) as string[][];
-        const cs = rows.map(a => mk(a[0], a[1], a[2], a[3], a[4], a[5])).filter(valid);
-        cs.sort((a, b) => a.time - b.time); // Bitget: urut naik
-        return o.before != null ? cs.filter(c => c.time < o.before!) : cs;
-      } catch (e) {
-        lastErr = e;
-      }
-    }
-    throw lastErr;
-  },
+  candles: (m, tf, o) => candlesWith(bitgetRaw, m, tf, o),
 
   ws(m) {
     return {

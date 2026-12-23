@@ -13,10 +13,11 @@ import {
   PriceScaleMode,
   TickMarkType,
   createChart,
+  createSeriesMarkers,
   createTextWatermark,
 } from 'lightweight-charts';
-import type { IChartApi, ISeriesApi, Time, UTCTimestamp } from 'lightweight-charts';
-import type { IndCfg } from './indicators';
+import type { IChartApi, ISeriesApi, ISeriesPrimitive, Logical, Time, UTCTimestamp } from 'lightweight-charts';
+import type { IndCfg, IndKey } from './indicators';
 import { DrawStore } from './draw';
 import { DrawLayer } from './drawview';
 import { Indicators } from './indview';
@@ -25,14 +26,14 @@ import type { Prefs } from './chartset';
 import { AXIS_FS, LastBar } from './lastbar';
 import { MIN_VISIBLE, NEAR_EDGE, lowerBound } from './ranges';
 import { nextStart } from './tf';
-import type { Candle, ChartType, Market, TF } from './types';
+import type { Candle, ChartType, Market, ScaleMode, TF } from './types';
 import { EX_NAME, keyOf, nameOf } from './types';
 import { decimalsOf, fmtCompact, fmtNum, fmtPct, fmtPx, getNumFmt } from './util';
 
 export type ThemeName = 'dark' | 'light';
 
 export const THEMES = {
-  dark: { bg: '#000000', top: '#0D1422', mut: '#787B86', grid: '#141821', border: '#262626' },
+  dark: { bg: '#000000', top: '#000000', mut: '#8A8A8A', grid: '#161616', border: '#262626' },
   light: { bg: '#FFFFFF', top: '#FFFFFF', mut: '#787B86', grid: '#F0F3FA', border: '#E0E3EB' },
 } as const;
 
@@ -50,7 +51,7 @@ export interface ChartOpts {
   type: ChartType;
   vol: boolean;
   grid: boolean;
-  scale: 'auto' | 'log' | 'pct';
+  scale: ScaleMode;
   ind: IndCfg;
   /** Hitung mundur tutup bar di bawah label harga terakhir. */
   cd: boolean;
@@ -78,6 +79,19 @@ function mainDef(type: ChartType, k: CandleColors): [any, any] {
       return [BarSeries, { ...candleOpts(type, k), thinBars: false }];
     case 'line':
       return [LineSeries, { color: ACC, lineWidth: 2 }];
+    case 'step':
+      return [LineSeries, { color: ACC, lineWidth: 2, lineType: 1 }];
+    case 'markers':
+      return [LineSeries, { color: ACC, lineWidth: 2, pointMarkersVisible: true, pointMarkersRadius: 3 }];
+    case 'volcandles':
+      return [CandlestickSeries, { ...candleOpts(type, k), borderVisible: true }];
+    case 'hlcarea':
+      return [LineSeries, { color: ACC, lineWidth: 2 }];
+    case 'highlow':
+      // Seri utama tak terlihat (close): label/garis harga terakhir tetap di close; batang high-low digambar seri pendamping.
+      return [LineSeries, { color: ACC, lineWidth: 2, lineVisible: false, pointMarkersVisible: false, crosshairMarkerVisible: false }];
+    case 'columns':
+      return [HistogramSeries, { priceLineVisible: false }];
     case 'area':
       return [AreaSeries, { lineColor: ACC, topColor: 'rgba(41,98,255,0.28)', bottomColor: 'rgba(41,98,255,0.02)', lineWidth: 2 }];
     case 'baseline':
@@ -110,12 +124,63 @@ function haFrom(data: Candle[], ha: Candle[], from: number): void {
   }
 }
 
+/** Pita high-low untuk tipe HLC area: poligon antara high dan low tiap bar (di bawah garis close). */
+class HlcBand implements ISeriesPrimitive<Time> {
+  private p: any = null;
+  private view = { zOrder: () => 'bottom' as const, renderer: () => ({ draw: (t: any) => t.useBitmapCoordinateSpace((sc: any) => this.draw(sc)) }) };
+  constructor(private bars: () => Candle[]) {}
+  attached(p: any): void { this.p = p; }
+  detached(): void { this.p = null; }
+  paneViews() { return [this.view]; }
+  private draw(sc: any): void {
+    if (!this.p) return;
+    const data = this.bars();
+    const ts = this.p.chart.timeScale();
+    const r = ts.getVisibleLogicalRange();
+    if (!r || !data.length) return;
+    const ctx: CanvasRenderingContext2D = sc.context;
+    const from = Math.max(0, Math.floor(r.from) - 1);
+    const to = Math.min(data.length - 1, Math.ceil(r.to) + 1);
+    const pt = (i: number, v: number): [number, number] | null => {
+      const x = ts.logicalToCoordinate(i as Logical);
+      const y = this.p.series.priceToCoordinate(v);
+      return x === null || y === null ? null : [x * sc.horizontalPixelRatio, y * sc.verticalPixelRatio];
+    };
+    ctx.save();
+    ctx.beginPath();
+    let started = false;
+    for (let i = from; i <= to; i++) { const q = pt(i, data[i].high); if (!q) continue; if (!started) { ctx.moveTo(q[0], q[1]); started = true; } else ctx.lineTo(q[0], q[1]); }
+    for (let i = to; i >= from; i--) { const q = pt(i, data[i].low); if (q) ctx.lineTo(q[0], q[1]); }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(41,98,255,0.16)';
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 export class ChartView {
   readonly chart: IChartApi;
   main: any;
+  /** Seri pendamping tipe hlcarea (high/low untuk autoskala) & highlow (batang high-low). */
+  private extra: any[] = [];
+  private band = new HlcBand(() => this.data);
+  private markers: { setMarkers(m: any[]): void } | null = null;
+  private prevLine: any = null;
+  private prevKey = '';
+  private scaleMode: ScaleMode = 'auto';
+  private volOn = true;
+  private recording = false;
+  private holdRange: [number, number] | null = null;
+  private lockPerBar: number | null = null;
+  private navEl: HTMLElement | null = null;
+  private paneEl: HTMLElement | null = null;
+  private panesFolded = false;
   readonly vol: ISeriesApi<'Histogram'>;
   data: Candle[] = [];
   private readonly ind: Indicators;
+  private lastInd: IndCfg | null = null;
+  /** Tombol mata/pengaturan/hapus di legend indikator. */
+  onIndAction: ((key: IndKey, act: 'eye' | 'gear' | 'trash') => void) | null = null;
   private readonly el: HTMLElement;
   readonly drawStore = new DrawStore();
   /** TF + simbol milik `data` yang sedang tampil: gambar memakai ini supaya tidak meleset saat data baru belum tiba. */
@@ -165,13 +230,15 @@ export class ChartView {
 
   private ha: Candle[] = [];
   private atEnd = true;
+  private tzName = '';
   private fmts = new Map<string, Intl.DateTimeFormat>();
-  private lg: { dot: HTMLElement; title: HTMLElement; ohlc: HTMLElement; vol: HTMLElement; ind: HTMLElement };
+  private lg: { dot: HTMLElement; logo: HTMLElement; title: HTMLElement; ohlc: HTMLElement; vol: HTMLElement; ind: HTMLElement };
 
   constructor(el: HTMLElement, legendEl: HTMLElement, o: ChartOpts) {
     this.type = o.type;
     this.candle = o.candle;
     this.cdOn = o.cd;
+    this.volOn = o.vol;
     this.theme = o.theme;
     this.tz = o.tz;
     const t = THEMES[o.theme];
@@ -212,10 +279,12 @@ export class ChartView {
     this.setScale(o.scale);
     this.el = el;
     this.ind = new Indicators(this.chart, o.ind, t.mut);
+    this.lastInd = o.ind;
     this.ind.build(o.ind);
     this.ind.attach(this.main);
     this.main.attachPrimitive(this.drawLayer);
     this.main.attachPrimitive(this.lastBar);
+    if (o.type === 'hlcarea') this.main.attachPrimitive(this.band);
     new ResizeObserver(() => this.layout()).observe(el);
 
     // Legenda (kiri atas, seperti TradingView)
@@ -226,14 +295,23 @@ export class ChartView {
       return d;
     };
     const title = mkEl('lg-title');
+    const logo = document.createElement('span');
+    logo.className = 'lg-logo';
+    logo.textContent = 'A';
+    title.append(logo);
     const dot = document.createElement('span');
     dot.className = 'dot loading';
     title.append(dot);
     const tt = document.createElement('span');
     title.append(tt);
-    this.lg = { dot, title: tt, ohlc: mkEl('lg-ohlc'), vol: mkEl('lg-vol'), ind: mkEl('lg-ind') };
+    this.lg = { dot, logo, title: tt, ohlc: mkEl('lg-ohlc'), vol: mkEl('lg-vol'), ind: mkEl('lg-ind') };
     this.lg.vol.style.display = o.vol ? '' : 'none';
+    this.lg.ind.addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest?.('button[data-ind-act]') as HTMLElement | null;
+      if (b && this.onIndAction) this.onIndAction(b.dataset.indKey as IndKey, b.dataset.indAct as 'eye' | 'gear' | 'trash');
+    });
 
+    this.buildOverlays(el);
     this.chart.subscribeCrosshairMove(p => {
       if (p.time == null || !p.point) {
         this.showBar(this.data.length - 1);
@@ -251,6 +329,7 @@ export class ChartView {
         this.atEnd = end;
         this.onAtEnd(end);
       }
+      if (this.prefs.lockRatio) this.applyAutoscale();
       const w = this.chart.timeScale().width();
       if (w > 0) this.onVisible(w / (r.to - r.from + 1), r.to - (this.data.length - 1));
     });
@@ -259,6 +338,52 @@ export class ChartView {
     window.setInterval(() => {
       if (this.cdOn && !document.hidden) this.lastBar.refresh();
     }, 1000);
+  }
+
+  /** Tombol navigasi + lipat pane (pref Kanvas); DOM di atas chart, bukan bagian kanvas. */
+  private buildOverlays(el: HTMLElement): void {
+    const host = el.parentElement ?? el;
+    const mk = (cls: string, label: string, title: string, fn: () => void) => {
+      const b = document.createElement('button');
+      b.className = cls;
+      b.textContent = label;
+      b.title = title;
+      b.setAttribute('aria-label', title);
+      b.onclick = fn;
+      return b;
+    };
+    const zoom = (f: number) => {
+      const ts = this.chart.timeScale();
+      const cur = ts.options().barSpacing;
+      ts.applyOptions({ barSpacing: Math.min(50, Math.max(0.3, cur * f)) });
+    };
+    this.navEl = document.createElement('div');
+    this.navEl.className = 'apo-navbtns';
+    this.navEl.append(
+      mk('', '|◀', 'Ke bar paling awal', () => { const n = this.data.length; if (n) this.chart.timeScale().setVisibleLogicalRange({ from: -0.5, to: Math.min(n - 1, 60) }); }),
+      mk('', '−', 'Perkecil', () => zoom(1 / 1.3)),
+      mk('', '+', 'Perbesar', () => zoom(1.3)),
+      mk('', '▶|', 'Ke bar terakhir', () => this.scrollToEnd()),
+    );
+    this.paneEl = document.createElement('div');
+    this.paneEl.className = 'apo-panebtns';
+    this.paneEl.append(mk('', 'Pane', 'Lipat/buka pane indikator', () => {
+      this.panesFolded = !this.panesFolded;
+      this.chart.panes().forEach((pn, i) => pn.setStretchFactor(i === 0 ? 4 : this.panesFolded ? 0.01 : 1));
+      this.layout();
+    }));
+    host.append(this.navEl, this.paneEl);
+    this.syncOverlays();
+  }
+
+  private syncOverlays(): void {
+    if (this.navEl) this.navEl.style.display = this.prefs.navBtns ? '' : 'none';
+    if (this.paneEl) this.paneEl.style.display = this.prefs.paneBtns && this.chart.panes().length > 1 ? '' : 'none';
+  }
+
+  /** Id skala harga aktif menurut pref penempatan. */
+  private psId(): 'left' | 'right' {
+    return this.prefs.scaleSide === 1 ? 'left' : 'right';
   }
 
   setCountdown(on: boolean): void {
@@ -276,7 +401,8 @@ export class ChartView {
 
   /** Candle hollow: LWC memakai warna badan (transparan) untuk label/garis harga terakhir -> pil hitam; paksa warna naik/turun. */
   private syncLast(): void {
-    if (this.type === 'hollow' || this.type === 'candles' || this.type === 'ha') this.main.applyOptions({ priceLineColor: this.lastColor() });
+    if (this.type === 'hollow' || this.type === 'candles' || this.type === 'ha' || this.type === 'volcandles') this.main.applyOptions({ priceLineColor: this.lastColor() });
+    if (this.type === 'highlow') this.main.applyOptions({ color: this.lastColor(), priceLineColor: this.lastColor() });
   }
 
   /** Harga label terakhir yang dipakai LWC: close bar terakhir (Heikin Ashi = close HA). */
@@ -292,7 +418,7 @@ export class ChartView {
     const k = this.candle;
     if (i < 0) return k.bUp;
     const t = this.type;
-    if (t === 'line' || t === 'area') return ACC;
+    if (t === 'line' || t === 'area' || t === 'step' || t === 'markers' || t === 'hlcarea') return ACC;
     const c = this.data[i];
     if (t === 'baseline') return c.close >= this.baseVal ? UP : DN;
     const b = t === 'ha' && this.ha[i] ? this.ha[i] : c;
@@ -321,14 +447,29 @@ export class ChartView {
   setMarket(m: Market, tf: TF): void {
     this.market = m;
     // simbol/TF baru: kembali ke autoskala, rentang manual lama bisa membuat candle di luar layar
-    this.chart.priceScale('right').applyOptions({ autoScale: true });
+    this.chart.priceScale(this.psId()).applyOptions({ autoScale: true });
     this.tf = tf;
     this.tick = m.tick;
     this.dec = this.prefs.prec ? this.prefs.prec - 1 : decimalsOf(m.tick);
     this.applyPriceFormat();
     this.chart.timeScale().applyOptions({ timeVisible: tf.ms < 864e5 });
-    this.lg.title.textContent = ` ${nameOf(m)} · ${tf.id} · ${EX_NAME[m.ex]}`;
+    this.applyTitle();
     this.applyMark();
+    // visibilitas indikator per TF: bangun ulang pane sesuai TF baru
+    if (this.lastInd) {
+      this.ind.build(this.lastInd, tf.id);
+      if (this.data.length) this.ind.setData(this.data);
+    }
+  }
+
+  /** Judul baris status menurut pref judul/interval/bursa. */
+  private applyTitle(): void {
+    if (!this.market || !this.tf) return;
+    const parts = [nameOf(this.market)];
+    if (this.prefs.stInterval) parts.push(this.tf.id);
+    if (this.prefs.stEx) parts.push(EX_NAME[this.market.ex]);
+    this.lg.title.textContent = ' ' + parts.join(' · ');
+    this.main.applyOptions({ title: this.prefs.scaleName ? nameOf(this.market) : '' });
   }
 
   setStatus(s: string): void {
@@ -349,7 +490,7 @@ export class ChartView {
     this.dataTf = this.tf;
     this.dataKey = this.market ? keyOf(this.market) : '';
     this.ha = [];
-    this.main.setData(this.mainData());
+    this.syncMainData();
     this.vol.setData(cs.map(x => volBar(x, this.candle)));
     this.ind.setData(cs);
     this.updateBaseline();
@@ -377,6 +518,12 @@ export class ChartView {
     if (i < 0) return;
     if (this.type === 'ha') haFrom(this.data, this.ha, Math.min(i, this.ha.length));
     this.main.update(this.barAt(i));
+    this.extra.forEach((x, j) => x.update(this.extraBarAt(j, i)));
+    if (i === this.data.length - 1) {
+      this.updatePrevDay();
+      const prev = this.data[i - 1];
+      if ((this.prefs.dayMark || this.prefs.weekMark) && prev && Math.floor(prev.time / 864e5) !== Math.floor(c.time / 864e5)) this.updateDayMarks();
+    }
     this.vol.update(volBar(c, this.candle));
     this.ind.update(this.data, i);
     if (i === this.data.length - 1) {
@@ -391,7 +538,7 @@ export class ChartView {
   setCandle(k: CandleColors): void {
     this.candle = k;
     this.styleMain();
-    this.main.setData(this.mainData());
+    this.syncMainData();
     this.vol.setData(this.data.map(c => volBar(c, k)));
     this.syncLast();
     this.lastBar.refresh();
@@ -399,47 +546,115 @@ export class ChartView {
   }
 
   setPrefs(p: Prefs): void {
+    const sideChanged = p.scaleSide !== this.prefs.scaleSide;
+    const lockWas = this.prefs.lockRatio;
     this.prefs = p;
     const t = THEMES[this.theme];
     // warna gelap bawaan (applyLook) jangan menimpa tema terang; setelan tersimpan tidak diubah
     if (this.theme === 'light') p = { ...p, bg: p.bg === '#0F0F0F' ? '' : p.bg, text: p.text === '#B8B8B8' ? '' : p.text };
     const bg = !p.grad ? { type: ColorType.Solid as const, color: p.bg || t.bg } : p.bg ? { type: ColorType.VerticalGradient as const, topColor: t.top, bottomColor: p.bg } : background(t);
-    const line = { color: p.cross || '#758696', style: p.crossStyle as LineStyle };
+    const line = { color: p.cross || '#758696', style: p.crossStyle as LineStyle, labelVisible: p.crossLbl };
+    const scaleOpts = (side: 0 | 1) => ({
+      scaleMargins: { top: p.top / 100, bottom: p.bottom / 100 },
+      alignLabels: p.align,
+      borderColor: p.line || t.border,
+      invertScale: p.invert,
+      visible: p.priceLbl && p.scaleSide === side,
+    });
     this.chart.applyOptions({
       layout: { background: bg, textColor: p.text || t.mut, fontSize: p.fs || AXIS_FS, panes: { separatorColor: p.sep || t.border } },
       grid: { vertLines: { color: p.gridC || t.grid }, horzLines: { color: p.gridHC || t.grid } },
-      crosshair: { vertLine: line, horzLine: line },
-      rightPriceScale: { scaleMargins: { top: p.top / 100, bottom: p.bottom / 100 }, alignLabels: p.align, borderColor: p.line || t.border },
-      timeScale: { rightOffset: p.right, borderColor: p.line || t.border },
+      crosshair: { mode: this.recording ? CrosshairMode.Hidden : p.crossSnap ? CrosshairMode.Magnet : CrosshairMode.Normal, vertLine: line, horzLine: line },
+      rightPriceScale: scaleOpts(0),
+      leftPriceScale: scaleOpts(1),
+      timeScale: { rightOffset: p.right, borderColor: p.line || t.border, visible: p.timeLbl, secondsVisible: p.timeFmt === 1 },
     });
+    if (sideChanged) this.rebuildMain();
+    this.applyScaleMode();
     if (this.market) {
       this.dec = p.prec ? p.prec - 1 : decimalsOf(this.market.tick);
       this.applyPriceFormat();
     }
     this.lastBar.fs = p.fs || AXIS_FS;
+    if (p.lockRatio && !lockWas) this.captureLock();
+    if (!p.lockRatio) this.lockPerBar = null;
+    this.applyAutoscale();
     this.styleMain();
-    this.main.setData(this.mainData());
+    this.syncMainData();
+    this.applyTitle();
     const lg = this.lg.title.parentElement!;
-    lg.style.display = p.title ? '' : 'none';
-    this.lg.ohlc.style.display = p.ohlc ? '' : 'none';
+    lg.style.display = p.title || p.stLogo ? '' : 'none';
+    this.lg.logo.style.display = p.stLogo ? '' : 'none';
+    this.lg.title.style.display = p.title ? '' : 'none';
+    this.lg.ohlc.style.display = p.ohlc || p.stChg ? '' : 'none';
+    this.lg.vol.style.display = this.volOn && p.lgVol ? '' : 'none';
     this.lg.ind.style.display = p.indv ? '' : 'none';
     lg.parentElement!.style.background = p.lgBg ? `rgba(0,0,0,${p.lgBg / 40})` : '';
     this.applyMark();
+    this.syncOverlays();
+    this.showBar(this.data.length - 1);
     this.lastBar.refresh();
+  }
+
+  /** Tangkap rasio harga-per-bar saat kunci rasio dinyalakan. */
+  private captureLock(): void {
+    const r = this.chart.timeScale().getVisibleLogicalRange();
+    const h = this.chart.paneSize(0).height;
+    const top = this.main.coordinateToPrice(0);
+    const bot = this.main.coordinateToPrice(h);
+    if (r && top !== null && bot !== null && r.to > r.from) this.lockPerBar = Math.abs(top - bot) / (r.to - r.from);
+  }
+
+  /** Provider autoskala: kamera replay (holdPrice) menang atas kunci rasio. */
+  private applyAutoscale(): void {
+    const hold = this.holdRange;
+    const lock = this.prefs.lockRatio ? this.lockPerBar : null;
+    const provider = hold
+      ? () => ({ priceRange: { minValue: hold[0], maxValue: hold[1] } })
+      : lock
+        ? (orig: () => any) => {
+            const r = this.chart.timeScale().getVisibleLogicalRange();
+            const mid = this.main.coordinateToPrice(this.chart.paneSize(0).height / 2);
+            if (!r || mid === null) return orig();
+            const half = (lock * Math.max(1, r.to - r.from)) / 2;
+            return { priceRange: { minValue: mid - half, maxValue: mid + half } };
+          }
+        : (orig: () => unknown) => orig();
+    this.main.applyOptions({ autoscaleInfoProvider: provider });
+    for (const x of this.extra) x.applyOptions({ autoscaleInfoProvider: provider });
   }
 
   private styleMain(): void {
     const p = this.prefs;
     this.main.applyOptions({ lastValueVisible: p.lastLbl, priceLineVisible: p.lastLine });
-    if (this.type !== 'candles' && this.type !== 'ha' && this.type !== 'hollow') return;
+    if (this.type === 'highlow' && this.extra[0]) {
+      this.extra[0].applyOptions({ ...candleOpts('candles', this.candle), upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)', borderVisible: false, wickVisible: p.wick });
+    }
+    if (this.type !== 'candles' && this.type !== 'ha' && this.type !== 'hollow' && this.type !== 'volcandles') return;
     this.main.applyOptions({ ...candleOpts(this.type, this.candle), ...(p.body ? {} : { upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)' }), borderVisible: p.border, wickVisible: p.wick });
   }
 
-  /** Warnai per bar berdasarkan close sebelumnya. */
-  private tint(bar: any, prevClose: number | undefined): any {
+  /** Warnai per bar: close sebelumnya (pref prev) dan/atau ketebalan visual volume (volcandles). */
+  private tint(bar: any, prevClose: number | undefined, i = -1): any {
     const t = this.type;
-    if (!this.prefs.prev || prevClose === undefined || !(t === 'candles' || t === 'ha' || t === 'bars')) return bar;
     const k = this.candle;
+    if (t === 'volcandles') {
+      const c = this.data[i];
+      if (!c) return bar;
+      const up = c.close >= (this.prefs.prev && prevClose !== undefined ? prevClose : c.open);
+      // volume relatif terhadap median 50 bar terakhir: makin besar, makin pekat badan/sumbu
+      const vols = this.data.slice(Math.max(0, i - 49), i + 1).map(x => x.volume).sort((a, b) => a - b);
+      const med = vols[Math.floor(vols.length / 2)] || 1;
+      const rel = med > 0 ? c.volume / med : 1;
+      const a = 0.15 + 0.85 * Math.min(1, Math.sqrt(rel / 2.5));
+      return {
+        ...bar,
+        color: !this.prefs.body ? 'rgba(0,0,0,0)' : alpha(up ? k.up : k.dn, a),
+        borderColor: alpha(up ? k.bUp : k.bDn, Math.min(1, a + 0.15)),
+        wickColor: alpha(up ? k.wUp : k.wDn, Math.min(1, a + 0.15)),
+      };
+    }
+    if (!this.prefs.prev || prevClose === undefined || !(t === 'candles' || t === 'ha' || t === 'bars')) return bar;
     const up = bar.close >= prevClose;
     if (t === 'bars') return { ...bar, color: up ? k.bUp : k.bDn };
     return { ...bar, color: !this.prefs.body ? 'rgba(0,0,0,0)' : up ? k.up : k.dn, borderColor: up ? k.bUp : k.bDn, wickColor: up ? k.wUp : k.wDn };
@@ -448,7 +663,7 @@ export class ChartView {
   private applyMark(): void {
     this.mark?.detach();
     this.mark = this.prefs.mark && this.market
-      ? createTextWatermark(this.chart.panes()[0], { lines: [{ text: `${nameOf(this.market)} ${this.tf?.id ?? ''}`, color: 'rgba(120,123,134,0.18)', fontSize: 34 }] })
+      ? createTextWatermark(this.chart.panes()[0], { lines: [{ text: nameOf(this.market) + (this.prefs.markTf && this.tf ? ' ' + this.tf.id : ''), color: 'rgba(120,123,134,0.18)', fontSize: 34 }] })
       : null;
   }
 
@@ -458,15 +673,15 @@ export class ChartView {
 
   /** Kunci rentang skala harga (kamera replay); null = kembali ke autoskala biasa. */
   holdPrice(lo: number | null, hi: number | null): void {
-    this.main.applyOptions({
-      autoscaleInfoProvider: lo === null || hi === null ? (orig: () => unknown) => orig() : () => ({ priceRange: { minValue: lo, maxValue: hi } }),
-    });
-    if (lo !== null) this.chart.priceScale('right').applyOptions({ autoScale: true });
+    this.holdRange = lo === null || hi === null ? null : [lo, hi];
+    this.applyAutoscale();
+    if (lo !== null) this.chart.priceScale(this.psId()).applyOptions({ autoScale: true });
   }
 
   /** Mode rekam: crosshair dan label pane indikator disembunyikan. */
   setRecording(on: boolean): void {
-    this.chart.applyOptions({ crosshair: { mode: on ? CrosshairMode.Hidden : CrosshairMode.Normal } });
+    this.recording = on;
+    this.chart.applyOptions({ crosshair: { mode: on ? CrosshairMode.Hidden : this.prefs.crossSnap ? CrosshairMode.Magnet : CrosshairMode.Normal } });
     this.ind.setLabels(!on);
   }
 
@@ -492,22 +707,36 @@ export class ChartView {
   setType(t: ChartType): void {
     if (t === this.type) return;
     this.type = t;
+    this.rebuildMain();
+  }
+
+  /** Buat ulang seri utama + pendamping (ganti tipe / pindah sisi skala), pasang lagi primitif & data. */
+  private rebuildMain(): void {
     this.chart.removeSeries(this.main);
-    this.main = this.addMain(t);
+    for (const x of this.extra) this.chart.removeSeries(x);
+    this.extra = [];
+    this.prevLine = null;
+    this.prevKey = '';
+    this.main = this.addMain(this.type);
     this.ha = [];
-    this.main.setData(this.mainData());
+    this.syncMainData();
     this.ind.attach(this.main);
     this.main.attachPrimitive(this.drawLayer);
     this.main.attachPrimitive(this.lastBar);
+    if (this.type === 'hlcarea') this.main.attachPrimitive(this.band);
     this.styleMain();
+    this.applyAutoscale();
+    this.applyTitle();
     this.updateBaseline();
     this.syncLast();
   }
 
   setIndicators(cfg: IndCfg): void {
-    this.ind.build(cfg);
+    this.lastInd = cfg;
+    this.ind.build(cfg, this.tf?.id ?? '');
     this.ind.setData(this.data);
     this.showBar(this.data.length - 1);
+    this.syncOverlays();
     this.layout();
   }
 
@@ -516,9 +745,16 @@ export class ChartView {
     setTimeout(() => this.el.parentElement?.style.setProperty('--sub', `${this.el.clientHeight - this.chart.paneSize(0).height}px`), 80);
   }
 
-  setScale(s: 'auto' | 'log' | 'pct'): void {
-    const mode = s === 'log' ? PriceScaleMode.Logarithmic : s === 'pct' ? PriceScaleMode.Percentage : PriceScaleMode.Normal;
-    this.chart.priceScale('right').applyOptions({ mode, autoScale: true });
+  setScale(s: ScaleMode): void {
+    this.scaleMode = s;
+    this.applyScaleMode();
+    this.chart.priceScale(this.psId()).applyOptions({ autoScale: true });
+  }
+
+  private applyScaleMode(): void {
+    const s = this.scaleMode;
+    const mode = s === 'log' ? PriceScaleMode.Logarithmic : s === 'pct' ? PriceScaleMode.Percentage : s === 'idx' ? PriceScaleMode.IndexedTo100 : PriceScaleMode.Normal;
+    this.chart.priceScale(this.psId()).applyOptions({ mode });
   }
 
   setTheme(theme: ThemeName): void {
@@ -535,7 +771,7 @@ export class ChartView {
 
   /** Lebar sumbu harga kanan (px CSS): dipakai tata letak header supaya tombol kanan berhenti di tepi pane. */
   axisW(): number {
-    return this.chart.priceScale('right').width();
+    return this.chart.priceScale(this.psId()).width();
   }
 
   setGrid(on: boolean): void {
@@ -544,8 +780,15 @@ export class ChartView {
   }
 
   setVolume(on: boolean): void {
+    this.volOn = on;
     this.vol.applyOptions({ visible: on });
-    this.lg.vol.style.display = on ? '' : 'none';
+    this.lg.vol.style.display = on && this.prefs.lgVol ? '' : 'none';
+  }
+
+  setTzName(name: string): void {
+    this.tzName = name || '';
+    this.fmts.clear();
+    this.setTz(this.tz);
   }
 
   setTz(tz: 'local' | 'utc'): void {
@@ -559,7 +802,7 @@ export class ChartView {
 
   /** false setelah sumbu harga digeser manual. */
   isAuto(): boolean {
-    return this.chart.priceScale('right').options().autoScale;
+    return this.chart.priceScale(this.psId()).options().autoScale;
   }
 
   scrollToEnd(): void {
@@ -594,7 +837,7 @@ export class ChartView {
     const w = ts.width();
     const bs = w > 0 ? w / (to - from + 1) : 0;
     if (bs > 0 && bs < MIN_SPACING) ts.applyOptions({ minBarSpacing: Math.max(0.005, bs * 0.9) });
-    this.chart.priceScale('right').applyOptions({ autoScale: true });
+    this.chart.priceScale(this.psId()).applyOptions({ autoScale: true });
     this.quietUntil = performance.now() + 250;
     this.holdOlder = from < NEAR_EDGE; // ujung kiri sengaja (batas bar / riwayat habis): tidak memuat halaman lama sendiri
     ts.setVisibleLogicalRange({ from, to });
@@ -605,9 +848,20 @@ export class ChartView {
   /* ----------------------------- internal ----------------------------- */
 
   private addMain(type: ChartType): any {
+    const ps = this.psId();
+    const quiet = { priceScaleId: ps, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
+    // Seri pendamping dibuat sebelum seri utama supaya garis close tetap di atas.
+    if (type === 'hlcarea') {
+      // Garis high/low transparan: hanya supaya autoskala mencakup pita high-low.
+      this.extra = [0, 1].map(() => this.chart.addSeries(LineSeries, { ...quiet, color: 'rgba(0,0,0,0)', lineWidth: 1 }));
+    } else if (type === 'highlow') {
+      // Batang high-low = sumbu candle saja (badan/batas transparan, open=high close=low).
+      this.extra = [this.chart.addSeries(CandlestickSeries, { ...quiet, ...candleOpts('candles', this.candle), upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)', borderVisible: false, wickVisible: this.prefs.wick })];
+    }
     const [def, opts] = mainDef(type, this.candle);
-    const s = this.chart.addSeries(def, opts);
+    const s = this.chart.addSeries(def, { ...opts, priceScaleId: ps });
     s.applyOptions({ priceFormat: this.priceFormat(), priceLineStyle: LineStyle.Dotted, priceLineWidth: 1 });
+    this.markers = createSeriesMarkers(s, []);
     return s;
   }
 
@@ -622,31 +876,106 @@ export class ChartView {
     this.main.applyOptions({ priceFormat: this.priceFormat() });
   }
 
+  /** Pasang data seri utama + pendamping + garis penutupan hari sebelumnya + penanda hari/minggu. */
+  private syncMainData(): void {
+    this.main.setData(this.mainData());
+    this.extra.forEach((x, j) => x.setData(this.data.map((_, i) => this.extraBarAt(j, i))));
+    this.updatePrevDay();
+    this.updateDayMarks();
+  }
+
+  private extraBarAt(j: number, i: number): any {
+    const c = this.data[i];
+    if (this.type === 'hlcarea') return { time: toT(c.time), value: j === 0 ? c.high : c.low };
+    // highlow
+    const up = c.close >= (this.prefs.prev && this.data[i - 1] ? this.data[i - 1].close : c.open);
+    const k = this.candle;
+    return { time: toT(c.time), open: c.high, high: c.high, low: c.low, close: c.low, color: 'rgba(0,0,0,0)', borderColor: 'rgba(0,0,0,0)', wickColor: up ? k.wUp : k.wDn };
+  }
+
+  /** Garis/label penutupan hari UTC sebelumnya (pref Skala). */
+  private updatePrevDay(): void {
+    const p = this.prefs;
+    // tick tiap detik: jangan buat ulang garis kalau harga/pref tidak berubah
+    const lastT = this.data.length ? this.data[this.data.length - 1].time : 0;
+    const key = `${p.prevDayLine}|${p.prevDayLbl}|${Math.floor(lastT / 864e5)}|${this.data.length}`;
+    if (key === this.prevKey && (this.prevLine || (!p.prevDayLine && !p.prevDayLbl))) return;
+    this.prevKey = key;
+    if (this.prevLine) {
+      this.main.removePriceLine(this.prevLine);
+      this.prevLine = null;
+    }
+    if ((!p.prevDayLine && !p.prevDayLbl) || !this.data.length) return;
+    const last = this.data[this.data.length - 1];
+    const dayStart = Math.floor(last.time / 864e5) * 864e5;
+    let price: number | null = null;
+    for (let i = this.data.length - 1; i >= 0; i--) {
+      if (this.data[i].time < dayStart) { price = this.data[i].close; break; }
+    }
+    if (price === null && this.data.length > 1) price = this.data[this.data.length - 2].close; // TF >= 1D
+    if (price === null) return;
+    this.prevLine = this.main.createPriceLine({
+      price,
+      color: '#787B86',
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      lineVisible: p.prevDayLine,
+      axisLabelVisible: p.prevDayLbl,
+      title: p.prevDayLbl ? 'Prev close' : '',
+    });
+  }
+
+  /** Penanda pergantian hari / awal minggu UTC (tab Peristiwa). */
+  private updateDayMarks(): void {
+    if (!this.markers) return;
+    const p = this.prefs;
+    if ((!p.dayMark && !p.weekMark) || !this.dataTf || this.dataTf.ms >= 864e5) {
+      this.markers.setMarkers([]);
+      return;
+    }
+    const out: any[] = [];
+    let prevDay = -1;
+    for (const c of this.data) {
+      const day = Math.floor(c.time / 864e5);
+      if (day !== prevDay) {
+        const dow = new Date(c.time).getUTCDay();
+        if (p.dayMark) out.push({ time: toT(c.time), position: 'belowBar', shape: 'circle', color: '#787B86', size: 0.6 });
+        if (p.weekMark && dow === 1) out.push({ time: toT(c.time), position: 'belowBar', shape: 'square', color: ACC, size: 0.8, text: 'Sen' });
+        prevDay = day;
+      }
+    }
+    this.markers.setMarkers(out.slice(-300));
+  }
+
   private mainData(): any[] {
     const t = this.type;
-    if (t === 'line' || t === 'area' || t === 'baseline') return this.data.map(c => ({ time: toT(c.time), value: c.close }));
+    if (t === 'columns') return this.data.map(c => ({ time: toT(c.time), value: c.close, color: c.close >= c.open ? UP : DN }));
+    if (t === 'line' || t === 'area' || t === 'baseline' || t === 'step' || t === 'markers' || t === 'hlcarea' || t === 'highlow') return this.data.map(c => ({ time: toT(c.time), value: c.close }));
     if (t === 'ha') {
       this.ha = [];
       haFrom(this.data, this.ha, 0);
-      return this.ha.map((c, i) => this.tint(ohlc(c), this.ha[i - 1]?.close));
+      return this.ha.map((c, i) => this.tint(ohlc(c), this.ha[i - 1]?.close, i));
     }
-    return this.data.map((c, i) => this.tint(ohlc(c), this.data[i - 1]?.close));
+    return this.data.map((c, i) => this.tint(ohlc(c), this.data[i - 1]?.close, i));
   }
 
   private barAt(i: number): any {
     const t = this.type;
     const c = this.data[i];
-    if (t === 'line' || t === 'area' || t === 'baseline') return { time: toT(c.time), value: c.close };
-    if (t === 'ha') return this.tint(ohlc(this.ha[i]), this.ha[i - 1]?.close);
-    return this.tint(ohlc(c), this.data[i - 1]?.close);
+    if (t === 'columns') return { time: toT(c.time), value: c.close, color: c.close >= c.open ? UP : DN };
+    if (t === 'line' || t === 'area' || t === 'baseline' || t === 'step' || t === 'markers' || t === 'hlcarea' || t === 'highlow') return { time: toT(c.time), value: c.close };
+    if (t === 'ha') return this.tint(ohlc(this.ha[i]), this.ha[i - 1]?.close, i);
+    return this.tint(ohlc(c), this.data[i - 1]?.close, i);
   }
 
-  /** Harga yang bisa ditempeli magnet pada bar i, sesuai tipe chart yang tampil: garis/area/baseline = close, Heikin Ashi = OHLC HA, lainnya = OHLC asli. */
+  /** Harga yang bisa ditempeli magnet pada bar i, sesuai tipe chart yang tampil. */
   private snapAt(i: number): number[] | null {
     const c = this.data[i];
     if (!c) return null;
     const t = this.type;
-    if (t === 'line' || t === 'area' || t === 'baseline') return [c.close];
+    if (t === 'hlcarea') return [c.high, c.low, c.close];
+    if (t === 'highlow') return [c.high, c.low];
+    if (t === 'line' || t === 'area' || t === 'baseline' || t === 'step' || t === 'markers' || t === 'columns') return [c.close];
     const b = t === 'ha' ? this.ha[i] : c;
     return b ? [b.open, b.high, b.low, b.close] : null;
   }
@@ -690,6 +1019,7 @@ export class ChartView {
     const c = this.data[i];
     const { ohlc: o, vol } = this.lg;
     this.lg.ind.innerHTML = c ? this.ind.legend(i, this.dec) : '';
+    this.trimIndLegend();
     if (!c) {
       o.textContent = '';
       vol.textContent = '';
@@ -704,27 +1034,69 @@ export class ChartView {
     const b = (v: string) => `<b style="color:${col}">${v}</b>`;
     const pair = (k: string, v: string) => `<span class="p"><i>${k}</i>${b(v)}</span>`;
     o.innerHTML =
-      pair('O', d(c.open)) + pair('H', d(c.high)) + pair('L', d(c.low)) + pair('C', d(c.close)) +
-      `<span class="p">${b(`${chg >= 0 ? '+' : ''}${d(chg)} (${fmtPct(pct)})`)}</span>`;
+      (this.prefs.ohlc ? pair('O', d(c.open)) + pair('H', d(c.high)) + pair('L', d(c.low)) + pair('C', d(c.close)) : '') +
+      (this.prefs.stChg ? `<span class="p">${b(`${chg >= 0 ? '+' : ''}${d(chg)} (${fmtPct(pct)})`)}</span>` : '');
     vol.innerHTML = `<i>Vol</i>${b(fmtCompact(c.volume))}`;
+  }
+
+  /** Pref baris status indikator: judul / argumen / nilai bisa disembunyikan sendiri-sendiri.
+   *  Legend indikator berbentuk <i>EMA 20</i><b>nilai</b>: kata pertama = judul, sisanya argumen. */
+  private trimIndLegend(): void {
+    const p = this.prefs;
+    if (p.indTitle && p.indArgs && p.indVal) return;
+    this.lg.ind.querySelectorAll('i').forEach(el => {
+      const txt = el.textContent ?? '';
+      const sp = txt.indexOf(' ');
+      const title = sp < 0 ? txt : txt.slice(0, sp);
+      const args = sp < 0 ? '' : txt.slice(sp + 1);
+      el.textContent = [p.indTitle ? title : '', p.indArgs ? args : ''].filter(Boolean).join(' ');
+      if (!el.textContent) el.remove();
+    });
+    if (!p.indVal) this.lg.ind.querySelectorAll('b').forEach(el => el.remove());
   }
 
   private fmt(o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
     const loc = getNumFmt() === 'id' ? 'id-ID' : 'en-GB';
-    const key = JSON.stringify(o) + this.tz + loc;
+    const key = JSON.stringify(o) + this.tz + this.tzName + loc;
     let f = this.fmts.get(key);
     if (!f) {
-      f = new Intl.DateTimeFormat(loc, { ...o, timeZone: this.tz === 'utc' ? 'UTC' : undefined });
+      f = new Intl.DateTimeFormat(loc, { ...o, timeZone: this.tzName || (this.tz === 'utc' ? 'UTC' : undefined) });
       this.fmts.set(key, f);
     }
     return f;
   }
 
-  /** Jam:menit (24 jam) dengan titik dua di semua locale (id-ID bawaan memakai titik). */
+  private part(d: Date, o: Intl.DateTimeFormatOptions, t: string): string {
+    return this.fmt(o).formatToParts(d).find(x => x.type === t)?.value ?? '';
+  }
+
+  /** Jam menurut pref format jam (24 jam / detik / 12 jam), titik dua di semua locale. */
   private hm(d: Date): string {
-    const parts = this.fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+    const f = this.prefs.timeFmt;
+    if (f === 2) {
+      const parts = this.fmt({ hour: 'numeric', minute: '2-digit', hourCycle: 'h12' }).formatToParts(d);
+      const g = (t: string) => parts.find(x => x.type === t)?.value ?? '';
+      return `${g('hour')}:${g('minute')} ${g('dayPeriod')}`;
+    }
+    const o: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(f === 1 ? { second: '2-digit' as const } : {}) };
+    const parts = this.fmt(o).formatToParts(d);
     const g = (t: string) => parts.find(x => x.type === t)?.value ?? '';
-    return `${g('hour')}:${g('minute')}`;
+    return f === 1 ? `${g('hour')}:${g('minute')}:${g('second')}` : `${g('hour')}:${g('minute')}`;
+  }
+
+  /** Tanggal menurut pref format tanggal; `short` untuk label sumbu hari. */
+  private dateStr(d: Date, short = false): string {
+    const day = this.part(d, { day: '2-digit' }, 'day');
+    const mon = this.part(d, { month: 'short' }, 'month');
+    const monN = this.part(d, { month: '2-digit' }, 'month');
+    const y2 = this.part(d, { year: '2-digit' }, 'year');
+    const y4 = this.part(d, { year: 'numeric' }, 'year');
+    switch (this.prefs.dateFmt) {
+      case 1: return short ? `${day} ${mon}` : `${day} ${mon} ${y4}`;
+      case 2: return short ? `${monN}-${day}` : `${y4}-${monN}-${day}`;
+      case 3: return short ? `${day}/${monN}` : `${day}/${monN}/${y4}`;
+      default: return short ? this.part(d, { day: 'numeric' }, 'day') : `${day} ${mon} '${y2}`;
+    }
   }
 
   private tickFmt(time: Time, type: TickMarkType): string {
@@ -735,7 +1107,7 @@ export class ChartView {
       case TickMarkType.Month:
         return this.fmt({ month: 'short' }).format(d);
       case TickMarkType.DayOfMonth:
-        return this.fmt({ day: 'numeric' }).format(d);
+        return this.dateStr(d, true);
       default:
         return this.hm(d);
     }
@@ -743,9 +1115,8 @@ export class ChartView {
 
   private crossFmt(time: Time): string {
     const d = new Date((time as number) * 1000);
-    const parts = this.fmt({ weekday: 'short', day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
-    const g = (t: string) => parts.find(x => x.type === t)?.value ?? '';
-    const date = `${g('weekday')} ${g('day')} ${g('month')} '${g('year')}`;
-    return this.tf && this.tf.ms >= 864e5 ? date : `${date}  ${g('hour')}:${g('minute')}`;
+    const dow = this.prefs.dow ? this.part(d, { weekday: 'short' }, 'weekday') + ' ' : '';
+    const date = dow + this.dateStr(d);
+    return this.tf && this.tf.ms >= 864e5 ? date : `${date}  ${this.hm(d)}`;
   }
 }

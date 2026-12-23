@@ -1,6 +1,8 @@
 export type ExId = 'bybit' | 'bitget';
 export type MType = 'spot' | 'perp';
-export type ChartType = 'candles' | 'hollow' | 'bars' | 'line' | 'area' | 'baseline' | 'ha';
+export type ChartType = 'candles' | 'hollow' | 'bars' | 'volcandles' | 'line' | 'step' | 'markers' | 'area' | 'hlcarea' | 'baseline' | 'columns' | 'highlow' | 'ha';
+/** Mode skala harga: auto | log | persen | terindeks ke 100. */
+export type ScaleMode = 'auto' | 'log' | 'pct' | 'idx';
 
 export interface Market {
   ex: ExId;
@@ -37,7 +39,11 @@ export interface Tick {
 
 export interface TF {
   id: string;
+  /** Perkiraan durasi bar (bulan = 30 hari); untuk penyelarasan pakai unit+n, bukan ms saja. */
   ms: number;
+  n: number;
+  unit: 'm' | 'h' | 'D' | 'W' | 'M'; // m kecil = menit, M besar = bulan
+  custom?: boolean; // TF buatan pengguna (tersimpan lokal)
   bybit?: string;
   bgS?: string; // Bitget spot
   bgP?: string; // Bitget futures

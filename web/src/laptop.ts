@@ -37,7 +37,7 @@ export interface LaptopCtx {
   restore: () => void;
   market: () => Market;
   tf: () => TF;
-  page: () => 'chart' | 'watch' | 'menu';
+  page: () => 'chart' | 'watch' | 'menu' | 'explore' | 'journal';
   fs: () => boolean;
   /** Status tombol rentang (F7): active = menyala, busy = sedang memuat data. */
   range: () => { active: RangeId | null; busy: RangeId | null };
@@ -52,6 +52,8 @@ export interface LaptopCtx {
     technicals: () => void;
     multi: () => void;
     alerts: () => void;
+    alertAt: (price: number) => void;
+    alertsPanel: () => void;
     compare: () => void;
     guide: () => void;
     chartSettings: () => void;
@@ -65,6 +67,17 @@ export interface LaptopCtx {
     panelWidth: (w: number) => void;
     /** Menu klik kanan: zoom bawaan + gulir ke bar terakhir + sumbu harga otomatis. */
     resetView: () => void;
+    templates: () => void;
+    layouts: () => void;
+    palette: () => void;
+    share: () => void;
+    calculator: () => void;
+    journal: () => void;
+    panel: (tab: 'paper' | 'support' | 'script' | 'backtest' | 'notify') => void;
+    jumpTo: () => void;
+    timezone: () => void;
+    clearIndicators: () => void;
+    hideIndicators: () => void;
   };
 }
 
@@ -98,6 +111,20 @@ export const TOOL_NAME: Record<DrawKind, string> = {
   brush: 'Brush',
   circle: 'Circle',
   zoom: 'Zoom box',
+  hray: 'Horizontal ray', path: 'Path', polyline: 'Polyline', triangle: 'Triangle', curve: 'Curve', ellipse: 'Ellipse',
+  pitchfork: 'Pitchfork', fibchannel: 'Fibonacci channel', regression: 'Regression channel',
+  xabcd: 'XABCD pattern', abcd: 'ABCD pattern', cypher: 'Cypher pattern', headshoulders: 'Head and shoulders',
+  elliott: 'Elliott impulse', elliottabc: 'Elliott correction', sticker: 'Sticker', note: 'Note',
+  pricelabel: 'Price label', volprofile: 'Fixed range volume profile',
+  trendangle: 'Trend angle', crossline: 'Cross line', flattopbottom: 'Flat top/bottom', disjointchannel: 'Disjoint channel',
+  fibtimezone: 'Fibonacci time zone', fibspeedfan: 'Fibonacci speed resistance fan', fibcircles: 'Fibonacci circles',
+  fibarcs: 'Fibonacci arcs', fibwedge: 'Fibonacci wedge', pitchfan: 'Pitchfan', gannbox: 'Gann box', gannfan: 'Gann fan',
+  threedrives: 'Three drives pattern', cycliclines: 'Cyclic lines', timecycles: 'Time cycles', sine: 'Sine line',
+  forecast: 'Forecast', projection: 'Projection', anchoredvwap: 'Anchored VWAP', anchoredvolprofile: 'Anchored volume profile',
+  pricerange: 'Price range', daterange: 'Date range', datepricerange: 'Date and price range', rotatedrect: 'Rotated rectangle',
+  doublecurve: 'Double curve', highlighter: 'Highlighter', arrowup: 'Arrow up', arrowdown: 'Arrow down',
+  anchoredtext: 'Anchored text', anchorednote: 'Anchored note', callout: 'Callout', balloon: 'Balloon',
+  signpost: 'Signpost', flag: 'Flag', table: 'Table',
 };
 
 /**
@@ -105,15 +132,17 @@ export const TOOL_NAME: Record<DrawKind, string> = {
  * Kategori berisi 1 alat = tombol langsung (tanpa flyout); >= 2 alat = flyout. Alat baru Tahap E cukup masuk ke sini.
  */
 export const CATS: Array<{ id: string; label: string; kinds: DrawKind[] }> = [
-  { id: 'trend', label: 'Trend lines', kinds: ['trend', 'extended', 'arrow', 'ray', 'brush', 'hline', 'vline', 'channel'] },
-  { id: 'fib', label: 'Fibonacci', kinds: ['fib', 'fibext'] },
-  { id: 'position', label: 'Positions', kinds: ['long', 'short'] },
-  { id: 'shapes', label: 'Shapes', kinds: ['rect', 'circle'] },
-  { id: 'annot', label: 'Annotation', kinds: ['text'] },
+  { id: 'trend', label: 'Trend', kinds: ['trend', 'extended', 'arrow', 'ray', 'trendangle', 'hray', 'hline', 'vline', 'crossline', 'channel', 'flattopbottom', 'disjointchannel', 'pitchfork', 'pitchfan', 'regression', 'path', 'polyline'] },
+  { id: 'gannfib', label: 'Gann and Fibonacci', kinds: ['fib', 'fibext', 'fibchannel', 'fibtimezone', 'fibspeedfan', 'fibcircles', 'fibarcs', 'fibwedge', 'gannbox', 'gannfan'] },
+  { id: 'patterns', label: 'Patterns', kinds: ['xabcd', 'abcd', 'cypher', 'headshoulders', 'elliott', 'elliottabc', 'threedrives', 'cycliclines', 'timecycles', 'sine'] },
+  { id: 'forecasting', label: 'Forecasting', kinds: ['long', 'short', 'forecast', 'projection', 'anchoredvwap', 'anchoredvolprofile', 'volprofile', 'pricerange', 'daterange', 'datepricerange'] },
+  { id: 'geometric', label: 'Geometric', kinds: ['rect', 'rotatedrect', 'circle', 'triangle', 'ellipse', 'curve', 'doublecurve', 'brush', 'highlighter'] },
+  { id: 'annot', label: 'Annotation', kinds: ['text', 'anchoredtext', 'note', 'anchorednote', 'callout', 'balloon', 'signpost', 'flag', 'pricelabel', 'table'] },
+  { id: 'icons', label: 'Icons', kinds: ['sticker', 'arrowup', 'arrowdown'] },
   { id: 'measure', label: 'Measure', kinds: ['measure', 'zoom'] },
 ];
 
-const TYPE_ICON: Record<ChartType, string> = { candles: 'candles', hollow: 'candles', bars: 'bars', line: 'chart', area: 'area', baseline: 'spline', ha: 'candles' };
+const TYPE_ICON: Record<ChartType, string> = { candles: 'candles', hollow: 'candles', bars: 'bars', line: 'chart', step: 'chart', markers: 'chart', area: 'area', baseline: 'spline', columns: 'bars', ha: 'candles', volcandles: 'candles', hlcarea: 'area', highlow: 'bars' };
 const iconOf = (k: DrawKind): string => TOOLS.find(t => t.kind === k)?.icon ?? 'trend';
 
 interface FlyItem {
@@ -157,6 +186,8 @@ export class LaptopUi {
   private menuBtn: HTMLButtonElement;
   private railWatch: HTMLButtonElement;
   private railTree: HTMLButtonElement;
+  private railAlerts: HTMLButtonElement;
+  readonly alertsEl: HTMLElement;
   private tree: ObjTree;
   private split: HTMLElement;
   private drag: { id: number; x0: number; w0: number } | null = null;
@@ -196,10 +227,20 @@ export class LaptopUi {
     const alBtn = tb('Price alert', 'alarm', 'Alert', act.alerts);
     const cmpBtn = tb('Compare', 'plus', '', act.compare, 'lb-i');
     const mcBtn = tb('Multi-chart', 'grid', '', act.multi, 'lb-i');
-    const taBtn = tb('Technicals', 'chart', '', act.technicals, 'lb-i');
+    const taBtn = tb('Technicals', 'gauge', '', act.technicals, 'lb-i');
     const gearBtn = tb('Chart settings', 'gear', '', act.chartSettings, 'lb-i');
     const helpBtn = tb('How to use', 'help', '', act.guide, 'lb-i');
     const camBtn = tb('Screenshot', 'camera', '', act.screenshot, 'lb-i');
+    const tplBtn = tb('Indicator templates', 'grid', '', act.templates, 'lb-i');
+    const mainBtn = tb('Main layout', 'layout', 'Main', act.layouts);
+    const findBtn = tb('Find a tool or action', 'search', 'Find', act.palette);
+    const shareBtn = tb('Share', 'share', '', act.share, 'lb-i');
+    void taBtn; void proBtn; void helpBtn;
+    const segBar = h('div', { class: 'lt-seg', role: 'tablist', 'aria-label': 'Chart sections' },
+      h('button', { class: 'on', role: 'tab', 'aria-selected': 'true' }, 'Chart'),
+      h('button', { role: 'tab', onClick: () => act.technicals() }, 'Technicals'),
+      h('button', { role: 'tab', onClick: () => act.calculator() }, 'Calculator'),
+      h('button', { role: 'tab', onClick: () => act.journal() }, 'Journal'));
     this.top = h(
       'div',
       { class: 'lt-top', role: 'toolbar', 'aria-label': 'Chart toolbar' },
@@ -214,6 +255,7 @@ export class LaptopUi {
       this.typeBtn,
       sep(),
       indBtn,
+      tplBtn,
       mcBtn,
       alBtn,
       rpBtn,
@@ -221,10 +263,9 @@ export class LaptopUi {
       this.undoBtn,
       this.redoBtn,
       h('span', { class: 'grow' }),
-      taBtn, proBtn, gearBtn, helpBtn,
+      segBar, findBtn, mainBtn, layBtn, gearBtn,
       this.fsBtn,
-      camBtn,
-      layBtn,
+      camBtn, shareBtn,
     );
 
     /* ---- rail kiri ---- */
@@ -245,18 +286,30 @@ export class LaptopUi {
       this.left.append(btn);
     }
     this.left.append(h('span', { class: 'lt-hsep' }));
-    this.magBtn = rb('Magnet', 'magnet', () => draw.setMagnet(!draw.magnet, true), { 'data-act': 'magnet', 'aria-pressed': 'false' });
-    this.lockBtn = rb('Lock all drawings', 'unlock', () => draw.setLock(!draw.locked, true), { 'data-act': 'lock', 'aria-pressed': 'false' });
-    this.hideBtn = rb('Hide all drawings', 'eye', () => draw.setHide(!draw.hideAll, true), { 'data-act': 'hide', 'aria-pressed': 'false' });
+    this.magBtn = rb('Magnet', 'magnet', () => this.openFly(this.magBtn, [
+      { icon: 'magnet', label: 'Weak magnet', k: 'magweak', on: draw.magnet && (draw as any).magnetMode === 'weak', run: () => { (draw as any).setMagnetMode?.('weak'); draw.setMagnet(true, true); } },
+      { icon: 'magnet', label: 'Strong magnet', k: 'magstrong', on: draw.magnet && (draw as any).magnetMode === 'strong', run: () => { (draw as any).setMagnetMode?.('strong'); draw.setMagnet(true, true); } },
+      { icon: 'magnet', label: 'Snap to indicators', k: 'magind', on: draw.magnet && (draw as any).magnetMode === 'indicators', run: () => { (draw as any).setMagnetMode?.('indicators'); draw.setMagnet(true, true); } },
+      { icon: 'close', label: 'Magnet off', k: 'magoff', on: !draw.magnet, run: () => draw.setMagnet(false, true) },
+    ]), { 'data-act': 'magnet', 'aria-pressed': 'false' });
+    const keepBtn = rb('Keep tool on', 'pen', () => { (draw as any).setKeepTool?.(!(draw as any).keepTool); this.sync(); }, { 'data-act': 'keep' });
+    this.lockBtn = rb('Lock', 'unlock', () => this.openFly(this.lockBtn, [
+      { icon: 'lock', label: draw.locked ? 'Unlock drawings' : 'Lock drawings', k: 'lockdraw', run: () => draw.setLock(!draw.locked, true) },
+    ]), { 'data-act': 'lock', 'aria-pressed': 'false' });
+    this.hideBtn = rb('Hide', 'eye', () => this.openFly(this.hideBtn, [
+      { icon: 'eyeoff', label: draw.hideAll ? 'Show drawings' : 'Hide drawings', k: 'hidedraw', run: () => draw.setHide(!draw.hideAll, true) },
+      { icon: 'eyeoff', label: 'Hide indicators', k: 'hideind', run: () => act.hideIndicators() },
+    ]), { 'data-act': 'hide', 'aria-pressed': 'false' });
     const trash: HTMLButtonElement = rb('Remove drawings', 'trash', () => this.openTrash(trash), { 'data-act': 'trash' }, 'fly');
-    this.left.append(this.magBtn, this.lockBtn, this.hideBtn, trash);
+    this.left.append(this.magBtn, keepBtn, this.lockBtn, this.hideBtn, trash);
 
     /* ---- bar bawah: rentang 1D..All (F7) | jam | bar skala (dipasang saat mount) ---- */
     this.rangeBtns = RANGES.map(r =>
       h('button', { class: 'rg', 'data-r': r.id, title: r.title, 'aria-label': 'Range: ' + r.title, 'aria-pressed': 'false', 'aria-busy': 'false', onClick: () => act.range(r.id) }, r.id),
     );
-    this.clock = h('span', { class: 'lt-clock', title: 'Chart time' });
-    this.bottom = h('div', { class: 'lt-bottom' }, h('div', { class: 'lt-ranges', role: 'group', 'aria-label': 'Date range' }, ...this.rangeBtns), h('span', { class: 'grow' }), this.clock);
+    this.clock = h('button', { class: 'lt-clock', title: 'Timezone', 'aria-label': 'Timezone', onClick: () => act.timezone() });
+    const jumpBtn = h('button', { class: 'rg', 'aria-label': 'Jump to', title: 'Jump to date', onClick: () => act.jumpTo() }, 'Jump to');
+    this.bottom = h('div', { class: 'lt-bottom' }, h('div', { class: 'lt-ranges', role: 'group', 'aria-label': 'Date range' }, ...this.rangeBtns, jumpBtn), h('span', { class: 'grow' }), this.clock);
 
     /* ---- panel kanan (tabel watchlist) + splitter seret lebar + rail kanan (F6; hanya ikon yang benar-benar berfungsi) ---- */
     this.split = h('div', { class: 'lt-split', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize panel', title: 'Drag to resize (double-click to reset)', tabindex: '0', 'aria-valuemin': RP_MIN });
@@ -270,7 +323,15 @@ export class LaptopUi {
     this.railWatch = rb('Watchlist', 'tvwatch', act.watch, { 'data-act': 'watch', 'aria-pressed': 'true' });
     this.rail = h('div', { class: 'lt-rail', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': 'Side panels' }, this.railWatch);
     this.railTree = rb('Object tree', 'tree', act.tree, { 'data-act': 'tree', 'aria-pressed': 'false' });
-    this.rail.append(this.railTree);
+    this.railAlerts = rb('Alerts', 'alarm', act.alertsPanel, { 'data-act': 'alerts', 'aria-pressed': 'false' });
+    this.rail.append(this.railTree, this.railAlerts,
+      rb('Paper trading', 'chart', () => act.panel('paper'), { 'data-act': 'paper' }),
+      rb('Support', 'help', () => act.panel('support'), { 'data-act': 'support' }),
+      rb('Script editor', 'pen', () => act.panel('script'), { 'data-act': 'script' }),
+      rb('Backtest', 'measure', () => act.panel('backtest'), { 'data-act': 'backtest' }),
+      rb('Notifications', 'alarm', () => act.panel('notify'), { 'data-act': 'notify' }));
+    this.alertsEl = h('div', { class: 'lt-alerts hide' });
+    this.right.append(this.alertsEl);
     this.tree = new ObjTree(c.tree);
     this.right.append(this.tree.el);
     this.scrim = h('div', { class: 'lt-scrim', onClick: () => act.closeMenu() });
@@ -345,12 +406,15 @@ export class LaptopUi {
 
     this.right.classList.toggle('off', !st.rp);
     const tree = st.rp && st.rpTab === 'tree';
-    const watch = st.rp && !tree;
+    const alerts = st.rp && st.rpTab === 'alerts';
+    const watch = st.rp && !tree && !alerts;
     this.c.pgWatch.classList.toggle('on', watch);
     this.tree.el.classList.toggle('hide', !tree);
+    this.alertsEl.classList.toggle('hide', !alerts);
     if (tree) this.tree.render();
     this.flip(this.railWatch, watch, 'tvwatch', 'tvwatch');
     this.flip(this.railTree, tree, 'tree', 'tree');
+    this.flip(this.railAlerts, alerts, 'alarm', 'alarm');
     this.flip(this.fsBtn, this.c.fs(), 'unfull', 'full');
     this.menuBtn.classList.toggle('on', this.c.page() === 'menu');
     const rs = this.c.range();
@@ -477,6 +541,8 @@ export class LaptopUi {
     this.openFly(btn, [
       { icon: 'trash', label: 'Delete selected drawing', k: 'del', kb: 'Del', disabled: !draw.layer.sel, run: () => draw.del() },
       { icon: 'clear', label: 'Remove all drawings', k: 'clear', disabled: !draw.store.items.length, run: () => draw.clearAll() },
+      { icon: 'clear', label: 'Remove all indicators', k: 'clearind', run: () => this.c.act.clearIndicators() },
+      { icon: 'trash', label: 'Remove drawings and indicators', k: 'clearall', run: () => { draw.clearAll(); this.c.act.clearIndicators(); } },
     ]);
   }
 
@@ -537,14 +603,24 @@ export class LaptopUi {
     const { draw, act } = this.c;
     if (d) {
       this.openMenuAt(x, y, [
+        { icon: 'gear', label: 'Drawing settings', k: 'dset', run: () => draw.openSettings() },
         { icon: 'copy', label: 'Clone', k: 'clone', run: () => draw.clone() },
+        { icon: 'tofront', label: 'Bring to front', k: 'front', run: () => draw.bringToFront() },
+        { icon: 'toback', label: 'Send to back', k: 'back', run: () => draw.sendToBack() },
+        { icon: 'eyeoff', label: 'Hide drawing', k: 'hide1', run: () => draw.hideSelected() },
+        { icon: 'alarm', label: 'Add alert at price', k: 'alert', run: () => act.alertAt(d.pts[0].p) },
         { icon: d.lock ? 'unlock' : 'lock', label: d.lock ? 'Unlock drawing' : 'Lock drawing', k: 'lock1', run: () => draw.toggleLockSel() },
         { icon: 'trash', label: 'Delete', k: 'del', kb: 'Del', run: () => draw.del() },
       ]);
       return;
     }
     this.openMenuAt(x, y, [
-      { icon: 'reset', label: 'Reset chart view', k: 'reset', run: () => act.resetView() },
+      { icon: 'alarm', label: 'Add alert', k: 'addalert', run: () => act.alerts() },
+      { icon: 'tvind', label: 'Add indicator', k: 'addind', run: () => act.indicators() },
+      { icon: 'grid', label: 'Indicator templates', k: 'templates', run: () => act.templates() },
+      { icon: 'tree', label: 'Object tree', k: 'tree', run: () => act.tree() },
+      { icon: 'gear', label: 'Settings', k: 'settings', run: () => act.chartSettings() },
+      { icon: 'reset', label: 'Reset chart view', k: 'reset', sep: true, run: () => act.resetView() },
       { icon: 'clear', label: 'Remove all drawings', k: 'clear', sep: true, disabled: !draw.store.items.length, run: () => draw.clearAll() },
       { icon: draw.locked ? 'unlock' : 'lock', label: draw.locked ? 'Unlock all drawings' : 'Lock all drawings', k: 'lock', run: () => draw.setLock(!draw.locked, true) },
       { icon: draw.hideAll ? 'eye' : 'eyeoff', label: draw.hideAll ? 'Show all drawings' : 'Hide all drawings', k: 'hide', run: () => draw.setHide(!draw.hideAll, true) },

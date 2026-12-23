@@ -1,6 +1,6 @@
 import { ChartView, THEMES } from './chart';
 import { Compare } from './compare';
-import { openAlerts } from './alerts';
+import { openAlertDialog, openAlerts, renderAlertsPanel } from './alerts';
 import { openTechnicals } from './technicals';
 import { showGuide } from './guide';
 import { closeMulti, openMulti } from './multi';
@@ -17,8 +17,10 @@ import type { LayoutMode } from './layout';
 import type { FeedStatus } from './feed';
 import { activeSyms } from './lists';
 import { Markets, TickerStore, catOf } from './market';
-import { DEFAULTS, loadState, saveState } from './store';
-import type { IndCfg } from './indicators';
+import { DEFAULTS, cacheGet, cacheSet, loadState, saveState } from './store';
+import type { IndCfg, IndKey } from './indicators';
+import { IND_KEYS } from './indicators';
+import { IND_META, evalScript, metaOf, paramsOf } from './ind2';
 import { TFS, tfById } from './tf';
 import { keyOf, nameOf, parseKey, EX_NAME } from './types';
 import type { ChartType, Market } from './types';
@@ -27,11 +29,11 @@ import { composeShot, saveShot, snap4k } from './shot';
 import { ObjTree } from './objtree';
 import type { TreeCtx } from './objtree';
 import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast } from './ui';
-import { autoDecimals, avatar, decimalsOf, fmtNum, h, setNumFmt, clockText } from './util';
+import { autoDecimals, avatar, decimalsOf, fmtNum, fmtPct, h, setNumFmt, clockText } from './util';
 import { WatchPage } from './watchui';
 import { initI18n } from './i18n';
 
-const VERSION = '0.1.0';
+const VERSION = '0.4.0';
 const st = loadState();
 if (!tfById(st.tf)) st.tf = DEFAULTS.tf;
 if (!parseKey(st.symbol)) st.symbol = DEFAULTS.symbol;
@@ -46,15 +48,17 @@ const feed = new Feed();
 
 /* Jembatan opsional ke Android (warna status bar, buka tautan di browser) */
 const droid: any = (window as any).ApoAndroid;
+const resolveTheme = (t: typeof st.theme): ThemeName => (t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t);
 function applyTheme(t: ThemeName): void {
   document.documentElement.setAttribute('data-theme', t);
+  document.documentElement.style.setProperty('--acc', st.accent);
   try {
     if (droid && droid.setBars) droid.setBars(t === 'dark' ? 0xff000000 | 0 : 0xffffffff | 0, t === 'light');
   } catch {
     /* abaikan */
   }
 }
-applyTheme(st.theme);
+applyTheme(resolveTheme(st.theme));
 const applyOrient = (): void => {
   try {
     if (droid && droid.setLandscape) droid.setLandscape(st.landscape);
@@ -131,7 +135,8 @@ const jumpBtn = h('button', { class: 'jump hide', 'aria-label': 'Go to latest ba
 const scaleBtns = (['auto', 'log', 'pct'] as const).map(s =>
   h('button', { class: 'sc' + (st.scale === s ? ' on' : ''), 'data-s': s, onClick: () => setScale(s) }, s === 'auto' ? 'Auto' : s === 'log' ? 'Log' : '%'),
 );
-const scaleBar = h('div', { class: 'scales' }, ...scaleBtns);
+const scaleGear = h('button', { class: 'sc-gear', 'aria-label': 'Scale settings', title: 'Scale settings', onClick: () => scaleBar.classList.toggle('open') }, ico('gear', 15));
+const scaleBar = h('div', { class: 'scales' }, ...scaleBtns, scaleGear);
 
 const chartWrap = h('div', { class: 'chart-wrap' }, chartEl, legendEl, tvHead, msgEl, scaleBar, jumpBtn);
 const pgChart = h(
@@ -153,6 +158,7 @@ const watchPage = new WatchPage({
     openMarket(markets.byKey.get(k) || resolveMarket(k));
   },
   searchChart: () => pickSymbol(),
+  addAlert: k => openAlertDialog(k, () => tickers.map.get(k)?.last),
   changed: (fetch = true) => {
     renderStrip();
     if (fetch) void refreshTickers();
@@ -175,16 +181,20 @@ const pgMenu = h(
   settingsBody,
 );
 
-const navBtn = (id: 'chart' | 'watch' | 'menu', label: string, icon: string) =>
+const exploreBody = h('div', { class: 'settings' });
+const pgExplore = h('section', { class: 'page', id: 'pg-explore' }, h('header', { class: 'top' }, h('b', { class: 'title' }, 'Explore')), exploreBody);
+const journalBody = h('div', { class: 'settings' });
+const pgJournal = h('section', { class: 'page', id: 'pg-journal' }, h('header', { class: 'top' }, h('b', { class: 'title' }, 'Journal')), journalBody);
+const navBtn = (id: 'chart' | 'watch' | 'menu' | 'explore' | 'journal', label: string, icon: string) =>
   h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => showPage(id) }, ico(icon, 24, 2), h('span', null, label));
-const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'tvwatch'), navBtn('chart', 'Chart', 'tvchart'), navBtn('menu', 'Menu', 'menu'));
+const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'tvwatch'), navBtn('chart', 'Chart', 'tvchart'), navBtn('explore', 'Explore', 'search'), navBtn('journal', 'Journal', 'note'), navBtn('menu', 'Profile', 'menu'));
 
-app.append(pgChart, pgWatch, pgMenu, nav);
+app.append(pgChart, pgWatch, pgExplore, pgJournal, pgMenu, nav);
 
 /* --------------------------- chart --------------------------- */
 
 const view = new ChartView(chartEl, legendEl, {
-  theme: st.theme,
+  theme: resolveTheme(st.theme),
   tz: st.tz,
   type: st.type,
   vol: st.vol,
@@ -196,6 +206,7 @@ const view = new ChartView(chartEl, legendEl, {
 });
 view.setPrefs(st.prefs);
 view.setGrid(st.grid);
+if (st.tzName) view.setTzName(st.tzName);
 
 const draw = new DrawController(view.drawLayer, view.drawStore, chartEl, view.chart);
 draw.setSymbol(st.symbol);
@@ -204,6 +215,10 @@ draw.onMagnet = on => {
   save();
 };
 draw.setMagnet(!!st.magnet);
+(draw as any).setMagnetMode?.(st.magnetMode);
+(draw as any).setKeepTool?.(st.keepTool);
+(draw as any).onMagnetMode = (m: typeof st.magnetMode) => { st.magnetMode = m; save(); };
+(draw as any).onKeepTool = (on: boolean) => { st.keepTool = on; save(); };
 chartWrap.append(draw.tray);
 draw.tray.classList.add('float');
 
@@ -213,7 +228,7 @@ const treeCtx: TreeCtx = {
   dec: () => view.dec,
   ind: () => st.ind,
   removeInd: key => {
-    st.ind = { ...st.ind, [key]: false };
+    st.ind = key === 'script' ? { ...st.ind, scriptOn: false } : { ...st.ind, [key]: false };
     save();
     view.setIndicators(st.ind);
     applyLegend();
@@ -256,11 +271,34 @@ const lt = new LaptopUi({
     fullscreen: () => toggleFs(),
     watch: () => setPanel('watch'),
     tree: () => setPanel('tree'),
+    alertsPanel: () => setPanel('alerts'),
+    alertAt: price => openAlertDialog(keyOf(market), () => feed.candles[feed.candles.length - 1]?.close, price),
     range: id => void ranges.go(id),
     resetView: () => {
       view.resetView();
       view.setScale(st.scale);
       syncAuto();
+    },
+    templates: () => openIndTemplates(),
+    layouts: () => openLayouts(),
+    palette: () => openPalette(),
+    share: () => openShare(),
+    calculator: () => openCalculator(),
+    journal: () => openJournal(),
+    panel: tab => setPanel(tab),
+    jumpTo: () => openJumpTo(),
+    timezone: () => openTimezone(),
+    clearIndicators: () => {
+      const patch: Record<string, unknown> = { scriptOn: false };
+      for (const k of IND_KEYS) patch[k] = false;
+      applyInd(patch as Partial<IndCfg>);
+      toast('Indicators removed');
+    },
+    hideIndicators: () => {
+      const hide: Record<string, boolean> = {};
+      for (const k of IND_KEYS) if (st.ind[k]) hide[k] = true;
+      applyInd({ hide } as Partial<IndCfg>);
+      toast('Indicators hidden');
     },
     panelWidth: w => {
       st.rpw = w;
@@ -268,6 +306,7 @@ const lt = new LaptopUi({
     },
   },
 });
+renderAlertsPanel(lt.alertsEl, k => { const m = markets.byKey.get(k); if (m) openMarket(m); }, () => openAlertDialog(keyOf(market), () => feed.candles[feed.candles.length - 1]?.close));
 /* Tombol rentang bar bawah (F7): muat data lama sampai menutup + atur pandangan; sorotan padam bila pandangan berubah. */
 const ranges: RangeCtl = new RangeCtl({
   feed,
@@ -287,9 +326,17 @@ draw.onSync = () => {
 function applyLegend(): void {
   legendEl.classList.toggle('lg-off', st.lgOff && layoutMode() !== 'laptop');
   lgTg.classList.toggle('off', st.lgOff);
-  lgN.textContent = String((st.ind.ema ? 1 : 0) + (st.ind.rsi ? 1 : 0) + (st.ind.stoch ? 1 : 0));
+  lgN.textContent = String(IND_KEYS.filter(k => st.ind[k]).length + (st.ind.scriptOn ? 1 : 0));
 }
 applyLegend();
+view.onIndAction = (key, act) => {
+  if (act === 'gear') return openIndSettings(key);
+  if (act === 'eye') st.ind = { ...st.ind, hide: { ...st.ind.hide, [key]: !st.ind.hide?.[key] } };
+  else st.ind = { ...st.ind, [key]: false };
+  save();
+  view.setIndicators(st.ind);
+  applyLegend();
+};
 
 /* Toolbar gambar melayang: seret lewat pegangan; posisi disimpan sebagai pecahan area chart. */
 function placeBar(): void {
@@ -456,7 +503,7 @@ async function downloadChart(): Promise<void> {
     const title = `${nameOf(market).replace(/\.P$/, '')}${perp ? ' Perpetual Contract' : ''} · ${tf.id} · ${ex}`;
     const day = now.toLocaleDateString(st.lang === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: st.tz === 'utc' ? 'UTC' : undefined });
     const time = clockText(st.tz, now).replace(/^(\d\d:\d\d):\d\d/, '$1');
-    const t = THEMES[st.theme];
+    const t = THEMES[resolveTheme(st.theme)];
     const chart = await snap4k($chart(), () => view.snapshot());
     const img = composeShot(chart, { date: `${day} ${time}`, title, bg: t.bg, fg: st.theme === 'dark' ? '#D1D4DC' : '#131722', border: t.border });
     const file = `apotheosis-${nameOf(market)}-${tf.id}-${Date.now()}.png`.replace(/[^\w.-]/g, '_');
@@ -529,6 +576,143 @@ function openChartSettings(): void {
   });
 }
 
+
+/** Menu bagikan: simpan gambar, salin info simbol, buka halaman bursa, posting ke X. */
+function openShare(): void {
+  const last = feed.candles[feed.candles.length - 1]?.close;
+  const text = `${keyOf(market)} · ${tf.id}${last ? ` · ${fmtNum(last, view.dec)}` : ''} — Apotheosis`;
+  const open = (url: string): void => {
+    try {
+      if (droid && droid.openExternal) droid.openExternal(url);
+      else window.open(url, '_blank', 'noopener');
+    } catch {
+      toast('Could not open link');
+    }
+  };
+  const exUrl =
+    market.ex === 'bybit'
+      ? `https://www.bybit.com/trade/usdt/${market.id}`
+      : market.type === 'perp'
+        ? `https://www.bitget.com/futures/usdt/${market.id}`
+        : `https://www.bitget.com/spot/${market.id}`;
+  const body = h('div', { class: 'settings' });
+  let sh: { close: () => void } | null = null;
+  const row = (label: string, icon: string, fn: () => void) =>
+    h('button', { class: 'set-row more-row', onClick: () => { sh?.close(); fn(); } }, h('span', { class: 'more-l' }, ico(icon, 18), h('span', null, label)));
+  body.replaceChildren(
+    row('Save chart image', 'download', () => void downloadChart()),
+    row('Copy link', 'copy', () => {
+      const link = `apotheosis://chart?s=${encodeURIComponent(keyOf(market))}&i=${tf.id}`;
+      const done = (): void => toast('Copied: ' + link);
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(done, () => toast('Copy failed'));
+      else toast('Copy failed');
+    }),
+    row('Copy image', 'camera', () => {
+      void (async () => {
+        try {
+          const chart = await snap4k($chart(), () => view.snapshot());
+          const img = composeShot(chart, { date: new Date().toLocaleString(), title: text, bg: THEMES[resolveTheme(st.theme)].bg, fg: '#D1D4DC', border: THEMES[resolveTheme(st.theme)].border });
+          const blob = await new Promise<Blob | null>(res => img.toBlob(res, 'image/png'));
+          if (!blob || !(navigator.clipboard as any)?.write) throw new Error('no clipboard image');
+          await (navigator.clipboard as any).write([new (window as any).ClipboardItem({ 'image/png': blob })]);
+          toast('Image copied');
+        } catch { toast('Copy image not supported here — use Save chart image'); }
+      })();
+    }),
+    row('Copy symbol info', 'copy', () => {
+      const done = (): void => toast('Copied: ' + text);
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => toast('Copy failed'));
+      else toast('Copy failed');
+    }),
+    row('Open on exchange', 'chart', () => open(exUrl)),
+    row('Post to X', 'share', () => open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`)),
+  );
+  sh = openSheet('Share', body);
+}
+
+
+/** Kalkulator ukuran posisi: saldo + risiko% + entry/stop -> qty & nilai posisi. */
+function openCalculator(): void {
+  const last = feed.candles[feed.candles.length - 1]?.close ?? 0;
+  const body = h('div', { class: 'settings calc' });
+  const out = h('div', { class: 'hint calc-out' });
+  const fields: Array<[string, string]> = [['Balance (USDT)', '1000'], ['Risk %', '1'], ['Entry price', String(last || '')], ['Stop price', last ? String(Math.round(last * 0.98 * 100) / 100) : '']];
+  const inputs = fields.map(([lab, v]) => {
+    const inp = h('input', { class: 'txt-in', type: 'text', inputmode: 'decimal', value: v }) as HTMLInputElement;
+    inp.addEventListener('input', calc);
+    body.append(h('div', { class: 'set-row' }, h('span', null, lab), inp));
+    return inp;
+  });
+  function calc(): void {
+    const [bal, risk, entry, stop] = inputs.map(i => Number(i.value.replace(',', '.')));
+    const dist = Math.abs(entry - stop);
+    if (!(bal > 0 && risk > 0 && entry > 0 && dist > 0)) { out.textContent = 'Fill balance, risk %, entry and stop (stop must differ from entry).'; return; }
+    const riskAmt = (bal * risk) / 100;
+    const qty = riskAmt / dist;
+    out.textContent = `Risk amount: ${fmtNum(riskAmt, 2)} USDT · Quantity: ${fmtNum(qty, 6)} · Position value: ${fmtNum(qty * entry, 2)} USDT · Stop distance: ${fmtNum((dist / entry) * 100, 2)}%`;
+  }
+  body.append(out);
+  calc();
+  openSheet('Position calculator', body);
+}
+
+/** Jurnal catatan lokal (tersimpan di perangkat). */
+function openJournal(): void {
+  const KEY = 'apo.journal.v1';
+  let notes: Array<{ t: number; sym: string; text: string }> = [];
+  try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { notes = []; }
+  const body = h('div', { class: 'settings' });
+  const list = h('div', { class: 'list' });
+  const ta = h('textarea', { class: 'txt-in journal-in', rows: '3', placeholder: 'Write a trade note…' }) as HTMLTextAreaElement;
+  const save = (): void => { try { localStorage.setItem(KEY, JSON.stringify(notes.slice(0, 200))); } catch { /* penuh */ } };
+  const render = (): void => {
+    list.replaceChildren(...(notes.length ? notes.map((n, i) => h('div', { class: 'row' },
+      h('div', { class: 'row-main' }, h('b', null, n.sym), h('small', null, new Date(n.t).toLocaleString()), h('div', null, n.text)),
+      h('button', { class: 'del', 'aria-label': 'Delete note', onClick: () => { notes.splice(i, 1); save(); render(); } }, ico('trash', 16)),
+    )) : [h('div', { class: 'empty' }, 'No journal notes yet.')]));
+  };
+  body.append(ta, h('button', { class: 'btn pri', onClick: () => {
+    const text = ta.value.trim();
+    if (!text) return;
+    notes.unshift({ t: Date.now(), sym: keyOf(market), text });
+    ta.value = ''; save(); render();
+  } }, 'Add note'), list);
+  render();
+  openSheet('Journal', body, { tall: true });
+}
+
+/** Command palette: cari aksi lalu jalankan. */
+function openPalette(): void {
+  const actions: Array<[string, string, () => void]> = [
+    ['Indicators', 'fx', () => openIndicators()], ['Price alert', 'alarm', () => showAlerts()],
+    ['Replay', 'replay', () => replay.toggle()], ['Compare with', 'compare', () => showCompare()],
+    ['Multi-chart', 'layout', () => showMulti()], ['Technicals', 'gauge', () => showTechnicals()],
+    ['Chart settings', 'gear', () => openChartSettings()], ['Screenshot', 'camera', () => void downloadChart()],
+    ['Share', 'share', () => openShare()], ['Calculator', 'measure', () => openCalculator()],
+    ['Journal', 'note', () => openJournal()], ['Object tree', 'tree', () => openTree()],
+    ['Search symbol', 'search', () => openSearch({ markets, mode: 'chart', inWatch: () => false, keyOfMarket: keyOf, onPick: m => openMarket(m) })],
+    ['Guide', 'help', () => showGuide()], ['Indicator templates', 'grid', () => openIndTemplates()],
+    ['Layouts', 'layout', () => openLayouts()], ['Paper trading', 'chart', () => openPaper()],
+    ['Script editor', 'pen', () => openScript()], ['Backtest', 'measure', () => openBacktest()],
+    ['Notifications', 'alarm', () => openNotify()], ['Jump to', 'search', () => openJumpTo()],
+    ['Timezone', 'menu', () => openTimezone()], ['Keyboard shortcuts', 'menu', () => openShortcuts()],
+    ...IND_META.slice(0, 12).map(m => [`Add ${m.name}`, 'fx', () => { applyInd({ [m.key]: true } as Partial<IndCfg>); toast(`Added to chart: ${m.name}`); }] as [string, string, () => void]),
+  ];
+  const input = h('input', { class: 'search-in', type: 'text', placeholder: 'Find a tool or action', autocomplete: 'off' }) as HTMLInputElement;
+  const list = h('div', { class: 'list' });
+  let sh: { close: () => void } | null = null;
+  const render = (): void => {
+    const q = input.value.trim().toLowerCase();
+    const rows = actions.filter(a => !q || a[0].toLowerCase().includes(q));
+    list.replaceChildren(...(rows.length ? rows.map(a => h('div', { class: 'row', onClick: () => { sh?.close(); a[2](); } }, ico(a[1], 18), h('div', { class: 'row-main' }, h('b', null, a[0])))) : [h('div', { class: 'empty' }, 'No actions found.')]));
+  };
+  input.addEventListener('input', render);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') list.querySelector<HTMLElement>('.row')?.click(); });
+  render();
+  sh = openSheet('Find a tool or action', h('div', { class: 'search' }, h('div', { class: 'search-box' }, ico('search', 18), input), list), { tall: true });
+  input.focus();
+}
+
 function openMore(): void {
   const body = h('div', { class: 'settings' });
   let sh: { close: () => void } | null = null;
@@ -554,15 +738,28 @@ function openMore(): void {
       row('Bar Replay', 'replay', () => replay.toggle()),
       zoomRow(),
       row('Chart Pro', 'chart', () => (window as any).__apoOpenChart?.()),
-      row('Technicals', 'chart', () => showTechnicals()),
-      row('Multi-chart', 'chart', () => showMulti()),
-      row('Price alert', 'chart', () => showAlerts()),
-      row('Compare', 'chart', () => showCompare()),
+      row('Technicals', 'gauge', () => showTechnicals()),
+      row('Multi-chart', 'grid', () => showMulti()),
+      row('Price alert', 'alarm', () => showAlerts()),
+      row('Compare', 'plus', () => showCompare()),
       row('Object tree', 'tree', () => openTree()),
       row('Chart settings', 'gear', () => openChartSettings()),
       row('Screenshot', 'camera', () => void downloadChart()),
+      row('Share', 'share', () => openShare()),
+      row('Calculator', 'measure', () => openCalculator()),
+      row('Journal', 'note', () => openJournal()),
+      row('Find a tool or action', 'search', () => openPalette()),
       row('Fullscreen', 'full', () => toggleFs()),
       row('How to use', 'help', () => showGuide()),
+      row('Indicator templates', 'grid', () => openIndTemplates()),
+      row('Layouts', 'layout', () => openLayouts()),
+      row('Paper trading', 'chart', () => openPaper()),
+      row('Script editor', 'pen', () => openScript()),
+      row('Backtest', 'measure', () => openBacktest()),
+      row('Notifications', 'alarm', () => openNotify()),
+      row('Jump to', 'search', () => openJumpTo()),
+      row('Timezone', 'menu', () => openTimezone()),
+      row('Keyboard shortcuts', 'menu', () => openShortcuts()),
       row('App settings', 'menu', () => showPage('menu')),
     );
   render();
@@ -598,9 +795,18 @@ function openLayout(): void {
 }
 
 function updateHeader(): void {
-  const title = market.type === 'perp' ? `${market.id} Perpetual Contract` : market.quote ? `${market.base} / ${market.quote}` : market.id;
-  // .tvname (judul panjang) tampil di HP, .tvshort (BTCUSDT.P) di toolbar laptop: satu tombol, dua tampilan (CSS)
-  symBtn.replaceChildren(avatar(market.base || market.id, 18), h('span', { class: 'tvname' }, title), h('span', { class: 'tvshort' }, nameOf(market)));
+  const perp = market.type === 'perp';
+  const title = perp ? `${market.id} Perpetual Contract` : market.quote ? `${market.base} / ${market.quote}` : market.id;
+  // HP: nama pendek tebal + subjudul kecil (jenis kontrak + bursa) supaya tidak terpotong di layar sempit;
+  // laptop: .tvshort (BTCUSDT.P) di toolbar. Judul lengkap tetap di aria-label.
+  const main = perp || !market.quote ? market.id : `${market.base} / ${market.quote}`;
+  const sub = perp ? 'Perpetual Contract' : 'Spot';
+  symBtn.setAttribute('aria-label', `${title} · ${EX_NAME[market.ex]}`);
+  symBtn.replaceChildren(
+    avatar(market.base || market.id, 18),
+    h('span', { class: 'tvname' }, h('span', { class: 'tvmain' }, main), h('span', { class: 'tvsub' }, h('span', null, sub), h('span', { class: 'tvsub-x' }, ` · ${EX_NAME[market.ex]}`))),
+    h('span', { class: 'tvshort' }, nameOf(market)),
+  );
 }
 
 function openMarket(m: Market, nextTf?: string): void {
@@ -615,6 +821,8 @@ function openMarket(m: Market, nextTf?: string): void {
   view.setMarket(m, tf);
   syncAuto();
   view.setStatus('loading');
+  chartWrap.classList.add('fading');
+  setTimeout(() => chartWrap.classList.remove('fading'), 180);
   msgEl.textContent = 'Loading…';
   renderStrip();
   watchPage.syncSel();
@@ -641,6 +849,7 @@ function setScale(s: 'auto' | 'log' | 'pct'): void {
   save();
   view.setScale(s);
   scaleBtns.forEach(b => b.classList.toggle('on', b.getAttribute('data-s') === s));
+  scaleBar.classList.remove('open');
 }
 
 function toggleDraw(): void {
@@ -672,7 +881,7 @@ function catFromKey(k: string): string {
 }
 
 let tickT = 0;
-let page: 'chart' | 'watch' | 'menu' = 'chart';
+let page: 'chart' | 'watch' | 'menu' | 'explore' | 'journal' = 'chart';
 
 /** Daftar pantau sedang tampil: halaman Watchlist (HP) atau panel kanan terbuka (laptop). */
 const watchOn = (): boolean => (layoutMode() === 'laptop' ? st.rp : page === 'watch');
@@ -697,7 +906,37 @@ function scheduleTickers(): void {
 
 /* --------------------------- halaman --------------------------- */
 
-function showPage(p: 'chart' | 'watch' | 'menu'): void {
+
+async function renderExplore(): Promise<void> {
+  exploreBody.replaceChildren(h('div', { class: 'empty' }, 'Loading…'));
+  await tickers.refresh(['bybit:perp', 'bybit:spot', 'bitget:perp', 'bitget:spot']);
+  const rows = [...tickers.map.entries()].map(([k, t]) => ({ k, t })).filter(r => markets.byKey.has(r.k));
+  const mk = (title: string, list: typeof rows) => h('div', null, h('div', { class: 'cs-head' }, title),
+    ...list.slice(0, 15).map(r => h('div', { class: 'row', onClick: () => { showPage('chart'); openMarket(markets.byKey.get(r.k)!); } },
+      avatar(markets.byKey.get(r.k)!.base, 30),
+      h('div', { class: 'row-main' }, h('b', null, r.k.split(':')[1]), h('small', null, r.k.split(':')[0])),
+      h('div', { class: 'wl-p' }, fmtNum(r.t.last, 4)),
+      h('div', { class: r.t.chg >= 0 ? 'up' : 'dn' }, fmtPct(r.t.chg)))));
+  exploreBody.replaceChildren(
+    mk('Top gainers 24h', [...rows].sort((a, b) => b.t.chg - a.t.chg)),
+    mk('Top losers 24h', [...rows].sort((a, b) => a.t.chg - b.t.chg)),
+  );
+}
+
+function renderJournalPage(): void {
+  let notes: Array<{ t: number; sym: string; text: string }> = [];
+  try { notes = JSON.parse(localStorage.getItem('apo.journal.v1') || '[]'); } catch { notes = []; }
+  const ta = h('textarea', { class: 'txt-in journal-in', rows: '3', placeholder: 'Write a trade note…' }) as HTMLTextAreaElement;
+  journalBody.replaceChildren(ta, h('button', { class: 'btn pri', onClick: () => {
+    const text = ta.value.trim(); if (!text) return;
+    notes.unshift({ t: Date.now(), sym: keyOf(market), text });
+    try { localStorage.setItem('apo.journal.v1', JSON.stringify(notes.slice(0, 200))); } catch { /* penuh */ }
+    renderJournalPage();
+  } }, 'Add note'),
+  ...(notes.length ? notes.map(n => h('div', { class: 'row' }, h('div', { class: 'row-main' }, h('b', null, n.sym), h('small', null, new Date(n.t).toLocaleString()), h('div', null, n.text)))) : [h('div', { class: 'empty' }, 'No journal notes yet.')]));
+}
+
+function showPage(p: 'chart' | 'watch' | 'menu' | 'explore' | 'journal'): void {
   const lap = layoutMode() === 'laptop';
   if (lap && p === 'watch') {
     setRp(true); // laptop: watchlist = panel kanan, bukan halaman
@@ -708,6 +947,8 @@ function showPage(p: 'chart' | 'watch' | 'menu'): void {
   pgChart.classList.toggle('on', lap || p === 'chart'); // laptop: chart selalu tampil, Menu = dialog di atasnya
   if (!lap) pgWatch.classList.toggle('on', p === 'watch'); // laptop: kelas .on pgWatch diatur lt.sync() lewat st.rp
   pgMenu.classList.toggle('on', p === 'menu');
+  pgExplore.classList.toggle('on', !lap && p === 'explore');
+  pgJournal.classList.toggle('on', !lap && p === 'journal');
   nav.querySelectorAll('.nav').forEach(b => b.classList.toggle('on', b.getAttribute('data-p') === p));
   if (p !== 'watch' && !lap) watchPage.setEdit(false);
   if (p === 'watch') {
@@ -715,12 +956,19 @@ function showPage(p: 'chart' | 'watch' | 'menu'): void {
     void refreshTickers();
   }
   if (p === 'menu') renderSettings();
+  if (p === 'explore') void renderExplore();
+  if (p === 'journal') renderJournalPage();
   lt.sync();
   scheduleTickers();
 }
 
 /** Tombol rail kanan: buka tab itu, atau tutup panel bila tab yang sama sudah terbuka. */
-function setPanel(tab: 'watch' | 'tree'): void {
+function setPanel(tab: typeof st.rpTab): void {
+  if (tab === 'paper') return openPaper();
+  if (tab === 'support') return openSupport();
+  if (tab === 'script') return openScript();
+  if (tab === 'backtest') return openBacktest();
+  if (tab === 'notify') return openNotify();
   const same = st.rp && st.rpTab === tab;
   st.rpTab = tab;
   setRp(!same);
@@ -746,7 +994,7 @@ function showAlerts(): void {
 
 function showMulti(): void {
   openMulti({
-    theme: st.theme,
+    theme: resolveTheme(st.theme),
     localTime: st.tz === 'local',
     start: { key: keyOf(market), tf: tf.id },
     resolve: resolveMarket,
@@ -836,13 +1084,22 @@ function seg<T extends string>(label: string, opts: Array<[T, string]>, cur: T, 
 
 function renderSettings(): void {
   settingsBody.replaceChildren(
-    seg<'dark' | 'light'>('Theme', [['dark', 'Dark'], ['light', 'Light']], st.theme, v => {
+    seg<'dark' | 'light' | 'system'>('Theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']], st.theme, v => {
       st.theme = v;
       save();
-      applyTheme(v);
-      view.setTheme(v);
+      applyTheme(resolveTheme(v));
+      view.setTheme(resolveTheme(v));
       renderSettings();
     }),
+    h('div', { class: 'set-row' }, h('span', null, 'Accent'),
+      h('div', { class: 'pal' }, ...['#2962FF', '#089981', '#F23645', '#FF9800', '#9C27B0', '#E91E63'].map(c => h('button', {
+        class: 'pal-b' + (st.accent === c ? ' on' : ''), style: { background: c }, 'aria-label': `Accent ${c}`,
+        onClick: () => { st.accent = c; save(); applyTheme(resolveTheme(st.theme)); renderSettings(); },
+      })))),
+    h('button', { class: 'set-row more-row', onClick: () => openTimezone() },
+      h('span', { class: 'more-l' }, ico('menu', 18), h('span', null, 'Timezone'))),
+    h('button', { class: 'set-row more-row', onClick: () => openShortcuts() },
+      h('span', { class: 'more-l' }, ico('help', 18), h('span', null, 'Keyboard shortcuts'))),
     seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => {
       st.layout = v;
       save();
@@ -902,6 +1159,7 @@ function renderSettings(): void {
     h(
       'div',
       { class: 'about' },
+      h('div', { class: 'about-logo', html: '<svg viewBox="0 0 108 108" width="54" height="54" aria-hidden="true"><rect width="108" height="108" rx="24" fill="#131722"/><path fill="#D1D4DC" d="M29 80 L50 28 L57 28 L39 80 Z"/><path fill="#D1D4DC" d="M79 80 L58 28 L51 28 L69 80 Z"/><path fill="#2962FF" d="M41 65 L67 65 L67 70 L41 70 Z"/><path fill="#089981" d="M53 42 L55 42 L55 72 L53 72 Z"/><path fill="#089981" d="M49 48 L59 48 L59 66 L49 66 Z"/></svg>' }),
       h('b', null, `Apotheosis ${VERSION}`),
       h('p', null, 'Technical-analysis charts for Bybit and Bitget (spot and perpetual). Market data comes from the public APIs of both exchanges. No account, no API key, no trading.'),
       h('p', null, 'Charts powered by TradingView Lightweight Charts™ (Apache-2.0), © TradingView, Inc. Apotheosis is an independent app and is not affiliated with TradingView, Bybit or Bitget.'),
@@ -913,55 +1171,468 @@ function renderSettings(): void {
 
 /* --------------------------- indikator --------------------------- */
 
-function openIndicators(): void {
-  const body = h('div', { class: 'settings ind' });
-  const onOff: Array<['on' | 'off', string]> = [['on', 'On'], ['off', 'Off']];
-  const apply = (patch: Partial<IndCfg>) => {
-    st.ind = { ...st.ind, ...patch };
-    save();
-    view.setIndicators(st.ind);
-    applyLegend();
-    render();
-  };
-  const toggle = (label: string, key: 'ema' | 'rsi' | 'stoch') => seg(label, onOff, st.ind[key] ? 'on' : 'off', v => apply({ [key]: v === 'on' }));
-  const field = (label: string, value: string, patch: (n: number[]) => Partial<IndCfg>) =>
-    h(
-      'div',
-      { class: 'set-row' },
-      h('span', null, label),
-      h('input', {
-        class: 'num',
-        type: 'text',
-        inputmode: 'decimal',
-        'aria-label': label,
-        value,
-        onChange: (e: Event) => {
-          const n = (e.target as HTMLInputElement).value.split(/\D+/).map(Number).filter(x => x >= 1 && x <= 1000);
-          apply(n.length ? patch(n) : {});
-        },
-      }),
-    );
-  function render(): void {
+const LEGACY_IND: Array<{ key: IndKey | 'vol'; name: string; desc: string; group: string }> = [
+  { key: 'vol', name: 'Volume', desc: 'Volume bars under the price chart', group: 'Volume' },
+  { key: 'ema', name: 'EMA', desc: 'Exponential moving average', group: 'Trend' },
+  { key: 'sma', name: 'SMA (Moving Average)', desc: 'Simple moving average of close', group: 'Trend' },
+  { key: 'bb', name: 'Bollinger Bands', desc: 'SMA with deviation bands', group: 'Volatility' },
+  { key: 'vwap', name: 'VWAP', desc: 'Volume weighted average price, resets daily (UTC)', group: 'Volume' },
+  { key: 'rsi', name: 'RSI', desc: 'Relative strength index', group: 'Momentum' },
+  { key: 'stoch', name: 'Stochastic', desc: 'Stochastic oscillator %K and %D', group: 'Momentum' },
+  { key: 'macd', name: 'MACD', desc: 'Moving average convergence divergence', group: 'Momentum' },
+  { key: 'atr', name: 'ATR (Average True Range)', desc: 'Average true range, Wilder smoothing', group: 'Volatility' },
+];
+const indName = (k: IndKey): string => LEGACY_IND.find(d => d.key === k)?.name || metaOf(k)?.name || k;
+const applyInd = (patch: Partial<IndCfg>): void => {
+  st.ind = { ...st.ind, ...patch };
+  save();
+  view.setIndicators(st.ind);
+  applyLegend();
+};
+
+interface IndTemplate { name: string; ind: IndCfg; vol: boolean }
+const indTemplates = (): IndTemplate[] => cacheGet<IndTemplate[]>('apo.indtpl.v1') || [];
+function openIndTemplates(): void {
+  const body = h('div', { class: 'settings' });
+  let sh: { close: () => void } | null = null;
+  const render = (): void => {
+    const tpls = indTemplates();
     body.replaceChildren(
-      seg('Volume', onOff, st.vol ? 'on' : 'off', v => {
-        st.vol = v === 'on';
-        save();
-        view.setVolume(st.vol);
+      h('button', { class: 'set-row more-row', onClick: () => {
+        const name = `Template ${tpls.length + 1}`;
+        cacheSet('apo.indtpl.v1', [...tpls, { name, ind: JSON.parse(JSON.stringify(st.ind)) as IndCfg, vol: st.vol }]);
+        toast(`Saved indicator template: ${name}`);
         render();
-      }),
-      toggle('EMA', 'ema'),
-      field('EMA lengths', st.ind.emaLens.join(', '), n => ({ emaLens: n.slice(0, 5) })),
-      toggle('RSI', 'rsi'),
-      field('RSI length', String(st.ind.rsiLen), n => ({ rsiLen: n[0] })),
-      toggle('Stochastic', 'stoch'),
-      field('%K length', String(st.ind.k), n => ({ k: n[0] })),
-      field('%K smoothing', String(st.ind.smooth), n => ({ smooth: n[0] })),
-      field('%D smoothing', String(st.ind.d), n => ({ d: n[0] })),
+      } }, h('span', { class: 'more-l' }, ico('plus', 18), h('span', null, 'Save current indicators as template'))),
+      ...(tpls.length ? tpls.map((t, i) => h('div', { class: 'set-row more-row' },
+        h('button', { class: 'more-l grow', onClick: () => {
+          st.ind = JSON.parse(JSON.stringify(t.ind)) as IndCfg;
+          st.vol = t.vol;
+          save(); view.setVolume(st.vol); view.setIndicators(st.ind); applyLegend();
+          toast(`Applied template: ${t.name}`);
+          sh?.close();
+        } }, ico('grid', 18), h('span', null, t.name)),
+        h('button', { class: 'del', 'aria-label': `Delete template ${t.name}`, onClick: () => { cacheSet('apo.indtpl.v1', tpls.filter((_, j) => j !== i)); render(); } }, ico('trash', 16)),
+      )) : [h('div', { class: 'empty' }, 'No indicator templates yet.')]),
+    );
+  };
+  render();
+  sh = openSheet('Indicator templates', body, { tall: true });
+}
+
+/** Dialog Indikator dua kolom ala Pravex: kategori kiri, cari + daftar kanan; klik = tambah, dialog tetap terbuka. */
+function openIndicators(): void {
+  const body = h('div', { class: 'ind2' });
+  const favs = new Set<string>(cacheGet<string[]>('apo.indfav.v1') || []);
+  const defs = [
+    ...LEGACY_IND.map(d => ({ ...d, keys: `${d.name} ${d.desc}`.toLowerCase() })),
+    ...IND_META.map(m => ({ key: m.key as IndKey | 'vol', name: m.name, desc: m.desc, group: m.group as string, keys: `${m.name} ${m.desc} ${m.key}`.toLowerCase() })),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+  const cats = ['Favorites', 'All', 'Trend', 'Momentum', 'Volatility', 'Volume'];
+  let cat = 'All';
+  let query = '';
+  const isOn = (k: IndKey | 'vol'): boolean => (k === 'vol' ? st.vol : !!st.ind[k]);
+  const list = h('div', { class: 'ind2-list' });
+  const nav = h('div', { class: 'ind2-nav' });
+  const renderNav = (): void => nav.replaceChildren(
+    h('div', { class: 'ind2-cat-h' }, 'Built-ins'),
+    ...cats.map(c => h('button', { class: 'ind2-cat' + (cat === c ? ' on' : ''), 'data-cat': c, onClick: () => { cat = c; renderNav(); render(); } }, c)),
+    h('button', { class: 'ind2-cat', onClick: () => openIndTemplates() }, 'Templates'),
+  );
+  function render(): void {
+    const q = query.trim().toLowerCase();
+    const shown = defs.filter(d =>
+      (cat === 'All' || (cat === 'Favorites' ? favs.has(d.key) : d.group === cat)) &&
+      (!q || q.split(/\s+/).every(t => d.keys.includes(t))));
+    list.replaceChildren(...(shown.length ? shown.map(d => {
+      const on = isOn(d.key);
+      return h('div', { class: 'ind2-row' + (on ? ' on' : ''), 'data-ind': d.key },
+        h('button', {
+          class: 'ind-fav' + (favs.has(d.key) ? ' on' : ''), 'aria-label': `Favorite ${d.name}`, 'aria-pressed': String(favs.has(d.key)),
+          onClick: (e: Event) => { e.stopPropagation(); favs.has(d.key) ? favs.delete(d.key) : favs.add(d.key); cacheSet('apo.indfav.v1', [...favs]); render(); },
+        }, ico('star', 16)),
+        h('button', { class: 'ind2-main', 'aria-label': d.name, onClick: () => {
+          if (on) { if (d.key !== 'vol') openIndSettings(d.key); return; }
+          if (d.key === 'vol') { st.vol = true; save(); view.setVolume(true); }
+          else applyInd({ [d.key]: true } as Partial<IndCfg>);
+          toast(`Added to chart: ${d.name}`);
+          render();
+        } }, h('b', null, d.name), h('small', null, d.desc)),
+        on && d.key !== 'vol' ? h('button', { class: 'ind2-gear', 'aria-label': `Settings ${d.name}`, onClick: () => openIndSettings(d.key as IndKey) }, ico('gear', 16)) : h('span', { class: 'ind2-gear' }),
+        on ? h('button', { class: 'ind2-gear', 'aria-label': `Remove ${d.name}`, onClick: () => {
+          if (d.key === 'vol') { st.vol = false; save(); view.setVolume(false); }
+          else applyInd({ [d.key]: false } as Partial<IndCfg>);
+          render();
+        } }, ico('close', 15)) : h('span', { class: 'ind2-gear' }),
+      );
+    }) : [h('div', { class: 'empty' }, 'No indicators found.')]));
+  }
+  const input = h('input', {
+    class: 'search-in', type: 'text', placeholder: 'Search indicators', 'aria-label': 'Search indicators',
+    autocomplete: 'off', spellcheck: 'false',
+    onInput: (e: Event) => { query = (e.target as HTMLInputElement).value; render(); },
+  }) as HTMLInputElement;
+  body.append(nav, h('div', { class: 'ind2-right' }, h('div', { class: 'search-box ind-search' }, ico('search', 18), input), list));
+  renderNav();
+  render();
+  openSheet('Indicators, metrics, and strategies', body, { tall: true, wide: true });
+  input.focus();
+}
+
+/** Pengaturan satu indikator: Input/Style/Visibility, live-preview, Defaults/Cancel/Ok, tab terakhir diingat. */
+function openIndSettings(key: IndKey): void {
+  const before = JSON.parse(JSON.stringify(st.ind)) as IndCfg;
+  let ok = false;
+  const body = h('div', { class: 'settings ind-set' });
+  let tab = (cacheGet<string>('apo.indtab.v1') as 'input' | 'style' | 'vis') || 'input';
+  if (!['input', 'style', 'vis'].includes(tab)) tab = 'input';
+  const meta = metaOf(key);
+  const apply = (patch: Partial<IndCfg>, rerender = true): void => { applyInd(patch); if (rerender) render(); };
+  const field = (label: string, value: string, patch: (n: number[]) => Partial<IndCfg>, decimal = false) =>
+    h('div', { class: 'set-row ind-param' }, h('span', null, label), h('input', {
+      class: 'num', type: 'text', inputmode: 'decimal', 'aria-label': label, value,
+      onChange: (e: Event) => {
+        const raw = (e.target as HTMLInputElement).value;
+        if (decimal) {
+          const n = parseFloat(raw.replace(',', '.'));
+          if (isFinite(n)) apply(patch([n]), false);
+          return;
+        }
+        const n = raw.split(/\D+/).map(Number).filter(x => x >= 1 && x <= 1000);
+        if (n.length) apply(patch(n), false);
+      },
+    }));
+  const info = (label: string, value: string) => h('div', { class: 'set-row ind-param' }, h('span', null, label), h('span', null, value));
+  const inputs = (): HTMLElement[] => {
+    const g = st.ind;
+    if (meta) {
+      const cur = paramsOf(meta, g.p?.[key]);
+      return meta.params.map(([label, , , , dec], i) =>
+        field(label, String(cur[i]), n => ({ p: { ...g.p, [key]: cur.map((v, j) => (j === i ? n[0] : v)) } }), !!dec));
+    }
+    switch (key) {
+      case 'ema': return [field('EMA lengths', g.emaLens.join(', '), n => ({ emaLens: n.slice(0, 5) })), info('Source', 'Close price')];
+      case 'sma': return [field('SMA lengths', g.smaLens.join(', '), n => ({ smaLens: n.slice(0, 5) })), info('Source', 'Close price')];
+      case 'bb': return [field('BB length', String(g.bbLen), n => ({ bbLen: n[0] })), info('Basis MA type', 'SMA'), info('Source', 'Close price'), field('BB deviation', String(g.bbMult), n => ({ bbMult: n[0] }), true)];
+      case 'vwap': return [info('Anchor', 'Daily (UTC)'), info('Source', 'Typical price')];
+      case 'rsi': return [field('RSI length', String(g.rsiLen), n => ({ rsiLen: n[0] })), info('Source', 'Close price'), info('Bands', '70 / 50 / 30')];
+      case 'stoch': return [field('%K length', String(g.k), n => ({ k: n[0] })), field('%K smoothing', String(g.smooth), n => ({ smooth: n[0] })), field('%D smoothing', String(g.d), n => ({ d: n[0] }))];
+      case 'macd': return [field('MACD fast length', String(g.macdFast), n => ({ macdFast: n[0] })), field('MACD slow length', String(g.macdSlow), n => ({ macdSlow: n[0] })), field('MACD signal length', String(g.macdSignal), n => ({ macdSignal: n[0] })), info('Source', 'Close price')];
+      case 'atr': return [field('ATR length', String(g.atrLen), n => ({ atrLen: n[0] })), info('Smoothing', 'Wilder')];
+      default: return [];
+    }
+  };
+  const COLORS = ['#FFFFFF', '#DBDBDB', '#B8B8B8', '#808080', '#4A4A4A', '#000000', '#F23645', '#FF9800', '#FFEB3B', '#089981', '#00BCD4', '#2962FF', '#673AB7', '#9C27B0', '#E91E63', '#42A5F5', '#26A69A', '#B388FF', '#FF6D00', '#D1D4DC'];
+  const styleTab = (): HTMLElement[] => {
+    const hex = h('input', { class: 'num', type: 'text', placeholder: '#RRGGBB', 'aria-label': 'Custom color hex',
+      onChange: (e: Event) => { const v = (e.target as HTMLInputElement).value.trim(); if (/^#[0-9a-f]{6}$/i.test(v)) apply({ col: { ...st.ind.col, [key]: v.toUpperCase() } }); } });
+    return [
+      h('div', { class: 'set-row ind-param' }, h('span', null, 'Color'),
+        h('div', { class: 'pal' }, ...COLORS.map(c => h('button', {
+          class: 'pal-b' + (st.ind.col?.[key] === c ? ' on' : ''), style: { background: c }, 'aria-label': `Color ${c}`,
+          onClick: () => apply({ col: { ...st.ind.col, [key]: c } }),
+        })))),
+      h('div', { class: 'set-row ind-param' }, h('span', null, 'Add own color'), hex),
+      seg('Line width', [['1', '1px'], ['2', '2px'], ['3', '3px'], ['4', '4px']] as Array<[string, string]>, String(st.ind.wid?.[key] ?? 1), v => apply({ wid: { ...st.ind.wid, [key]: Number(v) } })),
+      h('div', { class: 'set-row ind-param' }, h('span', null, 'Pin to scale'),
+        h('div', { class: 'seg' }, ...([['on', 'On'], ['off', 'Off']] as Array<[string, string]>).map(([v, t]) =>
+          h('button', { class: (!!st.ind.pin?.[key] ? 'on' : 'off') === v ? 'on' : '', onClick: () => apply({ pin: { ...st.ind.pin, [key]: v === 'on' } }) }, t)))),
+    ];
+  };
+  const VIS_GROUPS: Array<[string, string[]]> = [
+    ['Minutes', ['1m', '3m', '5m', '15m', '30m', '45m']],
+    ['Hours', ['1h', '2h', '4h', '6h', '12h']],
+    ['Days', ['1D', '2D', '3D']],
+    ['Weeks', ['1W']],
+    ['Months', ['1M']],
+  ];
+  const visTab = (): HTMLElement[] => {
+    const cur = st.ind.vis?.[key];
+    const row = (label: string, on: boolean, fn: () => void) =>
+      h('button', { class: 'set-row more-row', 'aria-pressed': String(on), onClick: fn },
+        h('span', { class: 'more-l' }, h('span', null, label)), h('span', { class: 'chk' }, on ? ico('check', 18) : ''));
+    const toggleGroup = (ids: string[]): void => {
+      const set = new Set(cur || []);
+      const allOn = ids.every(id => set.has(id));
+      ids.forEach(id => (allOn ? set.delete(id) : set.add(id)));
+      const vis = { ...st.ind.vis };
+      if (set.size) vis[key] = [...set]; else delete vis[key];
+      apply({ vis });
+    };
+    return [
+      row('All timeframes', !cur?.length, () => { const vis = { ...st.ind.vis }; delete vis[key]; apply({ vis }); }),
+      ...VIS_GROUPS.flatMap(([gname, ids]) => [
+        h('div', { class: 'cs-head' }, gname),
+        row(`All ${gname.toLowerCase()}`, ids.every(id => cur?.includes(id)), () => toggleGroup(ids)),
+        ...ids.map(id => row(id, !!cur?.includes(id), () => toggleGroup([id]))),
+      ]),
+    ];
+  };
+  let sh: { close: () => void } | null = null;
+  function render(): void {
+    const tabBtn = (id: typeof tab, label: string) => h('button', { class: 'chip' + (tab === id ? ' on' : ''), 'data-tab': id, onClick: () => { tab = id; cacheSet('apo.indtab.v1', tab); render(); } }, label);
+    body.replaceChildren(
+      h('div', { class: 'chips ind-cats' }, tabBtn('input', 'Inputs'), tabBtn('style', 'Style'), tabBtn('vis', 'Visibility')),
+      ...(tab === 'input' ? inputs() : tab === 'style' ? styleTab() : visTab()),
+      h('div', { class: 'cs-foot ind-foot' },
+        h('button', { class: 'cs-btn', onClick: () => {
+          const col = { ...st.ind.col }; const wid = { ...st.ind.wid }; const vis = { ...st.ind.vis }; const p = { ...st.ind.p };
+          delete col[key]; delete wid[key]; delete vis[key]; delete p[key];
+          apply({ col, wid, vis, p });
+        } }, 'Defaults'),
+        h('i'),
+        h('button', { class: 'cs-btn', onClick: () => sh?.close() }, 'Cancel'),
+        h('button', { class: 'cs-btn ok', onClick: () => { ok = true; sh?.close(); } }, 'Ok'),
+      ),
     );
   }
   render();
-  openSheet('Indicators', body);
+  sh = openSheet(indName(key), body, { tall: true, onClose: () => { if (!ok) { st.ind = before; save(); view.setIndicators(st.ind); applyLegend(); } } });
 }
+
+/* --------------------------- layout tersimpan, panel, jump, timezone --------------------------- */
+
+interface SavedLayout { name: string; symbol: string; tf: string; type: ChartType; ind: IndCfg; vol: boolean; prefs: unknown; candle: unknown }
+const savedLayouts = (): SavedLayout[] => cacheGet<SavedLayout[]>('apo.layouts.v1') || [];
+function openLayouts(): void {
+  const body = h('div', { class: 'settings' });
+  let sh: { close: () => void } | null = null;
+  const snapshot = (name: string): SavedLayout => ({
+    name, symbol: keyOf(market), tf: tf.id, type: st.type,
+    ind: JSON.parse(JSON.stringify(st.ind)) as IndCfg, vol: st.vol,
+    prefs: JSON.parse(JSON.stringify(st.prefs)), candle: JSON.parse(JSON.stringify(st.candle)),
+  });
+  const render = (): void => {
+    const lays = savedLayouts();
+    body.replaceChildren(
+      h('button', { class: 'set-row more-row', onClick: () => {
+        const name = lays.length ? `Layout ${lays.length + 1}` : 'Main';
+        cacheSet('apo.layouts.v1', [...lays, snapshot(name)]);
+        toast(`Saved layout: ${name}`);
+        render();
+      } }, h('span', { class: 'more-l' }, ico('plus', 18), h('span', null, 'Save current as layout'))),
+      ...(lays.length ? lays.map((l, i) => h('div', { class: 'set-row more-row' },
+        h('button', { class: 'more-l grow', onClick: () => {
+          st.ind = JSON.parse(JSON.stringify(l.ind)) as IndCfg;
+          st.vol = l.vol;
+          st.prefs = l.prefs as typeof st.prefs;
+          st.candle = l.candle as typeof st.candle;
+          save();
+          view.setVolume(st.vol); view.setPrefs(st.prefs); view.setCandle(st.candle); view.setIndicators(st.ind);
+          setType(l.type);
+          openMarket(resolveMarket(l.symbol), l.tf);
+          applyLegend();
+          toast(`Opened layout: ${l.name}`);
+          sh?.close();
+        } }, ico('grid', 18), h('span', null, `${l.name} · ${l.symbol} · ${l.tf}`)),
+        h('button', { class: 'del', 'aria-label': `Copy layout ${l.name}`, onClick: () => { cacheSet('apo.layouts.v1', [...lays, { ...l, name: l.name + ' copy' }]); render(); } }, ico('copy', 15)),
+        h('button', { class: 'del', 'aria-label': `Rename layout ${l.name}`, onClick: () => {
+          const name = prompt('Layout name', l.name);
+          if (name) { lays[i] = { ...l, name }; cacheSet('apo.layouts.v1', lays); render(); }
+        } }, ico('pen', 15)),
+        h('button', { class: 'del', 'aria-label': `Delete layout ${l.name}`, onClick: () => { cacheSet('apo.layouts.v1', lays.filter((_, j) => j !== i)); render(); } }, ico('trash', 15)),
+      )) : [h('div', { class: 'empty' }, 'No saved layouts yet. Main layout is the current chart.')]),
+    );
+  };
+  render();
+  sh = openSheet('Layouts', body, { tall: true });
+}
+
+function openJumpTo(): void {
+  const body = h('div', { class: 'settings' });
+  const dt = h('input', { class: 'txt-in', type: 'datetime-local', 'aria-label': 'Jump to date and time' }) as HTMLInputElement;
+  let sh: { close: () => void } | null = null;
+  body.replaceChildren(
+    h('div', { class: 'set-row' }, h('span', null, 'Date and time'), dt),
+    h('button', { class: 'btn pri', onClick: () => {
+      const t = dt.value ? new Date(dt.value).getTime() : NaN;
+      if (!isFinite(t)) { toast('Pick a valid date'); return; }
+      const cs = feed.candles;
+      let idx = cs.findIndex(c => c.time >= t);
+      if (idx < 0) idx = cs.length - 1;
+      view.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, idx - 60), to: idx + 10 });
+      sh?.close();
+    } }, 'Jump to'),
+  );
+  sh = openSheet('Jump to', body);
+}
+
+const TZ_CITIES: Array<[string, string]> = [
+  ['', 'Device (local)'], ['UTC', 'UTC'], ['Asia/Jakarta', 'Jakarta (UTC+7)'], ['Asia/Makassar', 'Makassar (UTC+8)'],
+  ['Asia/Jayapura', 'Jayapura (UTC+9)'], ['Asia/Singapore', 'Singapore (UTC+8)'], ['Asia/Tokyo', 'Tokyo (UTC+9)'],
+  ['Asia/Shanghai', 'Shanghai (UTC+8)'], ['Asia/Dubai', 'Dubai (UTC+4)'], ['Europe/London', 'London'],
+  ['Europe/Berlin', 'Berlin'], ['America/New_York', 'New York'], ['America/Chicago', 'Chicago'],
+  ['America/Los_Angeles', 'Los Angeles'], ['Australia/Sydney', 'Sydney'],
+];
+function openTimezone(): void {
+  const body = h('div', { class: 'settings' });
+  const list = h('div', { class: 'list' });
+  let sh: { close: () => void } | null = null;
+  const input = h('input', { class: 'search-in', type: 'text', placeholder: 'Search timezone', 'aria-label': 'Search timezone',
+    onInput: () => render() }) as HTMLInputElement;
+  const render = (): void => {
+    const q = input.value.trim().toLowerCase();
+    list.replaceChildren(...TZ_CITIES.filter(([, label]) => !q || label.toLowerCase().includes(q)).map(([tz, label]) =>
+      h('button', { class: 'set-row more-row', onClick: () => {
+        st.tzName = tz;
+        st.tz = tz === 'UTC' ? 'utc' : 'local';
+        save();
+        (view as any).setTzName?.(tz);
+        view.setTz(st.tz);
+        lt.sync();
+        toast(`Timezone: ${label}`);
+        sh?.close();
+      } }, h('span', { class: 'more-l' }, h('span', null, label)), h('span', { class: 'chk' }, st.tzName === tz ? ico('check', 18) : ''))));
+  };
+  body.append(h('div', { class: 'search-box' }, ico('search', 18), input), list);
+  render();
+  sh = openSheet('Timezone', body, { tall: true });
+}
+
+function openShortcuts(): void {
+  const rows: Array<[string, string]> = [
+    ['Alt+T / Alt+H / Alt+V / Alt+F', 'Trend / horizontal / vertical / Fib tool'],
+    ['Esc', 'Cancel tool, drawing, or selection'],
+    ['Delete', 'Delete selected drawing'],
+    ['Ctrl+Z / Ctrl+Y', 'Undo / redo drawing'],
+    ['Space + drag', 'Pan chart (laptop)'],
+    ['Ctrl + / - / 0', 'Zoom interface'],
+    ['Enter', 'Finish path / polyline'],
+  ];
+  openSheet('Keyboard shortcuts', h('div', { class: 'settings' },
+    ...rows.map(([k, v]) => h('div', { class: 'set-row' }, h('b', null, k), h('span', null, v)))), { tall: true });
+}
+
+/** Panel paper trading lokal (bukan order bursa). */
+function openPaper(): void {
+  interface Paper { cash: number; qty: number; entry: number; sym: string; realized: number }
+  const load = (): Paper => cacheGet<Paper>('apo.paper.v1') || { cash: 10000, qty: 0, entry: 0, sym: '', realized: 0 };
+  const body = h('div', { class: 'settings' });
+  const qtyIn = h('input', { class: 'txt-in', type: 'text', inputmode: 'decimal', value: '0.01', 'aria-label': 'Quantity' }) as HTMLInputElement;
+  const render = (): void => {
+    const p = load();
+    const last = feed.candles[feed.candles.length - 1]?.close ?? 0;
+    const upnl = p.qty && p.sym === keyOf(market) ? (last - p.entry) * p.qty : 0;
+    const saveP = (x: Paper): void => { cacheSet('apo.paper.v1', x); render(); };
+    body.replaceChildren(
+      h('div', { class: 'hint' }, 'Paper trading simulation — local only, no real orders.'),
+      h('div', { class: 'set-row' }, h('span', null, 'Balance'), h('b', null, `${fmtNum(p.cash, 2)} USDT`)),
+      h('div', { class: 'set-row' }, h('span', null, 'Position'), h('b', null, p.qty ? `${fmtNum(p.qty, 6)} ${p.sym} @ ${fmtNum(p.entry, view.dec)}` : 'No position')),
+      h('div', { class: 'set-row' }, h('span', null, 'Unrealized PnL'), h('b', { class: upnl >= 0 ? 'up' : 'dn' }, `${fmtNum(upnl, 2)} USDT`)),
+      h('div', { class: 'set-row' }, h('span', null, 'Realized PnL'), h('b', null, `${fmtNum(p.realized, 2)} USDT`)),
+      h('div', { class: 'set-row' }, h('span', null, 'Quantity'), qtyIn),
+      h('div', { class: 'seg' },
+        ...([1, -1] as const).map(side => h('button', { onClick: () => {
+          const q = Number(qtyIn.value.replace(',', '.'));
+          if (!(q > 0 && last)) return;
+          if (p.qty && p.sym !== keyOf(market)) { toast(`Flatten ${p.sym} position first`); return; }
+          const signed = side * q;
+          if (!p.qty || Math.sign(p.qty) === side) {
+            const nq = p.qty + signed;
+            saveP({ ...p, qty: nq, entry: p.qty ? (p.entry * Math.abs(p.qty) + last * q) / Math.abs(nq) : last, sym: keyOf(market) });
+          } else {
+            const closed = Math.min(Math.abs(p.qty), q);
+            const pnl = Math.sign(p.qty) * (last - p.entry) * closed;
+            const rest = q - closed;
+            saveP({ cash: p.cash + pnl, realized: p.realized + pnl,
+              qty: rest > 1e-12 ? side * rest : p.qty + signed,
+              entry: rest > 1e-12 ? last : (Math.abs(p.qty + signed) > 1e-12 ? p.entry : 0),
+              sym: Math.abs(p.qty + signed) > 1e-12 ? keyOf(market) : '' });
+          }
+        } }, side === 1 ? 'Buy' : 'Sell')),
+        h('button', { onClick: () => { if (p.qty && last) saveP({ cash: p.cash + upnl, qty: 0, entry: 0, sym: '', realized: p.realized + upnl }); } }, 'Flatten'),
+      ),
+      h('button', { class: 'btn', onClick: () => saveP({ cash: 10000, qty: 0, entry: 0, sym: '', realized: 0 }) }, 'Reset paper account'),
+    );
+  };
+  render();
+  openSheet('Paper trading', body, { tall: true });
+}
+
+function openScript(): void {
+  const body = h('div', { class: 'settings' });
+  const ta = h('textarea', { class: 'txt-in journal-in', rows: '3', 'aria-label': 'Script expression',
+    placeholder: 'ema(close, 20) - ema(close, 50)' }) as HTMLTextAreaElement;
+  ta.value = st.ind.script || 'ema(close, 20)';
+  const out = h('div', { class: 'hint' }, 'Variables: close open high low volume hl2 hlc3 ohlc4. Functions: sma ema wma rsi highest lowest change abs. Example: sma(close, 20)');
+  body.replaceChildren(ta, out, h('div', { class: 'seg' },
+    h('button', { onClick: () => {
+      try {
+        const vals = evalScript(ta.value, feed.candles);
+        const last = [...vals].reverse().find(v => v !== undefined);
+        applyInd({ script: ta.value, scriptOn: true });
+        out.textContent = `Applied to chart. Last value: ${last === undefined ? '–' : fmtNum(last, view.dec)}`;
+      } catch (e) {
+        out.textContent = String((e as Error).message || e);
+      }
+    } }, 'Apply to chart'),
+    h('button', { onClick: () => { applyInd({ scriptOn: false }); out.textContent = 'Script line removed.'; } }, 'Remove'),
+  ));
+  openSheet('Script editor', body, { tall: true });
+}
+
+function openBacktest(): void {
+  const body = h('div', { class: 'settings' });
+  const out = h('div', { class: 'hint' }, 'Strategy on loaded candles only. Not financial advice.');
+  const run = (kind: 'sma' | 'rsi'): void => {
+    const cs = feed.candles;
+    if (cs.length < 60) { out.textContent = 'Not enough loaded bars (need 60+).'; return; }
+    let cash = 10000, qty = 0, entry = 0, trades = 0, wins = 0, peak = 10000, maxDd = 0;
+    const closes = cs.map(c => c.close);
+    const smaAt = (i: number, n: number): number => closes.slice(i - n + 1, i + 1).reduce((s, x) => s + x, 0) / n;
+    for (let i = 50; i < cs.length; i++) {
+      let want = qty > 0;
+      if (kind === 'sma') want = smaAt(i, 10) > smaAt(i, 30);
+      else {
+        const seg = closes.slice(i - 14, i + 1);
+        let up = 0, dn = 0;
+        for (let j = 1; j < seg.length; j++) { const d = seg[j] - seg[j - 1]; if (d > 0) up += d; else dn -= d; }
+        const r = dn === 0 ? 100 : 100 - 100 / (1 + up / dn);
+        want = qty > 0 ? r < 70 : r < 30;
+      }
+      if (want && !qty) { qty = cash / cs[i].close; entry = cs[i].close; cash = 0; }
+      else if (!want && qty) {
+        cash = qty * cs[i].close;
+        trades++;
+        if (cs[i].close > entry) wins++;
+        qty = 0;
+      }
+      const eq = cash + qty * cs[i].close;
+      peak = Math.max(peak, eq);
+      maxDd = Math.max(maxDd, peak ? ((peak - eq) / peak) * 100 : 0);
+    }
+    const eq = cash + qty * cs[cs.length - 1].close;
+    out.textContent = `${kind === 'sma' ? 'SMA 10/30 cross' : 'RSI 30/70'} · bars ${cs.length} · final ${fmtNum(eq, 2)} USDT (${fmtPct(((eq - 10000) / 10000) * 100)}) · trades ${trades} · win rate ${trades ? Math.round((wins / trades) * 100) : 0}% · max drawdown ${fmtNum(maxDd, 2)}%`;
+  };
+  body.replaceChildren(out, h('div', { class: 'seg' },
+    h('button', { onClick: () => run('sma') }, 'SMA cross'),
+    h('button', { onClick: () => run('rsi') }, 'RSI 30/70'),
+  ));
+  openSheet('Backtest', body, { tall: true });
+}
+
+function openNotify(): void {
+  const raw = cacheGet<{ log?: Array<{ time: number; key: string; message: string; condition: string }> }>('apo.alerts.v2');
+  const log = raw?.log || [];
+  openSheet('Notifications', h('div', { class: 'settings' },
+    ...(log.length ? log.slice(0, 50).map(n => h('div', { class: 'row' },
+      h('div', { class: 'row-main' }, h('b', null, n.key || 'Alert'), h('small', null, new Date(n.time).toLocaleString()), h('div', null, n.message || n.condition || ''))))
+      : [h('div', { class: 'empty' }, 'No notifications yet. Alert log appears here.')])), { tall: true });
+}
+
+function openSupport(): void {
+  const body = h('div', { class: 'settings' });
+  let sh: { close: () => void } | null = null;
+  const row = (label: string, icon: string, fn: () => void) =>
+    h('button', { class: 'set-row more-row', onClick: () => { sh?.close(); fn(); } }, h('span', { class: 'more-l' }, ico(icon, 18), h('span', null, label)));
+  body.replaceChildren(
+    row('How to use', 'help', () => showGuide()),
+    row('Keyboard shortcuts', 'menu', () => openShortcuts()),
+    row('About Apotheosis', 'chart', () => showPage('menu')),
+  );
+  sh = openSheet('Support', body);
+}
+
 
 /* --------------------------- tombol Back Android --------------------------- */
 
@@ -1022,4 +1693,4 @@ void markets
   });
 void refreshTickers();
 
-(window as any).__apo = { zoom, replay, feed, view, st, draw, markets, tickers, watch: watchPage, lt, ranges, openMarket, setTf, setType, showPage, setRp, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };
+(window as any).__apo = { zoom, replay, feed, view, st, draw, markets, tickers, watch: watchPage, lt, ranges, openMarket, setTf, setType, showPage, setRp, openIndicators, openIndSettings, openLayouts, openPaper, openScript, openBacktest, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };

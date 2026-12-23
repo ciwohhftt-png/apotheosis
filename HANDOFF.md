@@ -1,4 +1,35 @@
 # HANDOFF — Apotheosis
+<!--S61-->
+**Sesi #61 (2026-12-24): audit Pravex -> 0.4.0 (versionCode 7) + perbaikan laporan HP user.** Indikator 62+ (53 generik baru), dialog dua kolom, 71 alat gambar, multi 16+sync, panel paper/script/backtest, layout/template tersimpan. Bug HP: replay prepend bocor, tombol jump menutupi skala, zoom 200% mendorong screenshot keluar, overlay LWC menelan ketukan sheet, z-index sheet bertumpuk. Tes: base 131/0, draw 269/0, f5 124/0, f6 89/0, f7 96/0, f8 74/0, f9 32/0, f10 47/0, f11 16/0, f12 11/0, f13 13/0, f14 27/0 (replay/zoom/soak sentuh HP); numerik indikator vs Python maks 2,3e-11. Push GitHub ciwohhftt-png/apotheosis main. Belum dites ulang di HP sungguhan.
+LANGKAH BERIKUTNYA: user tes APK 0.4.0 di HP (replay, zoom, sesi panjang); sisa di TUGAS.md.
+<!--/S61-->
+<!--S60-->
+**Sesi #60 (2026-12-24): A4+A5+B indikator + semua gap video Pravex (crypto saja) + UI rasa Pravex + animasi halus, APK 0.3.0 (versionCode 6).** TF kustom agregasi, alert lengkap, replay paper trading, 19 alat gambar baru, dialog pengaturan indikator/gambar, cari simbol multi-filter, panel Peringatan, bagikan/kalkulator/jurnal/palette, logo sendiri.
+Cek: tsc bersih, build OK, base 131/0, f 527/0, draw 269/0, f9 32/0, f10 47/0, f11 16/0, f12 11/0; numerik indikator vs Python selisih maks 4,3e-7; unit TF 182, alert 29/29, paper 26/26. Belum dites di HP sungguhan.
+LANGKAH BERIKUTNYA: user tes di HP; sisa di TUGAS.md (TF detik/Renko/script editor/C3/D1).
+<!--/S60-->
+<!--S59-->
+**Sesi #59 (2026-12-23): A3 selesai (ikon menu More), APK 0.2.3 (versionCode 5).** Technicals = gauge (HP + laptop), Multi-chart = grid, Price alert = alarm, Compare = plus, Chart Pro tetap ikon garis.
+Cek: tsc + build OK, base 108/0, f 524/0, draw 269/0, f9-f12 0 gagal, screenshot menu HP + toolbar laptop. Belum dites di HP.
+LANGKAH BERIKUTNYA: A4 (judul simbol terpotong), A5 (tanya user dulu).
+<!--/S59-->
+
+<!--S58-->
+**Sesi #58 (2026-12-23): A2 selesai (toolbar gambar HP), APK 0.2.2 (versionCode 4).** Undo/redo dibuang dari toolbar melayang (ada di bar bawah), Delete/Clear pindah ke ujung geser, tepi kanan diberi bayangan; ikon Extended/Arrow dibedakan. Nampak utuh: 5 alat @320, 6 @360, 7 @412 (dulu 1/2/3).
+Cek: tsc + build OK, draw 269/0, f 524/0 (tes D3 pakai undo/redo bar bawah), screenshot 360 px. Belum dites di HP.
+LANGKAH BERIKUTNYA: A3 (ikon menu More).
+<!--/S58-->
+
+<!--S57-->
+**Sesi #57 (2026-12-23): A1 selesai (tes usang), APK 0.2.1 (versionCode 3).** Hanya `web/test/e2e.mjs` yang disesuaikan ke tampilan bawaan (helper `showOhlc`, warna label hollow ikut setelan candle, flyout Trend 8 alat, margin kanan ikut setelan); app tidak berubah.
+Cek: base 108/0, f 524/0, draw 269/0, f9 32/0, f10 47/0, f11 16/0, f12 11/0; Gateway 75/0. Belum dites di HP.
+LANGKAH BERIKUTNYA: A2 (toolbar gambar HP), A3 (ikon menu More).
+<!--/S57-->
+
+<!--S56-->
+**Sesi #56 (2026-12-23): persiapan + APK 0.2.0 (versionCode 2).** Baca `MULAI.md` + `TUGAS.md`; prompt ada di `PROMPT.md`. Baru: `tools/build-apk.sh` (APK tanpa Gradle/SDK, tanda tangan keystore yang sama). 7 lambda di `MainActivity` diganti kelas anonim (perilaku sama; dx tidak mendukung lambda). Cek: build-apk OK, Gateway 75/0, APK terverifikasi (versi, tanda tangan, aset). Belum dites di HP.
+<!--/S56-->
+
 <!--S55-->
 **Sesi #55 (2026-12-23): Brush, Circle, Zoom kotak + halaman "Cara pakai" (`web/src/guide.ts`; More > How to use, tombol ? di laptop).** Rail laptop: Shapes dan Measure kini flyout. Cek: tsc + build OK; draw 269/0, f9 32/0, f10 47/0, f11 16/0, f12 11/0, f8 73/1, base 106/2, f 519/5 (gagal sisa = kegagalan lama). Belum dites di HP. LANGKAH BERIKUTNYA: build APK + tes HP.
 <!--/S55-->
