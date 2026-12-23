@@ -1,4 +1,9 @@
 import { ChartView, THEMES } from './chart';
+import { Compare } from './compare';
+import { openAlerts } from './alerts';
+import { openTechnicals } from './technicals';
+import { showGuide } from './guide';
+import { closeMulti, openMulti } from './multi';
 import type { ThemeName } from './chart';
 import { DrawController } from './drawui';
 import { EXCHANGES } from './exchanges';
@@ -240,6 +245,11 @@ const lt = new LaptopUi({
     menu: () => showPage(page === 'menu' ? 'chart' : 'menu'),
     closeMenu: () => showPage('chart'),
     layout: () => openLayout(),
+    technicals: () => showTechnicals(),
+    multi: () => showMulti(),
+    alerts: () => showAlerts(),
+    compare: () => showCompare(),
+    guide: () => showGuide(),
     chartSettings: () => openChartSettings(),
     screenshot: () => void downloadChart(),
     replay: () => replay.toggle(),
@@ -544,10 +554,15 @@ function openMore(): void {
       row('Bar Replay', 'replay', () => replay.toggle()),
       zoomRow(),
       row('Chart Pro', 'chart', () => (window as any).__apoOpenChart?.()),
+      row('Technicals', 'chart', () => showTechnicals()),
+      row('Multi-chart', 'chart', () => showMulti()),
+      row('Price alert', 'chart', () => showAlerts()),
+      row('Compare', 'chart', () => showCompare()),
       row('Object tree', 'tree', () => openTree()),
       row('Chart settings', 'gear', () => openChartSettings()),
       row('Screenshot', 'camera', () => void downloadChart()),
       row('Fullscreen', 'full', () => toggleFs()),
+      row('How to use', 'help', () => showGuide()),
       row('App settings', 'menu', () => showPage('menu')),
     );
   render();
@@ -712,6 +727,38 @@ function setPanel(tab: 'watch' | 'tree'): void {
 }
 
 /** Object Tree di HP = sheet. */
+let compare: Compare | null = null;
+function showCompare(): void {
+  compare ??= new Compare({
+    view,
+    host: chartEl.parentElement!,
+    shown: () => replay.slice(feed.candles),
+    tf: () => tf,
+    scale: () => st.scale,
+    setScale,
+  });
+  openSearch({ markets, mode: 'chart', title: 'Compare with', inWatch: () => false, keyOfMarket: keyOf, onPick: m => compare!.add(m) });
+}
+
+function showAlerts(): void {
+  openAlerts(keyOf(market), () => feed.candles[feed.candles.length - 1]?.close);
+}
+
+function showMulti(): void {
+  openMulti({
+    theme: st.theme,
+    localTime: st.tz === 'local',
+    start: { key: keyOf(market), tf: tf.id },
+    resolve: resolveMarket,
+    keyOf,
+    pickSymbol: onPick => openSearch({ markets, mode: 'chart', inWatch: () => false, keyOfMarket: keyOf, onPick }),
+  });
+}
+
+function showTechnicals(): void {
+  openTechnicals(() => feed.candles, () => `${market.ex.toUpperCase()}:${market.id} · ${tf.id}`);
+}
+
 function openTree(): void {
   const t = new ObjTree({
     ...treeCtx,
@@ -924,6 +971,7 @@ function openIndicators(): void {
     return true;
   }
   if (closeTopSheet()) return true;
+  if (closeMulti()) return true;
   if (fs) {
     toggleFs();
     return true;

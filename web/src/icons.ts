@@ -3,12 +3,16 @@
  * `sideEffects:false`). Tidak ada ikon TradingView. Lisensi disalin build ke `www/licenses/`.
  * Tambah ikon: impor di sini + satu entri di LUCIDE (F3+ menambah: Maximize, Menu, Flag, dst).
  */
-import { ArrowUp, ChartArea, ChartCandlestick, ChartNoAxesColumn, ChartSpline, ChartLine, Check, ChevronDown, ChevronsRight, Camera, Ellipsis, Eye, EyeOff, Laptop, List, GripVertical, Lock, LockOpen, Magnet, Maximize, Menu, Minimize, MousePointer2, PenLine, Pencil, Plus, Redo2, Ruler, Search, Settings, Share, Smartphone, Square, Trash2, Type, Undo2, X } from 'lucide';
-import { Copy, Download, RotateCcw } from 'lucide';
+import { ArrowUp, ChartArea, ChartCandlestick, ChartNoAxesColumn, ChartSpline, ChartLine, Check, ChevronDown, ChevronsRight, Camera, Ellipsis, Eye, EyeOff, Laptop, List, GripVertical, Lock, LockOpen, Magnet, Maximize, Menu, Minimize, MousePointer2, PenLine, Pencil, Plus, Redo2, Ruler, Search, Settings, Share, Smartphone, Square, Trash2, Type, Undo2, X, AlarmClock, LayoutGrid } from 'lucide';
+import { Brush, Circle, CircleHelp, ZoomIn, Copy, Download, RotateCcw } from 'lucide';
 import { History, LocateFixed, Pause, Play, Scissors, SkipBack, SkipForward } from 'lucide';
 import type { IconNode } from 'lucide';
 
 export const LUCIDE: Record<string, IconNode> = {
+  brush: Brush,
+  circle: Circle,
+  zoombox: ZoomIn,
+  help: CircleHelp,
   search: Search,
   chart: ChartLine,
   list: List,
@@ -47,6 +51,8 @@ export const LUCIDE: Record<string, IconNode> = {
   eye: Eye,
   eyeoff: EyeOff,
   phone: Smartphone,
+  alarm: AlarmClock,
+  grid: LayoutGrid,
   laptop: Laptop,
   // F8: menu klik kanan
   copy: Copy,

@@ -1,7 +1,7 @@
 import { cacheGet, cacheSet } from './store';
 import type { Candle, TF } from './types';
 
-export type DrawKind = 'trend' | 'ray' | 'hline' | 'vline' | 'rect' | 'channel' | 'fib' | 'fibext' | 'measure' | 'text' | 'long' | 'short';
+export type DrawKind = 'trend' | 'extended' | 'arrow' | 'ray' | 'hline' | 'vline' | 'rect' | 'channel' | 'fib' | 'fibext' | 'measure' | 'text' | 'long' | 'short' | 'brush' | 'circle' | 'zoom';
 
 /** t = detik UTC (bebas TF), p = harga. */
 export interface DPt {
@@ -34,7 +34,9 @@ export interface Drawing {
 }
 
 /** Jumlah titik tiap alat. */
-export const NEED: Record<DrawKind, number> = { trend: 2, ray: 2, hline: 1, vline: 1, rect: 2, channel: 3, fib: 2, fibext: 3, measure: 2, text: 1, long: 2, short: 2 };
+export const NEED: Record<DrawKind, number> = { trend: 2, extended: 2, arrow: 2, ray: 2, hline: 1, vline: 1, rect: 2, channel: 3, fib: 2, fibext: 3, measure: 2, text: 1, long: 2, short: 2, brush: 2, circle: 2, zoom: 2 };
+/** Brush: jumlah titik bebas, NEED = minimal. */
+export const BRUSH_MAX = 300;
 
 export const MAX_DRAW = 200;
 const MAX_UNDO = 50;
@@ -133,7 +135,7 @@ function sanitize(a: unknown): Drawing[] {
   if (!Array.isArray(a)) return [];
   const out: Drawing[] = [];
   for (const d of a) {
-    if (!d || typeof d.id !== 'string' || !Object.prototype.hasOwnProperty.call(NEED, d.kind) || !Array.isArray(d.pts) || d.pts.length !== NEED[d.kind as DrawKind]) continue;
+    if (!d || typeof d.id !== 'string' || !Object.prototype.hasOwnProperty.call(NEED, d.kind) || !Array.isArray(d.pts) || (d.kind === 'brush' ? d.pts.length < 2 || d.pts.length > BRUSH_MAX : d.pts.length !== NEED[d.kind as DrawKind]) || d.kind === 'zoom') continue;
     if (!d.pts.every((p: DPt) => p && Number.isFinite(p.t) && Number.isFinite(p.p))) continue;
     const o: Drawing = { id: d.id, kind: d.kind, pts: d.pts.map((p: DPt) => ({ t: p.t, p: p.p })) };
     if (typeof d.txt === 'string') o.txt = d.txt.slice(0, 200);

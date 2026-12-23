@@ -47,6 +47,8 @@ export const SNAP_PX = 14;
 export const STYLE: Record<DrawKind, { color: string; w: number; fill?: string }> = {
   trend: { color: '#2962FF', w: 2 },
   ray: { color: '#2962FF', w: 2 },
+  extended: { color: '#2962FF', w: 2 },
+  arrow: { color: '#2962FF', w: 2 },
   hline: { color: '#FF9800', w: 2 },
   vline: { color: '#787B86', w: 2 },
   rect: { color: '#2962FF', w: 2, fill: 'rgba(41,98,255,0.12)' },
@@ -57,10 +59,13 @@ export const STYLE: Record<DrawKind, { color: string; w: number; fill?: string }
   text: { color: '#2962FF', w: 1 },
   long: { color: '#787B86', w: 1 },
   short: { color: '#787B86', w: 1 },
+  brush: { color: '#2962FF', w: 2 },
+  circle: { color: '#2962FF', w: 2, fill: 'rgba(41,98,255,0.12)' },
+  zoom: { color: '#2962FF', w: 1, fill: 'rgba(41,98,255,0.12)' },
 };
 
 /** Alat yang warna/tebal/jenis garisnya bisa diubah (fib & measure memakai warna tetap per level/arah). */
-export const STYLABLE: ReadonlySet<DrawKind> = new Set<DrawKind>(['trend', 'ray', 'hline', 'vline', 'rect', 'channel', 'text']);
+export const STYLABLE: ReadonlySet<DrawKind> = new Set<DrawKind>(['trend', 'extended', 'arrow', 'ray', 'hline', 'vline', 'rect', 'channel', 'text', 'brush', 'circle']);
 export const DASHES: number[][] = [[], [8, 6], [2, 5]];
 
 export function styleOf(kind: DrawKind, st?: DStyle): { color: string; w: number; dash: number[]; fill?: string } {
@@ -179,6 +184,7 @@ export function inPoly(q: S, poly: S[]): boolean {
 export function handlePts(kind: DrawKind, P: S[]): S[] {
   // posisi: 0 = entry (kiri), 1 = SL (kiri), 2 = lebar (kanan, setinggi entry)
   if (isPos(kind) && P.length > 1) return [P[0], { x: P[0].x, y: P[1].y }, { x: P[1].x, y: P[0].y }];
+  if (kind === 'brush') return []; // hanya digeser utuh
   return kind === 'rect' && P.length > 1 ? [P[0], P[1], { x: P[0].x, y: P[1].y }, { x: P[1].x, y: P[0].y }] : P;
 }
 
@@ -454,13 +460,23 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
     if (!P) return Infinity;
     switch (d.kind) {
       case 'trend':
+      case 'arrow':
         return segDist(q, P[0], P[1]);
+      case 'extended':
+        return Math.min(segDist(q, P[0], P[1], Infinity), segDist(q, P[1], P[0], Infinity));
       case 'ray':
         return segDist(q, P[0], P[1], Infinity);
       case 'hline':
         return Math.abs(q.y - P[0].y);
       case 'vline':
         return Math.abs(q.x - P[0].x);
+      case 'brush':
+        return Math.min(...P.slice(1).map((s, i) => segDist(q, P[i], s)));
+      case 'circle': {
+        const r = Math.hypot(P[1].x - P[0].x, P[1].y - P[0].y);
+        const c = Math.hypot(q.x - P[0].x, q.y - P[0].y);
+        return fill && c <= r ? 0 : Math.abs(c - r);
+      }
       case 'rect':
       case 'measure':
         return fill ? rectDist(q, P[0], P[1]) : rectEdge(q, P[0], P[1]);
@@ -643,6 +659,17 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
       case 'trend':
         if (P.length > 1) line(ctx, P[0], P[1]);
         break;
+      case 'extended':
+        if (P.length > 1) line(ctx, rayEnd(P[1], P[0], size), rayEnd(P[0], P[1], size));
+        break;
+      case 'arrow':
+        if (P.length > 1) {
+          const [a, b] = P;
+          line(ctx, a, b);
+          const ang = Math.atan2(b.y - a.y, b.x - a.x);
+          for (const s of [-0.45, 0.45]) line(ctx, b, { x: b.x - 12 * Math.cos(ang + s), y: b.y - 12 * Math.sin(ang + s) });
+        }
+        break;
       case 'ray':
         if (P.length > 1) line(ctx, P[0], rayEnd(P[0], P[1], size));
         break;
@@ -652,6 +679,23 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
       case 'vline':
         line(ctx, { x: last.x, y: 0 }, { x: last.x, y: size.height });
         break;
+      case 'brush':
+        ctx.beginPath();
+        P.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+        ctx.stroke();
+        break;
+      case 'circle':
+        if (P.length > 1) {
+          ctx.beginPath();
+          ctx.arc(P[0].x, P[0].y, Math.hypot(P[1].x - P[0].x, P[1].y - P[0].y), 0, Math.PI * 2);
+          if (sty.fill) {
+            ctx.fillStyle = sty.fill;
+            ctx.fill();
+          }
+          ctx.stroke();
+        }
+        break;
+      case 'zoom':
       case 'rect':
         if (P.length > 1) {
           const x = Math.min(P[0].x, P[1].x);

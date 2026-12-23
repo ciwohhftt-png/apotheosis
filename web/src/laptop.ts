@@ -49,6 +49,11 @@ export interface LaptopCtx {
     menu: () => void;
     closeMenu: () => void;
     layout: () => void;
+    technicals: () => void;
+    multi: () => void;
+    alerts: () => void;
+    compare: () => void;
+    guide: () => void;
     chartSettings: () => void;
     screenshot: () => void;
     replay: () => void;
@@ -78,6 +83,8 @@ const typing = (t: EventTarget | null): boolean => t instanceof HTMLElement && (
 export const TOOL_NAME: Record<DrawKind, string> = {
   trend: 'Trend line',
   ray: 'Ray',
+  extended: 'Extended line',
+  arrow: 'Arrow',
   hline: 'Horizontal line',
   vline: 'Vertical line',
   channel: 'Parallel channel',
@@ -88,6 +95,9 @@ export const TOOL_NAME: Record<DrawKind, string> = {
   text: 'Text',
   long: 'Long position',
   short: 'Short position',
+  brush: 'Brush',
+  circle: 'Circle',
+  zoom: 'Zoom box',
 };
 
 /**
@@ -95,12 +105,12 @@ export const TOOL_NAME: Record<DrawKind, string> = {
  * Kategori berisi 1 alat = tombol langsung (tanpa flyout); >= 2 alat = flyout. Alat baru Tahap E cukup masuk ke sini.
  */
 export const CATS: Array<{ id: string; label: string; kinds: DrawKind[] }> = [
-  { id: 'trend', label: 'Trend lines', kinds: ['trend', 'ray', 'hline', 'vline', 'channel'] },
+  { id: 'trend', label: 'Trend lines', kinds: ['trend', 'extended', 'arrow', 'ray', 'brush', 'hline', 'vline', 'channel'] },
   { id: 'fib', label: 'Fibonacci', kinds: ['fib', 'fibext'] },
   { id: 'position', label: 'Positions', kinds: ['long', 'short'] },
-  { id: 'shapes', label: 'Shapes', kinds: ['rect'] },
+  { id: 'shapes', label: 'Shapes', kinds: ['rect', 'circle'] },
   { id: 'annot', label: 'Annotation', kinds: ['text'] },
-  { id: 'measure', label: 'Measure', kinds: ['measure'] },
+  { id: 'measure', label: 'Measure', kinds: ['measure', 'zoom'] },
 ];
 
 const TYPE_ICON: Record<ChartType, string> = { candles: 'candles', hollow: 'candles', bars: 'bars', line: 'chart', area: 'area', baseline: 'spline', ha: 'candles' };
@@ -183,7 +193,12 @@ export class LaptopUi {
     this.fsBtn = tb('Toggle fullscreen', 'full', '', act.fullscreen, 'lb-i');
     const layBtn = tb('Layout', 'phone', '', act.layout, 'lb-i');
     const proBtn = tb('Chart Pro', 'chart', '', () => (window as any).__apoOpenChart?.(), 'lb-i');
+    const alBtn = tb('Price alert', 'alarm', 'Alert', act.alerts);
+    const cmpBtn = tb('Compare', 'plus', '', act.compare, 'lb-i');
+    const mcBtn = tb('Multi-chart', 'grid', '', act.multi, 'lb-i');
+    const taBtn = tb('Technicals', 'chart', '', act.technicals, 'lb-i');
     const gearBtn = tb('Chart settings', 'gear', '', act.chartSettings, 'lb-i');
+    const helpBtn = tb('How to use', 'help', '', act.guide, 'lb-i');
     const camBtn = tb('Screenshot', 'camera', '', act.screenshot, 'lb-i');
     this.top = h(
       'div',
@@ -191,6 +206,7 @@ export class LaptopUi {
       this.menuBtn,
       sep(),
       this.symSlot,
+      cmpBtn,
       sep(),
       this.tfs,
       allTf,
@@ -198,12 +214,14 @@ export class LaptopUi {
       this.typeBtn,
       sep(),
       indBtn,
+      mcBtn,
+      alBtn,
       rpBtn,
       sep(),
       this.undoBtn,
       this.redoBtn,
       h('span', { class: 'grow' }),
-      proBtn, gearBtn,
+      taBtn, proBtn, gearBtn, helpBtn,
       this.fsBtn,
       camBtn,
       layBtn,

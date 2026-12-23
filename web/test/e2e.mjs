@@ -2308,10 +2308,10 @@ async function f5Suite() {
     let s = await S(page);
     ok(s.tool === null && (await cls(page, '.lt-left [data-cat=cursor]')).includes('on'), 'rail: kursor aktif di awal');
     ok(JSON.stringify(await page.$$eval('.lt-left > button', b => b.map(x => x.dataset.cat || x.dataset.act))) === '["cursor","trend","fib","position","shapes","annot","measure","magnet","lock","hide","trash"]', 'rail: urutan kursor, kategori, magnet, kunci, sembunyi, hapus');
-    ok((await page.locator('.lt-left [data-cat=trend].fly').count()) === 1 && (await page.locator('.lt-left [data-cat=shapes].fly').count()) === 0, 'kategori >=2 alat = flyout, 1 alat = tombol langsung');
+    ok((await page.locator('.lt-left [data-cat=trend].fly').count()) === 1 && (await page.locator('.lt-left [data-cat=annot].fly').count()) === 0, 'kategori >=2 alat = flyout, 1 alat = tombol langsung');
     await page.click('.lt-left [data-cat=trend]');
     await sleep(150);
-    ok(JSON.stringify(await page.$$eval('.lt-fly .fi', b => b.map(x => x.dataset.k))) === '["trend","ray","hline","vline","channel"]', 'flyout Trend: 5 alat');
+    ok(JSON.stringify(await page.$$eval('.lt-fly .fi', b => b.map(x => x.dataset.k))) === '["trend","extended","arrow","ray","brush","hline","vline","channel"]', 'flyout Trend: 8 alat');
     ok((await cls(page, '.lt-left [data-cat=trend]')).includes('open'), 'tombol kategori bertanda terbuka');
     const fl = await geo(page, '.lt-fly'), tb = await geo(page, '.lt-left [data-cat=trend]');
     ok(fl.x >= tb.x + tb.w && fl.y >= 0 && fl.y + fl.h <= 900, 'flyout di kanan tombol, dalam layar', JSON.stringify([fl, tb]));
@@ -2345,13 +2345,14 @@ async function f5Suite() {
     ok((await cls(page, '.lt-left [data-cat=cursor]')).includes('on'), 'kursor menyala lagi setelah menggambar');
     ok(!(await page.$eval('.lt-top button[aria-label="Undo last change"]', e => e.disabled)), 'undo aktif setelah ada gambar');
     // alat langsung
-    await page.click('.lt-left [data-k=rect]');
+    const pick = async (cat, k) => { await page.click(`.lt-left [data-cat=${cat}]`); await page.click(`.lt-fly [data-k=${k}]`); };
+    await pick('shapes', 'rect');
     s = await S(page);
-    ok(s.tool === 'rect' && (await cls(page, '.lt-left [data-k=rect]')).includes('on'), 'tombol Shapes = langsung pilih Rectangle');
-    await page.click('.lt-left [data-k=rect]');
-    ok((await S(page)).tool === null, 'ketuk lagi = lepas alat');
-    await page.click('.lt-left [data-k=measure]');
-    ok((await S(page)).tool === 'measure', 'tombol Measure langsung');
+    ok(s.tool === 'rect' && (await cls(page, '.lt-left [data-cat=shapes]')).includes('on'), 'flyout Shapes: pilih Rectangle');
+    await page.click('.lt-left [data-cat=cursor]');
+    ok((await S(page)).tool === null, 'tombol kursor = lepas alat');
+    await pick('measure', 'measure');
+    ok((await S(page)).tool === 'measure', 'flyout Measure: pilih Measure');
     await page.click('.lt-left [data-cat=cursor]');
     ok((await S(page)).tool === null && (await cls(page, '.lt-left [data-cat=cursor]')).includes('on'), 'tombol kursor melepas alat');
     // dua titik lewat mouse: trend
@@ -2411,7 +2412,7 @@ async function f5Suite() {
     const s2 = await page.screenshot({ clip });
     ok((await S(page)).hide === false && s0.equals(s2), 'tampilkan lagi: piksel kembali sama seperti semula');
     await page.click('.lt-left [data-act=hide]');
-    await page.click('.lt-left [data-k=rect]');
+    await page.click('.lt-left [data-cat=shapes]'); await page.click('.lt-fly [data-k=rect]');
     s = await S(page);
     ok(s.hide === false && s.tool === 'rect' && !(await cls(page, '.lt-left [data-act=hide]')).includes('on'), 'memilih alat gambar otomatis menampilkan gambar lagi (seperti TV)', JSON.stringify(s));
     await page.click('.lt-left [data-cat=cursor]');

@@ -1,4 +1,32 @@
 # HANDOFF — Apotheosis
+<!--S55-->
+**Sesi #55 (2026-12-23): Brush, Circle, Zoom kotak + halaman "Cara pakai" (`web/src/guide.ts`; More > How to use, tombol ? di laptop).** Rail laptop: Shapes dan Measure kini flyout. Cek: tsc + build OK; draw 269/0, f9 32/0, f10 47/0, f11 16/0, f12 11/0, f8 73/1, base 106/2, f 519/5 (gagal sisa = kegagalan lama). Belum dites di HP. LANGKAH BERIKUTNYA: build APK + tes HP.
+<!--/S55-->
+
+<!--S54-->
+**Sesi #54 (2026-12-23): alat gambar.** Baru: Extended line, Arrow. Gambar belum terpilih bisa langsung diseret (garis/tepi; isi bangun tetap geser chart; teks tidak). Shift = kunci 45 derajat (trend/extended/arrow/ray). Cek: draw 269/0, f9 32/0, f8 73/1 (Reset chart view: offset 10 vs tes 6, dugaan dari applyLook). Belum dites HP. LANGKAH BERIKUTNYA: brush, circle, zoom kotak.
+<!--/S54-->
+
+<!--S53-->
+**Sesi #53 (2026-12-23): Compare simbol SELESAI** (`web/src/compare.ts`: 1 garis pembanding, skala %, chip ✕; More / tombol + laptop). Cek: base 106/2, f5 122/1, f6 89/0 (lihat hasil). Belum dites HP. User minta UI + semua fitur Chart Pro: dikerjakan bertahap, buat ulang. LANGKAH BERIKUTNYA: alat gambar tambahan (extended line, arrow, circle, brush).
+<!--/S53-->
+
+<!--S52-->
+**Sesi #52 (2026-12-23): UI disamakan dgn Chart Pro (acuan dilihat dari screenshot, gaya ditulis sendiri).** Tombol berlabel Indicators/Alert/Replay, ikon grid+alarm, pil simbol+TF, pemisah antarpanel, tema terang kini memutihkan latar chart. Cek: base 106/2, f5 122/1 (legend), f6 89/0. Belum dites HP. LANGKAH BERIKUTNYA: Compare simbol.
+<!--/S52-->
+
+<!--S51-->
+**Sesi #51 (2026-12-23): Alert harga SELESAI** (`web/src/alerts.ts`: cek ticker 10 dtk, toast+getar+bunyi, hanya saat app terbuka; simpan `apo.alerts.v1`). Kode Pravex tidak disalin (hanya hasil kompilasi, pemberitahuan melarang). Belum dites di HP. LANGKAH BERIKUTNYA: Compare simbol.
+<!--/S51-->
+
+<!--S50-->
+**Sesi #50 (2026-12-23): Multi-chart SELESAI** (`web/src/multi.ts` baru: 2/4 panel, simbol+TF per panel, poll 5 dtk, simpan `apo.multi.v1`; More / toolbar laptop). Cek: tsc + build OK; e2e base 106/2 (kegagalan lama), f11/f12 0 gagal; screenshot HP+desktop. Belum dites di HP. LANGKAH BERIKUTNYA: Alert harga, lalu Compare simbol.
+<!--/S50-->
+
+<!--S49-->
+**Sesi #49 (2026-12-23): fitur Pravex dibuat ulang di chart Apotheosis.** Urutan pilihan user: 1 Technicals (SELESAI: `technicals.ts`, More / toolbar laptop), 2 Multi-chart, 3 Alert harga, 4 Compare simbol. Cek: tsc + build OK; e2e base/f11/f12 (kegagalan lama base 2). Belum dites di HP. LANGKAH BERIKUTNYA: Multi-chart.
+<!--/S49-->
+
 <!--S48-->
 **Sesi #48 (2026-12-23): integrasi chart Pravex (izin pemilik menurut user).** Sisa teks pravex.app di UI (tautan feedback, footer gambar ekspor, baris Website, teks ekspor) -> Apotheosis. build.mjs tidak lagi menghapus chart/ + chart.html. Panel chart dipindah ke web/static/index.html (dulu hanya di hasil build), tanpa mode embed; masuk dari More / toolbar laptop "Chart Pro". Gateway: allowlist host chart + MIME wasm. HASIL: tsc + build OK, check-android OK (Gateway 75/0). e2e: base 2 gagal, f 4 gagal (sama persis dengan sebelum perubahan), f11/f12 lolos. BELUM: build APK, tes HP, CORS pravex.app dari origin apotheosis.local.
 <!--/S48-->

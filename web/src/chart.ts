@@ -401,6 +401,8 @@ export class ChartView {
   setPrefs(p: Prefs): void {
     this.prefs = p;
     const t = THEMES[this.theme];
+    // warna gelap bawaan (applyLook) jangan menimpa tema terang; setelan tersimpan tidak diubah
+    if (this.theme === 'light') p = { ...p, bg: p.bg === '#0F0F0F' ? '' : p.bg, text: p.text === '#B8B8B8' ? '' : p.text };
     const bg = !p.grad ? { type: ColorType.Solid as const, color: p.bg || t.bg } : p.bg ? { type: ColorType.VerticalGradient as const, topColor: t.top, bottomColor: p.bg } : background(t);
     const line = { color: p.cross || '#758696', style: p.crossStyle as LineStyle };
     this.chart.applyOptions({

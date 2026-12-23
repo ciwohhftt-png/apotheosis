@@ -1,4 +1,7 @@
 :root{--bg:#000;--panel:#131313;--bd:#262626;--fg:#d1d4dc;--mut:#787b86;--acc:#2962ff;--on-acc:#fff;--sel:rgba(41,98,255,.18);--up:#089981;--dn:#f23645;--warn:#f5a623;--hover:rgba(255,255,255,.06);--tagbg:#000;--tagfg:#fff;--scrim:rgba(0,0,0,.5);--shadow-1:0 2px 8px rgba(0,0,0,.35);--shadow-2:0 4px 16px rgba(0,0,0,.4);--r1:4px;--r2:6px;--r3:8px;--r4:10px;--r5:14px;--ctl:40px;--fs:14px;--font:system-ui,Roboto,"Segoe UI",Arial,sans-serif}
+.guide{padding:0 16px 16px}
+.guide h4{margin:12px 0 4px}
+.guide ul{margin:0;padding-left:18px;line-height:1.5}
 :root[data-theme=light]{--bg:#fff;--panel:#f8f9fd;--bd:#e0e3eb;--fg:#131722;--mut:#787b86;--sel:rgba(41,98,255,.12);--hover:rgba(0,0,0,.05);--shadow-1:0 2px 8px rgba(0,0,0,.18);--shadow-2:0 4px 16px rgba(0,0,0,.2)}
 html[data-layout=laptop]{--ctl:28px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -465,3 +468,31 @@ html[data-layout=laptop] .ot-name,html[data-layout=laptop] .ot-b{min-height:30px
 .cs-foot i{flex:1}
 .cs-foot .cs-btn{min-width:58px;padding:10px 16px}
 .cs-btn.ok{background:var(--tx,#fff);color:var(--panel)}
+
+/* Multi-chart */
+.mc{position:fixed;inset:0;z-index:15;background:var(--bg);color:var(--fg);display:flex;flex-direction:column}
+.mc-top,.mc-h{display:flex;align-items:center;gap:6px;padding:4px 6px;border-bottom:1px solid var(--bd)}
+.mc-top b{flex:1}
+.mc-b{background:var(--panel);color:var(--fg);border:1px solid var(--bd);border-radius:var(--r2);padding:4px 10px;min-height:30px;font:inherit}
+.mc-px{margin-left:auto;font-size:13px}
+.mc-grid{flex:1;min-height:0;display:grid;gap:2px;background:var(--bd)}
+.mc-grid.n2{grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:minmax(0,1fr)}
+.mc-grid.n4{grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
+html[data-layout=laptop] .mc-grid.n2{grid-template-rows:minmax(0,1fr);grid-template-columns:repeat(2,minmax(0,1fr))}
+.mc-cell{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.mc-chart{flex:1;min-height:0}
+.n4 .mc-b{padding:3px 6px;font-size:12px}
+.al-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}
+
+/* Gaya panel: pil simbol/TF, pemisah antarpanel tebal */
+:root{--gutter:#1c1c1c}
+:root[data-theme=light]{--gutter:#ebecef;--bd:#ebecef;--fg:#131313}
+html[data-layout=laptop] .lt-top{border-bottom:4px solid var(--gutter)}
+html[data-layout=laptop] .lt-left{border-right:4px solid var(--gutter)}
+html[data-layout=laptop] .lt-right{box-shadow:-3px 0 0 var(--gutter)}
+html[data-layout=laptop] .lt-rail{border-left:4px solid var(--gutter)}
+html[data-layout=laptop] .lt-bottom{border-top:4px solid var(--gutter)}
+.lt-top .sym{background:var(--hover);border-radius:999px;padding:0 16px}
+.lt-tfs button{border-radius:999px}
+.lt-tfs button.on,.lt-tfs button[aria-pressed=true]{background:var(--gutter);color:var(--fg)}
+.cmp-chip{position:absolute;right:90px;top:44px;z-index:6;background:var(--panel);color:#ff9800;border:1px solid var(--bd);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px}

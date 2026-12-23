@@ -1,5 +1,5 @@
 import type { IChartApi } from 'lightweight-charts';
-import { MAX_DRAW, NEED, newId } from './draw';
+import { BRUSH_MAX, MAX_DRAW, NEED, newId } from './draw';
 import type { DPt, DStyle, DrawKind, Drawing, DrawStore } from './draw';
 import { STYLABLE, handlePts, styleOf } from './drawview';
 import type { Cur, DrawLayer, S } from './drawview';
@@ -11,14 +11,19 @@ import { h } from './util';
 /** Alat yang tampil di tray (tiap item Tahap D menambah satu entri). */
 export const TOOLS: Array<{ kind: DrawKind; icon: string; label: string; hint: string }> = [
   { kind: 'trend', icon: 'trend', label: 'Trend', hint: 'Trend line: tap two points, or drag' },
+  { kind: 'extended', icon: 'trend', label: 'Extended', hint: 'Extended line: tap two points, or drag' },
+  { kind: 'arrow', icon: 'ray', label: 'Arrow', hint: 'Arrow: tap two points, or drag' },
   { kind: 'ray', icon: 'ray', label: 'Ray', hint: 'Ray: tap two points, or drag' },
+  { kind: 'brush', icon: 'brush', label: 'Brush', hint: 'Brush: drag to draw freehand' },
   { kind: 'hline', icon: 'hline', label: 'H-line', hint: 'Horizontal line: tap or drag, release to place' },
   { kind: 'vline', icon: 'vline', label: 'V-line', hint: 'Vertical line: tap or drag, release to place' },
   { kind: 'rect', icon: 'rect', label: 'Rect', hint: 'Rectangle: tap two corners, or drag' },
+  { kind: 'circle', icon: 'circle', label: 'Circle', hint: 'Circle: tap the center then the edge, or drag' },
   { kind: 'channel', icon: 'channel', label: 'Channel', hint: 'Parallel channel: tap 3 points (2 for the base line, 1 for the width)' },
   { kind: 'fib', icon: 'fib', label: 'Fib', hint: 'Fib retracement: tap two points, or drag' },
   { kind: 'fibext', icon: 'fibext', label: 'Fib ext', hint: 'Fib extension: tap 3 points (start, end of the move, end of the pullback)' },
   { kind: 'measure', icon: 'measure', label: 'Measure', hint: 'Measure: tap two points, or drag' },
+  { kind: 'zoom', icon: 'zoombox', label: 'Zoom', hint: 'Zoom: drag a box over the bars to enlarge' },
   { kind: 'text', icon: 'text', label: 'Text', hint: 'Text: tap where it goes, then type. Tap the selected text again to edit it' },
   { kind: 'long', icon: 'long', label: 'Long', hint: 'Long position: tap entry then stop loss, or drag from entry to stop. TP levels are 1R apart' },
   { kind: 'short', icon: 'short', label: 'Short', hint: 'Short position: tap entry then stop loss, or drag from entry to stop. TP levels are 1R apart' },
@@ -61,6 +66,13 @@ const TAP_MS = 600;
 const MOUSE_GUARD = 450;
 
 /** Garis horizontal hanya bergeser di sumbu harga, garis vertikal hanya di sumbu waktu. */
+const isLine = (k: DrawKind): boolean => k === 'trend' || k === 'extended' || k === 'arrow' || k === 'ray';
+function snap45(a: { x: number; y: number }, x: number, y: number): { x: number; y: number } {
+  const step = Math.PI / 4;
+  const ang = Math.round(Math.atan2(y - a.y, x - a.x) / step) * step;
+  const len = Math.hypot(x - a.x, y - a.y);
+  return { x: a.x + len * Math.cos(ang), y: a.y + len * Math.sin(ang) };
+}
 const lock = (k: DrawKind, old: DPt, q: DPt): DPt => (k === 'hline' ? { t: old.t, p: q.p } : k === 'vline' ? { t: q.t, p: old.p } : q);
 
 /**
@@ -92,6 +104,8 @@ export class DrawController {
   private on = false;
   /** Space ditahan (laptop): seret mouse = geser chart, alat / pegangan gambar tidak mengambil alih. */
   panKey = false;
+  /** Shift ditahan: garis dikunci ke kelipatan 45 derajat. */
+  private shift = false;
   private panDown = false;
   private curCls = '';
   /** Toolbar gaya gambar terpilih (F9). */
@@ -117,6 +131,7 @@ export class DrawController {
   }
 
   constructor(readonly layer: DrawLayer, readonly store: DrawStore, private el: HTMLElement, private chart: IChartApi) {
+    this.watchShift();
     const cap = { capture: true, passive: false } as const;
     el.addEventListener('touchstart', this.onTs, cap);
     el.addEventListener('touchmove', this.onTm, cap);
@@ -513,6 +528,10 @@ export class DrawController {
   }
 
   /** Titik data untuk menaruh/menyeret SATU titik: dengan magnet menyala ditarik ke O/H/L/C. (Menggeser seluruh gambar memakai pt() mentah: bentuk harus tetap.) */
+  private watchShift(): void {
+    for (const t of ['keydown', 'keyup', 'mousedown', 'mousemove', 'mouseup'] as const) window.addEventListener(t, e => (this.shift = e.shiftKey), true);
+  }
+
   private spt(x: number, y: number, kind: DrawKind): DPt | null {
     return this.magnet ? this.layer.snap(x, y, kind) : this.pt(x, y);
   }
@@ -537,10 +556,22 @@ export class DrawController {
   /** Tanpa alat: sentuh pegangan / badan gambar terpilih = mulai seret (selain itu lolos ke LWC). */
   private grab(x: number, y: number): boolean {
     const L = this.layer;
-    const d = L.sel && !this.hidden() && !this.locked && !this.hideAll ? this.store.items.find(i => i.id === L.sel) : undefined;
-    if (!d || d.lock || d.hide) return false; // terkunci: biarkan LWC menggeser chart
+    if (this.hidden() || this.locked || this.hideAll) return false;
     const q = { x, y };
-    const idx = L.hitPoint(d, q, GRAB_PT);
+    const free = (i: Drawing): boolean => !i.lock && !i.hide;
+    let d = this.store.items.find(i => i.id === L.sel && free(i) && (L.hitPoint(i, q, GRAB_PT) >= 0 || L.dist(i, q) <= GRAB_BODY));
+    // seperti TradingView: garis / tepi gambar yang belum dipilih bisa langsung diseret (isi bangun tetap menggeser chart)
+    if (!d) {
+      d = [...this.store.items].reverse().find(i => i.kind !== 'text' && free(i) && L.dist(i, q, false) <= GRAB_BODY);
+      if (d) {
+        L.sel = d.id;
+        L.refresh();
+        this.sync();
+      }
+    }
+    if (!d) return false; // terkunci / kosong: biarkan LWC menggeser chart
+    let idx = L.hitPoint(d, q, GRAB_PT);
+    if (d.kind === 'circle' && idx === 0) idx = -1; // pusat = geser utuh
     if (idx < 0 && L.dist(d, q) > GRAB_BODY) return false;
     const S0 = L.screenPts(d.pts);
     if (!S0) return false;
@@ -557,8 +588,9 @@ export class DrawController {
       g.moved = true;
       this.store.checkpoint();
     }
-    const cx = Math.max(0, Math.min(p.w, x));
-    const cy = Math.max(0, Math.min(p.h, y));
+    let cx = Math.max(0, Math.min(p.w, x));
+    let cy = Math.max(0, Math.min(p.h, y));
+    if (this.shift && (e.idx === 0 || e.idx === 1) && isLine(e.d.kind)) ({ x: cx, y: cy } = snap45(e.S0[1 - e.idx], cx, cy));
     if (isPos(e.d.kind) && e.idx >= 0) {
       // 0 = entry (+ waktu mulai), 1 = SL (harga saja), 2 = lebar (waktu akhir saja)
       const pt = this.spt(cx, cy, e.d.kind);
@@ -599,11 +631,29 @@ export class DrawController {
     const cur = this.layer.cur;
     if (!g || !cur) return;
     if (Math.hypot(x - g.x0, y - g.y0) > MOVE_PX) g.moved = true;
+    if (cur.kind === 'brush') return this.stroke(cur, x, y);
+    ({ x, y } = this.angle(cur, x, y));
     const pt = this.spt(x, y, cur.kind);
     if (pt) {
       cur.float = pt;
       this.layer.refresh();
     }
+  }
+
+  /** Brush: tambah titik tiap >= 4 px (mentah, tanpa magnet); penuh = buang titik selang-seling. */
+  private stroke(cur: Cur, x: number, y: number): void {
+    const p = this.layer.pane();
+    if (!p) return;
+    x = Math.max(0, Math.min(p.w, x));
+    y = Math.max(0, Math.min(p.h, y));
+    const last = this.layer.screenPts(cur.pts.slice(-1))?.[0];
+    if (last && Math.hypot(x - last.x, y - last.y) < 4) return;
+    const pt = this.pt(x, y);
+    if (!pt) return;
+    cur.pts.push(pt);
+    if (cur.pts.length > BRUSH_MAX) cur.pts = cur.pts.filter((_, i) => i % 2 === 0 || i === cur.pts.length - 1);
+    cur.float = null;
+    this.layer.refresh();
   }
 
   private end(x: number, y: number): void {
@@ -618,7 +668,15 @@ export class DrawController {
     const cur = this.layer.cur;
     this.g = null;
     if (!g || !cur) return;
+    if (cur.kind === 'brush') {
+      this.stroke(cur, x, y);
+      cur.float = null;
+      if (cur.pts.length >= NEED.brush) return this.finish(cur);
+      this.layer.cur = null; // ketukan tanpa seret: alat tetap aktif
+      return this.layer.refresh();
+    }
     const need = NEED[cur.kind];
+    if (!g.first || g.moved) ({ x, y } = this.angle(cur, x, y));
     const up = this.spt(x, y, cur.kind);
     if (g.first) {
       // ketuk: titik 1 di posisi sentuh; seret: titik 1 di awal, titik 2 di akhir seretan
@@ -689,7 +747,8 @@ export class DrawController {
   }
 
   private finish(cur: Cur, txt?: string): void {
-    const d: Drawing = { id: newId(), kind: cur.kind, pts: cur.pts.slice(0, NEED[cur.kind]) };
+    if (cur.kind === 'zoom') return this.zoomTo(cur.pts);
+    const d: Drawing = { id: newId(), kind: cur.kind, pts: cur.kind === 'brush' ? cur.pts : cur.pts.slice(0, NEED[cur.kind]) };
     if (txt !== undefined) d.txt = txt;
     if (isPos(d.kind)) d.pts = this.layer.posNorm(d.kind, d.pts);
     this.layer.cur = null;
@@ -700,9 +759,29 @@ export class DrawController {
     this.sync();
   }
 
+  /** Zoom kotak: perbesar rentang waktu yang dipilih (harga ikut skala otomatis); tidak disimpan. */
+  private zoomTo(pts: DPt[]): void {
+    const ts = this.chart.timeScale();
+    const P = this.layer.screenPts(pts);
+    const a = P && ts.coordinateToLogical(Math.min(P[0].x, P[1].x));
+    const b = P && ts.coordinateToLogical(Math.max(P[0].x, P[1].x));
+    this.layer.cur = null;
+    this.tool = null;
+    if (a != null && b != null && b - a >= 3) ts.setVisibleLogicalRange({ from: a, to: b });
+    else toast('Zoom box is too narrow');
+    this.layer.refresh();
+    this.sync();
+  }
+
+  private angle(cur: Cur, x: number, y: number): { x: number; y: number } {
+    const a = this.shift && isLine(cur.kind) && cur.pts.length === 1 ? this.layer.screenPts(cur.pts)?.[0] : undefined;
+    return a ? snap45(a, x, y) : { x, y };
+  }
+
   private hover(x: number, y: number): void {
     const cur = this.layer.cur;
     if (!cur || !cur.pts.length || this.g || this.busy || !this.inPane(x, y)) return;
+    ({ x, y } = this.angle(cur, x, y));
     const pt = this.spt(x, y, cur.kind);
     if (!pt) return;
     cur.float = pt;

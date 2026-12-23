@@ -23,3 +23,6 @@ Run the Android build and test on a real WebView device. Verify chart load, WebA
 - `Gateway.CHART_HOSTS`: host HTTPS yang boleh dipanggil chart (tetap tunduk CORS). Analitik (posthog) tidak diizinkan.
 - `web/build.mjs` mempertahankan `chart/` dan `chart.html`.
 - Tautan Terms/Privacy, menu dukungan/donasi (Razorpay), pemberitahuan hak cipta, dan nama teknis `pravex*` sengaja dipertahankan.
+
+## Arah integrasi (keputusan user)
+- Chart Apotheosis tetap utama; fitur Pravex dibuat ulang satu per satu di web/src. Chart Pro (/chart.html) hanya acuan sementara.
