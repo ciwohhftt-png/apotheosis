@@ -20,29 +20,29 @@ const mkTf = (n: number, unit: TfUnit, tok: Partial<TF> = {}): TF => ({ id: `${n
  * data trade saja tidak cukup untuk candle detik yang benar, jadi tidak dipalsukan.
  */
 export const TFS: TF[] = [
-  mkTf(1, 'm', { bybit: '1', bgS: '1min', bgP: '1m' }),
+  mkTf(1, 'm', { bybit: '1', bgS: '1min', bgP: '1m', bn: '1m', ok: '1m' }),
   mkTf(2, 'm'),
-  mkTf(3, 'm', { bybit: '3', bgP: '3m' }),
-  mkTf(5, 'm', { bybit: '5', bgS: '5min', bgP: '5m' }),
+  mkTf(3, 'm', { bybit: '3', bgP: '3m', bn: '3m', ok: '3m' }),
+  mkTf(5, 'm', { bybit: '5', bgS: '5min', bgP: '5m', bn: '5m', ok: '5m' }),
   mkTf(10, 'm'),
-  mkTf(15, 'm', { bybit: '15', bgS: '15min', bgP: '15m' }),
-  mkTf(30, 'm', { bybit: '30', bgS: '30min', bgP: '30m' }),
+  mkTf(15, 'm', { bybit: '15', bgS: '15min', bgP: '15m', bn: '15m', ok: '15m' }),
+  mkTf(30, 'm', { bybit: '30', bgS: '30min', bgP: '30m', bn: '30m', ok: '30m' }),
   mkTf(45, 'm'),
-  mkTf(1, 'h', { bybit: '60', bgS: '1h', bgP: '1H' }),
-  mkTf(2, 'h', { bybit: '120', bgP: '2H' }),
+  mkTf(1, 'h', { bybit: '60', bgS: '1h', bgP: '1H', bn: '1h', ok: '1H' }),
+  mkTf(2, 'h', { bybit: '120', bgP: '2H', bn: '2h', ok: '2H' }),
   mkTf(3, 'h'),
-  mkTf(4, 'h', { bybit: '240', bgS: '4h', bgP: '4H' }),
-  mkTf(6, 'h', { bybit: '360', bgS: '6Hutc', bgP: '6Hutc' }),
-  mkTf(8, 'h'),
-  mkTf(12, 'h', { bybit: '720', bgS: '12Hutc', bgP: '12Hutc' }),
-  mkTf(1, 'D', { bybit: 'D', bgS: '1Dutc', bgP: '1Dutc' }),
-  mkTf(2, 'D'),
-  mkTf(3, 'D', { bgS: '3Dutc', bgP: '3Dutc' }), // Bybit tidak punya 3D: agregasi 1D
+  mkTf(4, 'h', { bybit: '240', bgS: '4h', bgP: '4H', bn: '4h', ok: '4H' }),
+  mkTf(6, 'h', { bybit: '360', bgS: '6Hutc', bgP: '6Hutc', bn: '6h', ok: '6Hutc' }),
+  mkTf(8, 'h', { bn: '8h' }), // hanya Binance native; Bybit/Bitget agregasi 4h/1h
+  mkTf(12, 'h', { bybit: '720', bgS: '12Hutc', bgP: '12Hutc', bn: '12h', ok: '12Hutc' }),
+  mkTf(1, 'D', { bybit: 'D', bgS: '1Dutc', bgP: '1Dutc', bn: '1d', ok: '1Dutc' }),
+  mkTf(2, 'D', { ok: '2Dutc' }), // hanya OKX native; lain agregasi 1D
+  mkTf(3, 'D', { bgS: '3Dutc', bgP: '3Dutc', bn: '3d', ok: '3Dutc' }), // Bybit tidak punya 3D: agregasi 1D
   mkTf(5, 'D'),
   mkTf(7, 'D'),
   mkTf(14, 'D'),
-  mkTf(1, 'W', { bybit: 'W', bgS: '1Wutc', bgP: '1Wutc' }),
-  mkTf(1, 'M', { bybit: 'M', bgS: '1Mutc', bgP: '1Mutc' }),
+  mkTf(1, 'W', { bybit: 'W', bgS: '1Wutc', bgP: '1Wutc', bn: '1w', ok: '1Wutc' }),
+  mkTf(1, 'M', { bybit: 'M', bgS: '1Mutc', bgP: '1Mutc', bn: '1M', ok: '1Mutc' }),
 ];
 
 const BUILTIN = new Set(TFS.map(t => t.id));
@@ -184,7 +184,7 @@ export function barStartFor(ts: number, lastStart: number, tf: TF): number {
 
 /** Token native TF ini di pasar tersebut, bila ada. */
 export const tokenFor = (tf: TF, ex: ExId, type: MType): string | undefined =>
-  ex === 'bybit' ? tf.bybit : type === 'spot' ? tf.bgS : tf.bgP;
+  ex === 'bybit' ? tf.bybit : ex === 'binance' ? tf.bn : ex === 'okx' ? tf.ok : type === 'spot' ? tf.bgS : tf.bgP;
 
 /**
  * Base native terbesar yang membagi habis TF ini di pasar tersebut (rasio = bar base per bar hasil).

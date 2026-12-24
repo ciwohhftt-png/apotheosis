@@ -33,7 +33,7 @@ import { autoDecimals, avatar, decimalsOf, fmtNum, fmtPct, h, setNumFmt, clockTe
 import { WatchPage } from './watchui';
 import { initI18n } from './i18n';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const st = loadState();
 if (!tfById(st.tf)) st.tf = DEFAULTS.tf;
 if (!parseKey(st.symbol)) st.symbol = DEFAULTS.symbol;
@@ -322,6 +322,35 @@ draw.onSync = () => {
   lt.sync();
 };
 
+/* Tekan-tahan di chart HP = menu konteks (padanan klik kanan laptop): semua item nyata. */
+draw.onLongPress = (_cx, _cy, d, price) => {
+  if (layoutMode() === 'laptop') return;
+  const items: Array<[string, string, () => void]> = d
+    ? [
+        ['Drawing settings', 'gear', () => draw.openSettings()],
+        ['Clone drawing', 'copy', () => draw.clone()],
+        [d.lock ? 'Unlock drawing' : 'Lock drawing', d.lock ? 'unlock' : 'lock', () => draw.toggleLockSel()],
+        ['Add alert at price', 'alarm', () => openAlertDialog(keyOf(market), () => feed.candles[feed.candles.length - 1]?.close, d.pts[0].p)],
+        ['Delete drawing', 'trash', () => draw.del()],
+      ]
+    : [
+        ...(price != null && isFinite(price)
+          ? [['Add alert at price', 'alarm', () => openAlertDialog(keyOf(market), () => feed.candles[feed.candles.length - 1]?.close, price)] as [string, string, () => void]]
+          : []),
+        ['Add indicator', 'tvind', () => openIndicators()],
+        ['Chart settings', 'gear', () => openChartSettings()],
+        ['Reset chart view', 'reset', () => { view.resetView(); view.setScale(st.scale); syncAuto(); }],
+        ['Screenshot', 'camera', () => void downloadChart()],
+      ];
+  let sh: { close: () => void } | null = null;
+  const body = h('div', { class: 'list' },
+    ...items.map(([label, icon, fn]) =>
+      h('button', { class: 'row', onClick: () => { sh?.close(); fn(); } }, ico(icon, 18), h('div', { class: 'row-main' }, h('b', null, label))),
+    ),
+  );
+  sh = openSheet(d ? 'Drawing' : 'Chart', body);
+};
+
 /* Legend: ketuk panah di baris judul untuk melipat/membuka (mode HP). Di laptop selalu terbuka. */
 function applyLegend(): void {
   legendEl.classList.toggle('lg-off', st.lgOff && layoutMode() !== 'laptop');
@@ -592,9 +621,17 @@ function openShare(): void {
   const exUrl =
     market.ex === 'bybit'
       ? `https://www.bybit.com/trade/usdt/${market.id}`
-      : market.type === 'perp'
-        ? `https://www.bitget.com/futures/usdt/${market.id}`
-        : `https://www.bitget.com/spot/${market.id}`;
+      : market.ex === 'okx'
+        ? market.type === 'perp'
+          ? `https://www.okx.com/trade-swap/${market.base.toLowerCase()}-${market.quote.toLowerCase()}-swap`
+          : `https://www.okx.com/trade-spot/${market.base.toLowerCase()}-${market.quote.toLowerCase()}`
+        : market.ex === 'binance'
+        ? market.type === 'perp'
+          ? `https://www.binance.com/en/futures/${market.id}`
+          : `https://www.binance.com/en/trade/${market.base}_${market.quote}`
+        : market.type === 'perp'
+          ? `https://www.bitget.com/futures/usdt/${market.id}`
+          : `https://www.bitget.com/spot/${market.id}`;
   const body = h('div', { class: 'settings' });
   let sh: { close: () => void } | null = null;
   const row = (label: string, icon: string, fn: () => void) =>
@@ -909,7 +946,7 @@ function scheduleTickers(): void {
 
 async function renderExplore(): Promise<void> {
   exploreBody.replaceChildren(h('div', { class: 'empty' }, 'Loading…'));
-  await tickers.refresh(['bybit:perp', 'bybit:spot', 'bitget:perp', 'bitget:spot']);
+  await tickers.refresh(['bybit:perp', 'bybit:spot', 'bitget:perp', 'bitget:spot', 'binance:perp', 'binance:spot', 'okx:perp', 'okx:spot']);
   const rows = [...tickers.map.entries()].map(([k, t]) => ({ k, t })).filter(r => markets.byKey.has(r.k));
   const mk = (title: string, list: typeof rows) => h('div', null, h('div', { class: 'cs-head' }, title),
     ...list.slice(0, 15).map(r => h('div', { class: 'row', onClick: () => { showPage('chart'); openMarket(markets.byKey.get(r.k)!); } },

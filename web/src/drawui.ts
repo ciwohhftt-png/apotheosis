@@ -115,7 +115,7 @@ interface Tap {
   t: number;
 }
 
-const MOVE_PX = 10;
+const MOVE_PX = 4; // seret pendek pun langsung jadi gambar (rasa Pravex), bukan menunggu 10px
 /** Toleransi (px): pegangan titik, badan gambar terpilih, pilih lewat ketukan; geser <= DRAG_PX masih ketukan. */
 const GRAB_PT = 18;
 const GRAB_BODY = 12;
@@ -124,6 +124,8 @@ const DRAG_PX = 3;
 /** Ketukan = bergeser <= TAP_PX dan dilepas dalam TAP_MS. Dideteksi sendiri: LWC membuang ketukan kedua yang <500 ms dan >= 5 px (mouse) / 30 px (sentuh) dari yang pertama, jadi subscribeClick tidak andal. */
 const TAP_PX = 8;
 const TAP_MS = 600;
+const LP_MS = 500; // tekan-tahan HP -> menu konteks chart
+const DT_MS = 350; // ketuk dua kali HP -> zoom masuk di titik ketukan
 /** Mouse sintetis yang datang tepat setelah sentuhan diabaikan. */
 const MOUSE_GUARD = 450;
 
@@ -178,6 +180,11 @@ export class DrawController {
   private selbar: SelBar;
   /** Klik kanan mouse di pane harga (hanya mode laptop, tanpa alat aktif): d = gambar di bawah kursor (sudah terpilih) atau null. */
   onContext: (cx: number, cy: number, d: Drawing | null) => void = () => {};
+  /** Tekan-tahan sentuh di pane harga (HP, tanpa alat aktif): d = gambar di bawah jari (sudah terpilih) atau null, price = harga di titik tekan. */
+  onLongPress: (cx: number, cy: number, d: Drawing | null, price: number | null) => void = () => {};
+  private lpT = 0;
+  private lpAt: { cx: number; cy: number; x: number; y: number } | null = null;
+  private lastTapAt: { x: number; y: number; t: number } | null = null;
   /** Kunci semua gambar: tidak bisa dipilih/digeser lewat chart (alat gambar tetap bisa menaruh gambar baru). Hanya tampilan, tidak disimpan. */
   locked = false;
   /** Semua gambar disembunyikan (layer.hideAll). Memilih alat gambar menampilkannya lagi, seperti TV. Tidak disimpan. */
@@ -1114,7 +1121,62 @@ export class DrawController {
     const tp = this.tap;
     this.tap = null;
     if (!tp || !isFinite(cx) || performance.now() - tp.t > TAP_MS || this.far(cx, cy, tp)) return;
+    // Ketuk dua kali (sentuh, tanpa alat): zoom masuk berpusat di titik ketukan, seperti TV/Pravex HP.
+    const now = performance.now();
+    const lt = this.lastTapAt;
+    this.lastTapAt = { x: tp.x, y: tp.y, t: now };
+    if (!this.tool && lt && now - lt.t <= DT_MS && Math.hypot(tp.x - lt.x, tp.y - lt.y) <= 48 && this.inPane(tp.x, tp.y)) {
+      this.lastTapAt = null;
+      this.zoomAt(tp.x);
+      return;
+    }
     this.pickAt(tp.x, tp.y);
+  }
+
+  /** Zoom masuk ~1,8x rentang waktu, titik logical di x tetap di tempatnya. */
+  private zoomAt(x: number): void {
+    const ts = this.chart.timeScale();
+    const r = ts.getVisibleLogicalRange();
+    const p = this.layer.pane();
+    if (!r || !p || p.w <= 0) return;
+    const c = r.from + (x / p.w) * (r.to - r.from);
+    const half = ((r.to - r.from) / 2) * 0.55;
+    if (half < 4) return; // sudah sangat dekat
+    ts.setVisibleLogicalRange({ from: c - half, to: c + half });
+  }
+
+  private cancelLongPress(): void {
+    if (this.lpT) clearTimeout(this.lpT);
+    this.lpT = 0;
+    this.lpAt = null;
+  }
+
+  /** Mulai hitung tekan-tahan: hanya sentuh 1 jari, tanpa alat, di pane harga, bukan saat modal teks. */
+  private armLongPress(cx: number, cy: number, x: number, y: number): void {
+    this.cancelLongPress();
+    if (this.tool || this.busy || this.layer.cur || !this.inPane(x, y)) return;
+    this.lpAt = { cx, cy, x, y };
+    this.lpT = window.setTimeout(() => {
+      const at = this.lpAt;
+      this.lpT = 0;
+      this.lpAt = null;
+      if (!at || this.tool || this.busy) return;
+      this.tap = null;
+      this.lastTapAt = null;
+      if (this.g && !this.g.moved) this.abort(); // pegangan gambar yang belum digeser: batalkan seret, buka menu
+      let hit: Drawing | null = null;
+      if (!this.locked && !this.hideAll) {
+        hit = this.layer.hitBody({ x: at.x, y: at.y }, PICK_PX);
+        if (hit && this.layer.sel !== hit.id) {
+          this.layer.sel = hit.id;
+          this.layer.refresh();
+          this.sync();
+        }
+      }
+      const pt = this.pt(at.x, at.y);
+      try { navigator.vibrate?.(12); } catch { /* abaikan */ }
+      this.onLongPress(at.cx, at.cy, hit, pt ? pt.p : null);
+    }, LP_MS);
   }
 
   /** Ketukan tanpa alat: pilih gambar di bawah jari (<= PICK_PX), ketuk ruang kosong melepas pilihan. Hanya saat tray terbuka dan di pane harga. */
@@ -1132,12 +1194,15 @@ export class DrawController {
     this.lastTouch = performance.now();
     this.tap = null;
     if (e.touches.length > 1) {
+      this.cancelLongPress();
+      this.lastTapAt = null;
       this.abort();
       return; // 2 jari: lolos ke LWC
     }
     const t = e.touches[0];
     if (!t) return;
     const q = this.local(t.clientX, t.clientY);
+    this.armLongPress(t.clientX, t.clientY, q.x, q.y);
     if (!this.begin(q.x, q.y)) {
       this.tap = { x: q.x, y: q.y, t: performance.now() };
       return;
@@ -1149,6 +1214,7 @@ export class DrawController {
   private onTm = (e: TouchEvent): void => {
     this.lastTouch = performance.now();
     const t = e.touches[0];
+    if (this.lpAt && (e.touches.length > 1 || !t || Math.hypot(t.clientX - this.lpAt.cx, t.clientY - this.lpAt.cy) > 12)) this.cancelLongPress();
     if (this.tap && (e.touches.length > 1 || !t || this.far(t.clientX, t.clientY, this.tap))) this.tap = null;
     if (!this.g) return;
     if (t) {
@@ -1161,6 +1227,7 @@ export class DrawController {
 
   private onTe = (e: TouchEvent): void => {
     this.lastTouch = performance.now();
+    this.cancelLongPress();
     const t = e.changedTouches[0];
     this.endTap(t ? t.clientX : NaN, t ? t.clientY : NaN);
     if (!this.g) return;
@@ -1174,6 +1241,7 @@ export class DrawController {
 
   private onTc = (e: TouchEvent): void => {
     this.lastTouch = performance.now();
+    this.cancelLongPress();
     this.tap = null;
     if (!this.g) return;
     this.abort();

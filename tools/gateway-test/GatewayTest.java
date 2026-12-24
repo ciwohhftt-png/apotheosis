@@ -236,11 +236,14 @@ public class GatewayTest {
 
         // ---- allowlist produksi ----
         Map<String, Gateway.Upstream> prod = Gateway.defaultUpstreams();
-        check("produksi: tepat 2 alias", prod.size() == 2);
+        check("produksi: tepat 5 alias", prod.size() == 5);
         check("produksi: bybit", prod.get("bybit").base.equals("https://api.bybit.com") && prod.get("bybit").prefix.equals("/v5/"));
         check("produksi: bybit punya cadangan resmi api.bytick.com", prod.get("bybit").alts.length == 1 && prod.get("bybit").alts[0].equals("https://api.bytick.com"));
         check("produksi: bitget tanpa cadangan", prod.get("bitget").alts.length == 0);
         check("produksi: bitget", prod.get("bitget").base.equals("https://api.bitget.com") && prod.get("bitget").prefix.equals("/api/v2/"));
+        check("produksi: binance spot", prod.get("binance").base.equals("https://api.binance.com") && prod.get("binance").prefix.equals("/api/v3/"));
+        check("produksi: binance futures", prod.get("binancef").base.equals("https://fapi.binance.com") && prod.get("binancef").prefix.equals("/fapi/v1/"));
+        check("produksi: okx", prod.get("okx").base.equals("https://www.okx.com") && prod.get("okx").prefix.equals("/api/v5/"));
         boolean allHttps = true;
         for (Gateway.Upstream u : prod.values()) {
             allHttps &= u.base.startsWith("https://");

@@ -1,4 +1,8 @@
 # HANDOFF — Apotheosis
+<!--S62-->
+**Sesi #62 (2026-12-24): master prompt Pravex parity -> 0.5.0 (versionCode 8).** docs/pravex-audit/ 7 file; provider Binance+OKX publik (spot+perp, WS, alias Gateway, chip cari simbol); gestur HP tekan-tahan menu konteks + ketuk-dua-kali zoom + seret gambar ambang 4px; UI/settings dipadatkan (swatch 24px, baris 44px, sumbu 12px). Tes: tsc bersih, build OK, base 131/draw 269/f5 124/f6 89/f7 96/f8 74/f9 32/f10 47/f11 16/f12 11/f13 13/f14 27/f15 36, 0 gagal; Gateway lokal 57/21 (sandbox). Manifest push disiapkan, parent yang push.
+LANGKAH BERIKUTNYA: Gehe tes APK 0.5.0 di HP (Binance/OKX live, seret garis, tekan-tahan, settings, replay/zoom) + nilai foto UI v050; sisa di TUGAS.md + docs/pravex-audit/IMPLEMENTATION-ROADMAP.md.
+<!--/S62-->
 <!--S61-->
 **Sesi #61 (2026-12-24): audit Pravex -> 0.4.0 (versionCode 7) + perbaikan laporan HP user.** Indikator 62+ (53 generik baru), dialog dua kolom, 71 alat gambar, multi 16+sync, panel paper/script/backtest, layout/template tersimpan. Bug HP: replay prepend bocor, tombol jump menutupi skala, zoom 200% mendorong screenshot keluar, overlay LWC menelan ketukan sheet, z-index sheet bertumpuk. Tes: base 131/0, draw 269/0, f5 124/0, f6 89/0, f7 96/0, f8 74/0, f9 32/0, f10 47/0, f11 16/0, f12 11/0, f13 13/0, f14 27/0 (replay/zoom/soak sentuh HP); numerik indikator vs Python maks 2,3e-11. Push GitHub ciwohhftt-png/apotheosis main. Belum dites ulang di HP sungguhan.
 LANGKAH BERIKUTNYA: user tes APK 0.4.0 di HP (replay, zoom, sesi panjang); sisa di TUGAS.md.

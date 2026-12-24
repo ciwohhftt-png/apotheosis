@@ -1,4 +1,4 @@
-export type ExId = 'bybit' | 'bitget';
+export type ExId = 'bybit' | 'bitget' | 'binance' | 'okx';
 export type MType = 'spot' | 'perp';
 export type ChartType = 'candles' | 'hollow' | 'bars' | 'volcandles' | 'line' | 'step' | 'markers' | 'area' | 'hlcarea' | 'baseline' | 'columns' | 'highlow' | 'ha';
 /** Mode skala harga: auto | log | persen | terindeks ke 100. */
@@ -47,9 +47,11 @@ export interface TF {
   bybit?: string;
   bgS?: string; // Bitget spot
   bgP?: string; // Bitget futures
+  bn?: string; // Binance spot + USD-M futures (token sama)
+  ok?: string; // OKX spot + swap (token sama)
 }
 
-export const EX_NAME: Record<ExId, string> = { bybit: 'BYBIT', bitget: 'BITGET' };
+export const EX_NAME: Record<ExId, string> = { bybit: 'BYBIT', bitget: 'BITGET', binance: 'BINANCE', okx: 'OKX' };
 
 type KeyParts = Pick<Market, 'ex' | 'type' | 'id'>;
 
@@ -58,7 +60,7 @@ export const keyOf = (m: KeyParts): string => `${EX_NAME[m.ex]}:${m.id}${m.type 
 export const nameOf = (m: KeyParts): string => `${m.id}${m.type === 'perp' ? '.P' : ''}`;
 
 export function parseKey(k: string): KeyParts | null {
-  const mm = /^(BYBIT|BITGET):([A-Z0-9_-]+?)(\.P)?$/.exec(k);
+  const mm = /^(BYBIT|BITGET|BINANCE|OKX):([A-Z0-9_-]+?)(\.P)?$/.exec(k);
   if (!mm) return null;
   return { ex: mm[1].toLowerCase() as ExId, type: mm[3] ? 'perp' : 'spot', id: mm[2] };
 }

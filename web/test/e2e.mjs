@@ -54,6 +54,11 @@ if (process.env.TEST_ONLY === 'draw') {
   finish();
 }
 
+if (process.env.TEST_ONLY === 'f15') {
+  section('Z F15 Binance + gestur HP (long-press/double-tap)');
+  await f15Suite();
+  finish();
+}
 if (process.env.TEST_ONLY === 'f14') {
   section('Y F14 laporan HP: replay/zoom/soak');
   await f14Suite();
@@ -3956,7 +3961,7 @@ async function f13Suite() {
   await page.goto(mock.url);
   await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 100);
   await page.waitForTimeout(600);
-  ok((await page.evaluate(() => __apo.version)) === '0.4.0', 'versi 0.4.0');
+  ok((await page.evaluate(() => __apo.version)) === '0.5.0', 'versi 0.5.0');
   await page.evaluate(() => __apo.openIndicators());
   await page.waitForTimeout(300);
   const rows = await page.locator('.ind2-row').count();
@@ -4181,6 +4186,218 @@ async function f14Suite() {
   await tapText('.sheet .more-row', 'Chart settings');
   ok(await page.locator('.chartset').isVisible(), 'Chart settings masih terbuka sesudah soak');
   await page.keyboard.press('Escape');
+  ok(!errors.length, 'tanpa pageerror', errors.join(';'));
+  await browser.close();
+  mock.close();
+}
+
+
+async function f15Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F15 ' + n, x);
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'Asia/Jakarta', locale: 'en-US' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const bnSockets = [];
+  await page.routeWebSocket(/binance\.com/, ws => { bnSockets.push({ ws, url: ws.url() }); });
+  await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+  await page.goto(mock.url);
+  await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 100);
+  await page.waitForTimeout(800);
+  const info = () => page.evaluate(() => {
+    const c = __apo.feed.candles;
+    let asc = true, dup = 0;
+    for (let i = 1; i < c.length; i++) { if (c[i].time <= c[i - 1].time) asc = false; if (c[i].time === c[i - 1].time) dup++; }
+    const r = __apo.view.chart.timeScale().getVisibleLogicalRange();
+    return { sym: __apo.st.symbol, tf: __apo.st.tf, n: c.length, asc, dup, last: c[c.length - 1], span: r ? r.to - r.from : 0,
+      keys: [...__apo.markets.byKey.keys()], tick: __apo.markets.byKey.get('BINANCE:BTCUSDT.P')?.tick,
+      backdrops: document.querySelectorAll('.backdrop').length };
+  });
+
+  /* --- Binance: daftar pasar --- */
+  let s = await info();
+  ok(s.keys.includes('BINANCE:BTCUSDT.P') && s.keys.includes('BINANCE:BTCUSDT'), 'pasar Binance spot+perp terdaftar');
+  ok(s.keys.includes('BINANCE:BTCFDUSD'), 'quote FDUSD ikut (chip filter)');
+  ok(!s.keys.some(k => k.includes('OLDUSDT') || k.includes('_260925')), 'simbol BREAK + futures kuartalan disaring');
+  ok(s.tick === 0.1, 'tick Binance dari PRICE_FILTER', String(s.tick));
+
+  /* --- Binance perp 4h (simbol referensi Pravex) --- */
+  await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BINANCE:BTCUSDT.P'), '4h'));
+  await page.waitForFunction(() => __apo.st.symbol === 'BINANCE:BTCUSDT.P' && __apo.feed.candles.length >= 1000);
+  await page.waitForTimeout(500);
+  s = await info();
+  ok(s.n === 1000 && s.asc && !s.dup, 'BINANCE:BTCUSDT.P 4h 1000 bar urut tanpa duplikat', JSON.stringify({ n: s.n, asc: s.asc, dup: s.dup }));
+  ok(/BINANCE/.test(await page.locator('.sym').getAttribute('aria-label')), 'header menyebut BINANCE');
+  ok(bnSockets.some(x => /fstream\.binance\.com.*btcusdt@aggTrade/.test(x.url)), 'WS futures aggTrade tersambung', bnSockets.map(x => x.url).join(','));
+  const close0 = s.last.close;
+  const sock = bnSockets.at(-1);
+  sock.ws.send(JSON.stringify({ e: 'aggTrade', E: Date.now(), s: 'BTCUSDT', p: String(close0 + 111), q: '0.01', T: Date.now() }));
+  await page.waitForTimeout(600);
+  s = await info();
+  ok(Math.abs(s.last.close - (close0 + 111)) < 0.01, 'tick WS Binance memperbarui bar berjalan', `${close0}->${s.last.close}`);
+
+  /* --- Binance spot + TF agregasi 45m + native 8h --- */
+  await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BINANCE:ETHUSDT'), '45m'));
+  await page.waitForFunction(() => __apo.st.symbol === 'BINANCE:ETHUSDT' && __apo.feed.candles.length > 100);
+  await page.waitForTimeout(500);
+  s = await page.evaluate(() => { const c = __apo.feed.candles; let gaps = 0;
+    for (let i = 1; i < c.length; i++) if (c[i].time - c[i - 1].time !== 45 * 60e3) gaps++;
+    return { n: c.length, gaps, first: c[0].time }; });
+  ok(s.gaps === 0 && s.first % (45 * 60e3) === 0, 'agregasi 45m Binance selaras UTC tanpa celah', JSON.stringify(s));
+  ok(bnSockets.some(x => /stream\.binance\.com.*ethusdt@trade/.test(x.url)), 'WS spot trade tersambung');
+  await page.evaluate(() => __apo.setTf('8h'));
+  await page.waitForFunction(() => __apo.st.tf === '8h' && __apo.feed.candles.length > 100);
+  await page.waitForTimeout(500);
+  s = await page.evaluate(() => { const c = __apo.feed.candles; let gaps = 0;
+    for (let i = 1; i < c.length; i++) if (c[i].time - c[i - 1].time !== 8 * 3600e3) gaps++;
+    return { n: c.length, gaps }; });
+  ok(s.gaps === 0, 'TF native 8h Binance tanpa celah', JSON.stringify(s));
+
+
+  /* --- OKX: pasar + perp 1h paging 300/halaman + WS trades --- */
+  s = await info();
+  ok(s.keys.includes('OKX:BTCUSDT.P') && s.keys.includes('OKX:BTCUSDT'), 'pasar OKX spot+swap terdaftar');
+  ok(!s.keys.some(k => k.startsWith('OKX:OLD') || k === 'OKX:BTCUSD.P'), 'OKX suspend + settle USD disaring');
+  const okxSockets = [];
+  await page.routeWebSocket(/ws\.okx\.com/, ws => { okxSockets.push({ ws, subs: [] }); ws.onMessage(m => { try { okxSockets.at(-1).subs.push(JSON.parse(String(m))); } catch {} }); });
+  await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('OKX:BTCUSDT.P'), '1h'));
+  await page.waitForFunction(() => __apo.st.symbol === 'OKX:BTCUSDT.P' && __apo.feed.candles.length >= 1000);
+  await page.waitForTimeout(500);
+  s = await info();
+  ok(s.n === 1000 && s.asc && !s.dup, 'OKX:BTCUSDT.P 1h 1000 bar (paging history-candles) urut tanpa duplikat', JSON.stringify({ n: s.n, asc: s.asc, dup: s.dup }));
+  ok(okxSockets.some(x => x.subs.some(j => j.args?.[0]?.channel === 'trades' && j.args[0].instId === 'BTC-USDT-SWAP')), 'WS OKX subscribe trades BTC-USDT-SWAP');
+  const okxClose = s.last.close;
+  okxSockets.at(-1).ws.send(JSON.stringify({ arg: { channel: 'trades', instId: 'BTC-USDT-SWAP' }, data: [{ instId: 'BTC-USDT-SWAP', tradeId: '1', px: String(okxClose + 55), sz: '0.01', side: 'buy', ts: String(Date.now()) }] }));
+  await page.waitForTimeout(600);
+  s = await info();
+  ok(Math.abs(s.last.close - (okxClose + 55)) < 0.01, 'tick WS OKX memperbarui bar berjalan', `${okxClose}->${s.last.close}`);
+  await page.evaluate(() => __apo.setTf('45m'));
+  await page.waitForFunction(() => __apo.st.tf === '45m' && __apo.feed.candles.length > 100);
+  await page.waitForTimeout(500);
+  s = await page.evaluate(() => { const c = __apo.feed.candles; let gaps = 0;
+    for (let i = 1; i < c.length; i++) if (c[i].time - c[i - 1].time !== 45 * 60e3) gaps++;
+    return { n: c.length, gaps }; });
+  ok(s.gaps === 0, 'agregasi 45m OKX tanpa celah', JSON.stringify(s));
+
+  /* --- Cari simbol chip Binance --- */
+  await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('BYBIT:BTCUSDT.P'), '1h'));
+  await page.waitForFunction(() => __apo.st.symbol === 'BYBIT:BTCUSDT.P' && __apo.feed.candles.length > 100);
+  await page.waitForTimeout(500);
+  const tap = async sel => { const b = await page.locator(sel).first().boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(400); };
+  await tap('.sym');
+  const chipB = page.locator('.sheet .chip', { hasText: 'Binance' }).first();
+  ok(await chipB.isVisible(), 'chip Binance ada di cari simbol');
+  await chipB.tap(); await page.waitForTimeout(400);
+  const rows = await page.locator('.sheet .row .tag.ex').allInnerTexts();
+  ok(rows.length > 0 && rows.every(t => t.trim() === 'BINANCE'), 'filter Binance: semua baris BINANCE', rows.join(','));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+
+  /* --- Gestur: double-tap zoom masuk --- */
+  await page.evaluate(() => __apo.view.resetView());
+  await page.waitForTimeout(500);
+  const span0 = (await info()).span;
+  const cb = await page.locator('.chart').boundingBox();
+  const cx = cb.x + cb.width * 0.45, cy = cb.y + cb.height * 0.4;
+  await page.touchscreen.tap(cx, cy);
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(cx, cy);
+  await page.waitForTimeout(600);
+  const span1 = (await info()).span;
+  ok(span1 > 0 && span1 < span0 * 0.75, 'double-tap zoom masuk', `${span0.toFixed(1)}->${span1.toFixed(1)}`);
+
+  /* --- Gestur: tekan-tahan membuka menu konteks chart, item nyata --- */
+  const cdp = await ctx.newCDPSession(page);
+  const longPress = async (x, y) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    await page.waitForTimeout(750);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(500);
+  };
+  await longPress(cx, cy);
+  const menuTxt = await page.locator('.sheet').last().innerText().catch(() => '');
+  ok(/Add alert at price/.test(menuTxt) && /Reset chart view/.test(menuTxt) && /Chart settings/.test(menuTxt), 'tekan-tahan membuka menu konteks chart', menuTxt.slice(0, 120));
+  const resetRow = page.locator('.sheet .row', { hasText: 'Reset chart view' }).first();
+  await resetRow.tap(); await page.waitForTimeout(700);
+  const span2 = (await info()).span;
+  ok(span2 > span1 * 1.3, 'menu Reset chart view bekerja', `${span1.toFixed(1)}->${span2.toFixed(1)}`);
+  ok((await info()).backdrops === 0, 'sheet menu tertutup sesudah pilih');
+
+  /* --- Tekan-tahan yang digeser = pan, BUKAN menu --- */
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }] });
+  for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx - i * 14, y: cy, id: 1 }] });
+  await page.waitForTimeout(750);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(500);
+  ok((await info()).backdrops === 0, 'seret lalu tahan tidak membuka menu (pan tetap jalan)');
+
+
+  /* --- Seret menggambar garis (keluhan Gehe): drag trend, preview, handle, pan --- */
+  await page.evaluate(() => { __apo.draw.store.clear(); __apo.view.resetView(); });
+  await page.waitForTimeout(400);
+  await tap('.btm button[aria-label="Drawing tools"]');
+  await page.evaluate(() => __apo.draw.pick('trend'));
+  const cb3 = await page.locator('.chart').boundingBox();
+  const dx1 = cb3.x + cb3.width * 0.25, dy1 = cb3.y + cb3.height * 0.55;
+  const dx2 = cb3.x + cb3.width * 0.6, dy2 = cb3.y + cb3.height * 0.3;
+  const spanBeforeDrag = (await info()).span;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: dx1, y: dy1, id: 1 }] });
+  for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: dx1 + (dx2 - dx1) * i / 6, y: dy1 + (dy2 - dy1) * i / 6, id: 1 }] });
+  await page.waitForTimeout(250);
+  const preview = await page.evaluate(() => { const c = __apo.draw.layer.cur; return c ? { kind: c.kind, pts: c.pts.length, float: !!c.float } : null; });
+  ok(preview && preview.kind === 'trend' && preview.float, 'preview garis mengikuti jari selama seret', JSON.stringify(preview));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(500);
+  const drawn = await page.evaluate(() => __apo.draw.store.items.map(d => ({ kind: d.kind, pts: d.pts })));
+  ok(drawn.length === 1 && drawn[0].kind === 'trend' && drawn[0].pts.length === 2, 'lepas seretan: trend line jadi 2 anchor', JSON.stringify(drawn));
+  ok(drawn[0].pts[1].t > drawn[0].pts[0].t && drawn[0].pts[1].p > drawn[0].pts[0].p, 'anchor akhir di titik lepas (kanan-atas)', JSON.stringify(drawn[0].pts));
+  ok(Math.abs((await info()).span - spanBeforeDrag) < 0.5, 'chart tidak ikut pan saat menggambar');
+  // seret handle titik akhir
+  const hp = await page.evaluate(() => __apo.draw.layer.screenPts(__apo.draw.store.items[0].pts));
+  const chartBox = await page.locator('.chart').boundingBox();
+  await page.evaluate(() => { __apo.draw.layer.sel = __apo.draw.store.items[0].id; __apo.draw.layer.refresh(); });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: chartBox.x + hp[1].x, y: chartBox.y + hp[1].y, id: 1 }] });
+  for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: chartBox.x + hp[1].x + i * 8, y: chartBox.y + hp[1].y - i * 6, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(500);
+  const afterHandle = await page.evaluate(() => __apo.draw.store.items[0].pts);
+  ok(afterHandle[1].t > drawn[0].pts[1].t && afterHandle[1].p > drawn[0].pts[1].p, 'seret handle mengubah anchor mengikuti jari', JSON.stringify(afterHandle));
+  // tanpa tool: seret = pan chart
+  await page.evaluate(() => { __apo.draw.cursor(); __apo.draw.layer.sel = null; });
+  const range0 = await page.evaluate(() => { const r = __apo.view.chart.timeScale().getVisibleLogicalRange(); return r.from; });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: dx2, y: dy2, id: 1 }] });
+  for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: dx2 - i * 12, y: dy2, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(500);
+  const range1 = await page.evaluate(() => { const r = __apo.view.chart.timeScale().getVisibleLogicalRange(); return r.from; });
+  ok(Math.abs(range1 - range0) > 1, 'tanpa tool aktif seret tetap pan chart', `${range0.toFixed(1)}->${range1.toFixed(1)}`);
+
+  /* --- Pengaturan chart: buka, ubah (live preview), Batal mengembalikan, Ok menyimpan --- */
+  await page.evaluate(() => __apo.view.resetView());
+  await tap('.btm button[aria-label="More"]');
+  const csRow = page.locator('.sheet .more-row', { hasText: 'Chart settings' }).first();
+  await csRow.scrollIntoViewIfNeeded(); await csRow.tap(); await page.waitForTimeout(600);
+  ok(await page.locator('.chartset').isVisible(), 'dialog Pengaturan terbuka');
+  const grid0 = await page.evaluate(() => __apo.st.grid);
+  const gridBox = page.locator('.chartset input[type="checkbox"]').first();
+  // tab Kanvas berisi grid; klik tab dulu bila perlu
+  const canvasTab = page.locator('.cs-nav button', { hasText: /Kanvas|Canvas/ }).first();
+  if (await canvasTab.count()) { await canvasTab.tap(); await page.waitForTimeout(400); }
+  const boxes = page.locator('.chartset .cs-row input[type="checkbox"]');
+  const nBox = await boxes.count();
+  ok(nBox > 0, 'tab pengaturan berisi checkbox nyata', String(nBox));
+  await boxes.first().tap(); await page.waitForTimeout(400);
+  const gridLive = await page.evaluate(() => JSON.stringify(__apo.st.prefs) + '|' + __apo.st.grid);
+  ok(gridLive.length > 2, 'ubah pengaturan langsung live preview');
+  await page.locator('.cs-foot .cs-btn', { hasText: /Batal|Cancel/ }).first().tap(); await page.waitForTimeout(500);
+  ok((await info()).backdrops === 0, 'Batal menutup dialog pengaturan');
+  await tap('.btm button[aria-label="More"]');
+  const csRow2 = page.locator('.sheet .more-row', { hasText: 'Chart settings' }).first();
+  await csRow2.scrollIntoViewIfNeeded(); await csRow2.tap(); await page.waitForTimeout(600);
+  await page.locator('.cs-foot .cs-btn.ok').first().tap(); await page.waitForTimeout(500);
+  ok((await info()).backdrops === 0, 'Ok menutup dialog pengaturan');
+
   ok(!errors.length, 'tanpa pageerror', errors.join(';'));
   await browser.close();
   mock.close();

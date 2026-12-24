@@ -58,7 +58,7 @@ const MAX_PAGES = 32; // batas permintaan base per panggilan candles() agregasi
  * riwayat lebih lama mungkin masih ada (grup kiri bisa parsial). Halaman kosong = riwayat habis.
  */
 async function fetchBase(raw: RawCandles, m: Market, base: TF, want: number, before?: number): Promise<{ bars: Candle[]; truncated: boolean }> {
-  const histMax = m.ex === 'bybit' ? 1000 : 200;
+  const histMax = m.ex === 'bitget' ? 200 : m.ex === 'okx' ? 300 : 1000; // batas limit kline per halaman tiap bursa
   const stepMs = base.unit === 'M' ? 28 * 864e5 : base.ms; // bulan terpendek, supaya langkah paralel tidak melompati bar
   const byTime = new Map<number, Candle>();
   let pages = 0;
@@ -297,4 +297,179 @@ const bitget: Exchange = {
   },
 };
 
-export const EXCHANGES: Record<ExId, Exchange> = { bybit, bitget };
+/* --------------------- Binance spot + USD-M futures --------------------- */
+/* API publik resmi tanpa API key: spot api.binance.com/api/v3, futures fapi.binance.com/fapi/v1.
+   Proxy Android: alias binance -> /api/v3/, binancef -> /fapi/v1/ (allowlist Gateway). */
+
+const BN_QUOTES = ['USDT', 'USDC', 'FDUSD', 'BTC', 'ETH', 'BNB'];
+
+function bnTick(filters: any[]): number {
+  const f = (filters || []).find((x: any) => x && x.filterType === 'PRICE_FILTER');
+  const t = num(f && f.tickSize);
+  return t > 0 ? t : 0.01;
+}
+
+function bnCheck(j: any): any {
+  if (!j || (typeof j === 'object' && !Array.isArray(j) && 'code' in j && 'msg' in j)) throw new Error('Binance: ' + ((j && j.msg) || 'respons tidak valid'));
+  return j;
+}
+
+const binanceRaw: RawCandles = async (m, tf, o) => {
+  const spot = m.type === 'spot';
+  const q = new URLSearchParams({ symbol: m.id, interval: tf.bn!, limit: String(Math.min(o.limit, 1000)) });
+  if (o.before != null) q.set('endTime', String(o.before - 1)); // endTime inklusif
+  const rows = bnCheck(await getJSON(`${spot ? '/x/binance/api/v3/klines' : '/x/binancef/fapi/v1/klines'}?${q.toString()}`)) as any[][];
+  if (!Array.isArray(rows)) throw new Error('Binance: respons kline tidak valid');
+  // Baris: [openTime, open, high, low, close, volume, closeTime, quoteVolume, ...]; urut naik.
+  const cs = rows.map(a => mk(a[0], a[1], a[2], a[3], a[4], a[5])).filter(valid);
+  cs.sort((a, b) => a.time - b.time);
+  return o.before != null ? cs.filter(c => c.time < o.before!) : cs;
+};
+
+const binance: Exchange = {
+  id: 'binance',
+
+  async markets() {
+    const out: Market[] = [];
+    const spot = bnCheck(await getJSON('/x/binance/api/v3/exchangeInfo'));
+    for (const r of (spot.symbols || []) as any[]) {
+      if (r.status !== 'TRADING' || r.isSpotTradingAllowed === false || !BN_QUOTES.includes(r.quoteAsset)) continue;
+      out.push({ ex: 'binance', type: 'spot', id: r.symbol, base: r.baseAsset, quote: r.quoteAsset, tick: bnTick(r.filters) });
+    }
+    const fut = bnCheck(await getJSON('/x/binancef/fapi/v1/exchangeInfo'));
+    for (const r of (fut.symbols || []) as any[]) {
+      if (r.status !== 'TRADING' || r.contractType !== 'PERPETUAL' || !['USDT', 'USDC'].includes(r.quoteAsset)) continue;
+      out.push({ ex: 'binance', type: 'perp', id: r.symbol, base: r.baseAsset, quote: r.quoteAsset, tick: bnTick(r.filters) });
+    }
+    return out;
+  },
+
+  async tickers(type) {
+    const rows = bnCheck(await getJSON(type === 'spot' ? '/x/binance/api/v3/ticker/24hr' : '/x/binancef/fapi/v1/ticker/24hr')) as any[];
+    const out = new Map<string, Ticker>();
+    for (const t of rows || []) {
+      out.set(t.symbol, {
+        last: num(t.lastPrice),
+        chg: num(t.priceChangePercent), // Binance sudah persen (-7.29 = -7.29%)
+        high: num(t.highPrice),
+        low: num(t.lowPrice),
+        vol: num(t.quoteVolume),
+      });
+    }
+    return out;
+  },
+
+  supports: (m, tf) => supportsTf(tf, m.ex, m.type),
+
+  candles: (m, tf, o) => candlesWith(binanceRaw, m, tf, o),
+
+  ws(m) {
+    const s = m.id.toLowerCase();
+    return {
+      url: m.type === 'spot' ? `wss://stream.binance.com:9443/ws/${s}@trade` : `wss://fstream.binance.com/ws/${s}@aggTrade`,
+      sub: null, // stream dipilih lewat URL
+      ping: '', // Binance yang mengirim ping; browser membalas pong otomatis
+      pingMs: 60000,
+      parse(j) {
+        if (!j || (j.e !== 'trade' && j.e !== 'aggTrade')) return null;
+        const t = { price: num(j.p), size: num(j.q), time: num(j.T) };
+        return isFinite(t.price) && t.price > 0 && isFinite(t.time) ? [t] : null;
+      },
+    };
+  },
+};
+
+/* --------------------------- OKX spot + swap --------------------------- */
+/* API publik v5 tanpa API key: www.okx.com/api/v5 (alias Gateway okx).
+   instId OKX memakai tanda hubung (BTC-USDT / BTC-USDT-SWAP); id internal tetap BTCUSDT
+   supaya kunci simbol OKX:BTCUSDT.P sejajar provider lain. */
+
+const okxInst = (m: Market): string => `${m.base}-${m.quote}${m.type === 'perp' ? '-SWAP' : ''}`;
+
+function okxData(j: any): any {
+  if (!j || j.code !== '0') throw new Error('OKX: ' + ((j && j.msg) || 'respons tidak valid'));
+  return j.data;
+}
+
+const okxRaw: RawCandles = async (m, tf, o) => {
+  // history-candles menutup data terbaru + lama (candles biasa kosong untuk data lama);
+  // batas 300/halaman, jadi paging sendiri sampai limit terpenuhi. after = lebih lama dari ts.
+  const byTime = new Map<number, Candle>();
+  let after = o.before;
+  for (let page = 0; page < 8 && byTime.size < o.limit; page++) {
+    const q = new URLSearchParams({ instId: okxInst(m), bar: tf.ok!, limit: String(Math.min(300, o.limit - byTime.size)) });
+    if (after != null) q.set('after', String(after));
+    const rows = okxData(await getJSON('/x/okx/api/v5/market/history-candles?' + q.toString(), 1)) as string[][];
+    if (!rows.length) break;
+    let fresh = 0;
+    let oldest = Infinity;
+    for (const a of rows) {
+      const c = mk(a[0], a[1], a[2], a[3], a[4], m.type === 'perp' ? a[6] : a[5]); // swap: volCcy (base), spot: vol (base)
+      if (!valid(c) || (o.before != null && c.time >= o.before)) continue;
+      if (!byTime.has(c.time)) fresh++;
+      byTime.set(c.time, c);
+      if (c.time < oldest) oldest = c.time;
+    }
+    if (!fresh || oldest === Infinity) break;
+    after = oldest;
+  }
+  return [...byTime.values()].sort((a, b) => a.time - b.time).slice(-o.limit);
+};
+
+const okx: Exchange = {
+  id: 'okx',
+
+  async markets() {
+    const out: Market[] = [];
+    const spot = okxData(await getJSON('/x/okx/api/v5/public/instruments?instType=SPOT')) as any[];
+    for (const r of spot) {
+      if (r.state !== 'live' || !BN_QUOTES.includes(r.quoteCcy)) continue;
+      out.push({ ex: 'okx', type: 'spot', id: r.baseCcy + r.quoteCcy, base: r.baseCcy, quote: r.quoteCcy, tick: num(r.tickSz) || 0.01 });
+    }
+    const swap = okxData(await getJSON('/x/okx/api/v5/public/instruments?instType=SWAP')) as any[];
+    for (const r of swap) {
+      if (r.state !== 'live' || !['USDT', 'USDC'].includes(r.settleCcy) || !r.ctValCcy) continue;
+      out.push({ ex: 'okx', type: 'perp', id: r.ctValCcy + r.settleCcy, base: r.ctValCcy, quote: r.settleCcy, tick: num(r.tickSz) || 0.01 });
+    }
+    return out;
+  },
+
+  async tickers(type) {
+    const rows = okxData(await getJSON(`/x/okx/api/v5/market/tickers?instType=${type === 'spot' ? 'SPOT' : 'SWAP'}`)) as any[];
+    const out = new Map<string, Ticker>();
+    for (const t of rows) {
+      const id = String(t.instId).replace(/-/g, '').replace(/SWAP$/, '');
+      const last = num(t.last);
+      const open = num(t.open24h);
+      out.set(id, {
+        last,
+        chg: open > 0 ? (last / open - 1) * 100 : 0,
+        high: num(t.high24h),
+        low: num(t.low24h),
+        vol: num(t.volCcy24h),
+      });
+    }
+    return out;
+  },
+
+  supports: (m, tf) => supportsTf(tf, m.ex, m.type),
+
+  candles: (m, tf, o) => candlesWith(okxRaw, m, tf, o),
+
+  ws(m) {
+    return {
+      url: 'wss://ws.okx.com:8443/ws/v5/public',
+      sub: { op: 'subscribe', args: [{ channel: 'trades', instId: okxInst(m) }] },
+      ping: 'ping',
+      pingMs: 25000,
+      parse(j) {
+        if (!j || !j.arg || j.arg.channel !== 'trades' || !Array.isArray(j.data)) return null;
+        return (j.data as any[])
+          .map(d => ({ price: num(d.px), size: num(d.sz), time: num(d.ts) }))
+          .filter(t => isFinite(t.price) && t.price > 0 && isFinite(t.time));
+      },
+    };
+  },
+};
+
+export const EXCHANGES: Record<ExId, Exchange> = { bybit, bitget, binance, okx };

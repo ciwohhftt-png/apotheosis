@@ -7,7 +7,7 @@ const CK = 'apo.markets.v1';
 const FRESH_MS = 6 * 3600e3;
 const POPULAR = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'ADA', 'TON', 'AVAX', 'LINK', 'SUI', 'PEPE'];
 
-/** Daftar simbol Bybit + Bitget (spot dan perpetual), di-cache 6 jam. */
+/** Daftar simbol Bybit + Bitget + Binance (spot dan perpetual), di-cache 6 jam. Cache lama tanpa Binance tetap dipakai bila jaringan gagal. */
 export class Markets {
   list: Market[] = [];
   byKey = new Map<string, Market>();
@@ -24,7 +24,7 @@ export class Markets {
     if (hasCache) this.set(cached!.list);
     if (hasCache && Date.now() - cached!.t < FRESH_MS) return true;
 
-    const exs: ExId[] = ['bybit', 'bitget'];
+    const exs: ExId[] = ['bybit', 'bitget', 'binance', 'okx'];
     const res = await Promise.allSettled(exs.map(e => EXCHANGES[e].markets()));
     const out: Market[] = [];
     res.forEach((r, i) => {

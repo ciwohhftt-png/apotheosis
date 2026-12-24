@@ -378,7 +378,7 @@ async function check(): Promise<void> {
     const groups = new Set(live.map(a => { const k = parseKey(a.key); return k ? `${k.ex} ${k.type}` : ''; }));
     for (const g of groups) {
       if (!g) continue;
-      const [ex, type] = g.split(' ') as ['bybit' | 'bitget', 'spot' | 'perp'];
+      const [ex, type] = g.split(' ') as ['bybit' | 'bitget' | 'binance' | 'okx', 'spot' | 'perp'];
       try {
         const tk = await EXCHANGES[ex].tickers(type);
         for (const a of list) {

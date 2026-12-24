@@ -11,6 +11,8 @@ const M = 60e3, H = 60 * M, D = 24 * H, W = 7 * D;
 export const LISTED = Date.UTC(2025, 6, 1); // tidak ada bar sebelum ini (menguji ujung histori)
 
 const BYBIT_IV = { 1: M, 3: 3 * M, 5: 5 * M, 15: 15 * M, 30: 30 * M, 60: H, 120: 2 * H, 240: 4 * H, 360: 6 * H, 720: 12 * H, D: D, W: W, M: 'M' };
+const OKX_BAR = { '1m': M, '3m': 3 * M, '5m': 5 * M, '15m': 15 * M, '30m': 30 * M, '1H': H, '2H': 2 * H, '4H': 4 * H, '6Hutc': 6 * H, '12Hutc': 12 * H, '1Dutc': D, '2Dutc': 2 * D, '3Dutc': 3 * D, '1Wutc': W, '1Mutc': 'M' };
+const BINANCE_IV = { '1m': M, '3m': 3 * M, '5m': 5 * M, '15m': 15 * M, '30m': 30 * M, '1h': H, '2h': 2 * H, '4h': 4 * H, '6h': 6 * H, '8h': 8 * H, '12h': 12 * H, '1d': D, '3d': 3 * D, '1w': W, '1M': 'M' };
 const BITGET_G = { '1min': M, '1m': M, '3m': 3 * M, '5min': 5 * M, '5m': 5 * M, '15min': 15 * M, '15m': 15 * M, '30min': 30 * M, '30m': 30 * M, '1h': H, '1H': H, '2H': 2 * H, '4h': 4 * H, '4H': 4 * H, '6Hutc': 6 * H, '12Hutc': 12 * H, '1Dutc': D, '3Dutc': 3 * D, '1Wutc': W, '1Mutc': 'M' };
 
 const SYMS = {
@@ -171,6 +173,91 @@ function bitget(p, q) {
   return bgBad('404', 'not found: ' + p);
 }
 
+const bnBad = (code, msg) => ({ code, msg });
+
+function binance(p, q, fut) {
+  const now = Date.now();
+  const filt = s => [{ filterType: 'PRICE_FILTER', minPrice: SYMS[s].tick, maxPrice: '1000000', tickSize: SYMS[s].tick }];
+  if (p.endsWith('/exchangeInfo')) {
+    const symbols = Object.entries(SYMS).map(([s, S]) =>
+      fut
+        ? { symbol: s, pair: s, contractType: 'PERPETUAL', status: 'TRADING', baseAsset: S.base, quoteAsset: 'USDT', pricePrecision: S.dec, filters: filt(s) }
+        : { symbol: s, status: 'TRADING', baseAsset: S.base, quoteAsset: 'USDT', isSpotTradingAllowed: true, filters: filt(s) },
+    );
+    if (fut) symbols.push({ symbol: 'BTCUSDT_260925', pair: 'BTCUSDT', contractType: 'CURRENT_QUARTER', status: 'TRADING', baseAsset: 'BTC', quoteAsset: 'USDT', filters: filt('BTCUSDT') });
+    else {
+      symbols.push({ symbol: 'BTCFDUSD', status: 'TRADING', baseAsset: 'BTC', quoteAsset: 'FDUSD', isSpotTradingAllowed: true, filters: filt('BTCUSDT') });
+      symbols.push({ symbol: 'OLDUSDT', status: 'BREAK', baseAsset: 'OLD', quoteAsset: 'USDT', isSpotTradingAllowed: true, filters: filt('BTCUSDT') });
+    }
+    return { timezone: 'UTC', serverTime: now, symbols };
+  }
+  if (p.endsWith('/ticker/24hr')) {
+    return Object.entries(SYMS).map(([s, S]) => ({
+      symbol: s,
+      priceChangePercent: (S.chg * 100 * 1.1).toFixed(3),
+      lastPrice: px(s, now).toFixed(S.dec),
+      highPrice: (px(s, now) * 1.02).toFixed(S.dec),
+      lowPrice: (px(s, now) * 0.98).toFixed(S.dec),
+      volume: '12345.678',
+      quoteVolume: String(Math.round(S.px * 98765)),
+      openTime: now - D,
+      closeTime: now,
+    }));
+  }
+  if (p.endsWith('/klines')) {
+    const sym = q.get('symbol');
+    const tf = BINANCE_IV[q.get('interval')];
+    if (!SYMS[sym]) return bnBad(-1121, 'Invalid symbol.');
+    if (tf == null) return bnBad(-1120, 'Invalid interval.');
+    const limit = Math.min(+q.get('limit') || 500, 1000);
+    const end = q.get('endTime') != null ? Math.min(+q.get('endTime'), now) : now;
+    // Format resmi Binance: [openTime, o, h, l, c, volume, closeTime, quoteVolume, trades, takerBase, takerQuote, ignore], urut naik.
+    return newestFirst(sym, tf, startOf(end, tf), limit)
+      .reverse()
+      .map(b => [b[0], String(b[1]), String(b[2]), String(b[3]), String(b[4]), String(b[5]), nextStart(b[0], tf) - 1, String(+(b[5] * b[4]).toFixed(2)), 42, String(b[5] / 2), String(+(b[5] * b[4] / 2).toFixed(2)), '0']);
+  }
+  return bnBad(-1000, 'not found: ' + p);
+}
+
+function okx(p, q) {
+  const now = Date.now();
+  const ok = data => ({ code: '0', msg: '', data });
+  if (p === '/api/v5/public/instruments') {
+    if (q.get('instType') === 'SPOT') {
+      const list = Object.entries(SYMS).map(([s, S]) => ({ instType: 'SPOT', instId: S.base + '-USDT', baseCcy: S.base, quoteCcy: 'USDT', tickSz: S.tick, state: 'live' }));
+      list.push({ instType: 'SPOT', instId: 'OLD-USDT', baseCcy: 'OLD', quoteCcy: 'USDT', tickSz: '0.01', state: 'suspend' });
+      return ok(list);
+    }
+    const list = Object.entries(SYMS).map(([s, S]) => ({ instType: 'SWAP', instId: S.base + '-USDT-SWAP', ctValCcy: S.base, settleCcy: 'USDT', tickSz: S.tick, state: 'live' }));
+    list.push({ instType: 'SWAP', instId: 'BTC-USD-SWAP', ctValCcy: 'BTC', settleCcy: 'USD', tickSz: '0.1', state: 'live' });
+    return ok(list);
+  }
+  if (p === '/api/v5/market/tickers') {
+    const swap = q.get('instType') === 'SWAP';
+    return ok(Object.entries(SYMS).map(([s, S]) => ({
+      instType: swap ? 'SWAP' : 'SPOT', instId: S.base + '-USDT' + (swap ? '-SWAP' : ''),
+      last: px(s, now).toFixed(S.dec), open24h: (px(s, now) / (1 + S.chg)).toFixed(S.dec),
+      high24h: (px(s, now) * 1.02).toFixed(S.dec), low24h: (px(s, now) * 0.98).toFixed(S.dec),
+      volCcy24h: String(Math.round(S.px * 34567)), ts: String(now),
+    })));
+  }
+  if (p === '/api/v5/market/history-candles' || p === '/api/v5/market/candles') {
+    const inst = q.get('instId') || '';
+    const sym = inst.replace(/-/g, '').replace(/SWAP$/, '');
+    const tf = OKX_BAR[q.get('bar')];
+    if (!SYMS[sym]) return { code: '51001', msg: "Instrument ID doesn't exist", data: [] };
+    if (tf == null) return { code: '51000', msg: 'Parameter bar error', data: [] };
+    const limit = Math.min(+q.get('limit') || 100, 300);
+    const after = q.get('after') != null ? +q.get('after') : null;
+    const last = after != null ? prevStart(startOf(after, tf), tf) : startOf(now, tf);
+    // Format resmi OKX: [ts,o,h,l,c,vol,volCcy,volCcyQuote,confirm], terbaru dulu.
+    const rows = newestFirst(sym, tf, last, limit).map(b =>
+      [String(b[0]), String(b[1]), String(b[2]), String(b[3]), String(b[4]), String(b[5]), String(b[5]), String(+(b[5] * b[4]).toFixed(2)), '1']);
+    return ok(rows);
+  }
+  return { code: '404', msg: 'not found: ' + p, data: [] };
+}
+
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   requests.push(req.url);
@@ -183,6 +270,9 @@ const server = http.createServer(async (req, res) => {
     const o = bybit(u.pathname.slice('/x/bybit'.length), u.searchParams);
     return o ? json(o) : json({ error: 'boom' }, 500);
   }
+  if (u.pathname.startsWith('/x/okx/')) return json(okx(u.pathname.slice('/x/okx'.length), u.searchParams));
+  if (u.pathname.startsWith('/x/binancef/')) return json(binance(u.pathname.slice('/x/binancef'.length), u.searchParams, true));
+  if (u.pathname.startsWith('/x/binance/')) return json(binance(u.pathname.slice('/x/binance'.length), u.searchParams, false));
   if (u.pathname.startsWith('/x/bitget/')) {
     const o = bitget(u.pathname.slice('/x/bitget'.length), u.searchParams);
     return o ? json(o) : json({ error: 'boom' }, 500);

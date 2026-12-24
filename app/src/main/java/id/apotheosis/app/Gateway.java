@@ -90,12 +90,16 @@ final class Gateway {
         this.readMs = readMs;
     }
 
-    /** Allowlist produksi: hanya host milik Bybit/Bitget, hanya satu awalan path masing-masing. */
+    /** Allowlist produksi: hanya host milik Bybit/Bitget/Binance, hanya satu awalan path masing-masing alias. */
     static Map<String, Upstream> defaultUpstreams() {
         Map<String, Upstream> m = new HashMap<>();
         // api.bytick.com = domain global kedua yang tercantum di dokumen resmi Bybit (Integration Guidance)
         m.put("bybit", new Upstream("https://api.bybit.com", "/v5/", "https://api.bytick.com"));
         m.put("bitget", new Upstream("https://api.bitget.com", "/api/v2/"));
+        // Binance publik tanpa API key: spot dan USD-M futures host-nya beda, jadi dua alias.
+        m.put("binance", new Upstream("https://api.binance.com", "/api/v3/"));
+        m.put("binancef", new Upstream("https://fapi.binance.com", "/fapi/v1/"));
+        m.put("okx", new Upstream("https://www.okx.com", "/api/v5/"));
         return m;
     }
 

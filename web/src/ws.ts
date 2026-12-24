@@ -2,7 +2,9 @@ import type { Tick } from './types';
 
 export interface WsSpec {
   url: string;
+  /** null = stream sudah dipilih lewat URL (Binance), tidak ada pesan subscribe. */
   sub: unknown;
+  /** '' = tanpa ping klien (server yang ping, browser balas pong sendiri). */
   ping: string;
   pingMs: number;
   parse(msg: any): Tick[] | null;
@@ -80,12 +82,12 @@ export class WS {
       this.backoff = 1000;
       this.onState('open');
       try {
-        s.send(JSON.stringify(this.spec.sub));
+        if (this.spec.sub != null) s.send(JSON.stringify(this.spec.sub));
       } catch {
         /* abaikan */
       }
       this.pingT = window.setInterval(() => {
-        if (s.readyState === WebSocket.OPEN) {
+        if (s.readyState === WebSocket.OPEN && this.spec.ping) {
           try {
             s.send(this.spec.ping);
           } catch {

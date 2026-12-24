@@ -855,3 +855,24 @@ html:not([data-layout=laptop]) .jump{bottom:calc(var(--sub,26px) + 42px)}
 html[data-layout=laptop] .sheet.wide{width:min(880px,94vw);height:min(640px,92vh)}
 .search-box .search-in{border:0;outline:0;background:transparent;box-shadow:none}
 @media (max-width:480px){.sheet-h b{font-size:17px;line-height:1.25}}
+
+/* ===== S64 kepadatan Pravex: pengaturan + dialog indikator + header HP ===== */
+.sheet-h b{font-size:18px}
+.cs-row{min-height:44px;font-size:14px;padding:6px 12px;gap:8px}
+.cs-row input[type=checkbox]{width:18px;height:18px}
+.cs-sw{width:24px;height:24px;border-radius:6px}
+.cs-head{padding:12px 12px 4px;font-size:11px}
+.cs-nav{padding:6px 6px;gap:4px}
+.cs-nav button{padding:8px 6px}
+.cs-in{padding:7px 9px;border-radius:6px;font-size:14px}
+.cs-btn{padding:6px 11px}
+.cs-foot{padding:8px 12px}
+.cs-foot .cs-btn{padding:9px 18px;font-size:14px;border-radius:8px}
+.ind2-row{min-height:36px;padding:3px 6px}
+.ind2-main b{font-size:14px;font-weight:500}
+.ind2-cat{padding:7px 9px;font-size:14px}
+@media (max-width:640px){.ind2-nav{width:104px;flex-basis:104px}.ind2-main b{white-space:nowrap;font-size:13.5px}.ind2-right{padding:8px 8px}}
+header.top{min-height:44px}
+.btm{min-height:46px}
+.btm .tool{width:34px;height:34px}
+.legend{font-size:12px;line-height:1.45}

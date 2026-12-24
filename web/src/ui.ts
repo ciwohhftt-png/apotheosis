@@ -194,12 +194,14 @@ export function openSearch(o: {
       chip('All', !ex, () => ((ex = ''), renderChips(), renderList())),
       chip('Bybit', ex === 'bybit', () => ((ex = 'bybit'), renderChips(), renderList())),
       chip('Bitget', ex === 'bitget', () => ((ex = 'bitget'), renderChips(), renderList())),
+      chip('Binance', ex === 'binance', () => ((ex = 'binance'), renderChips(), renderList())),
+      chip('OKX', ex === 'okx', () => ((ex = 'okx'), renderChips(), renderList())),
       h('span', { class: 'sep' }),
       chip('Any', !type, () => ((type = ''), renderChips(), renderList())),
       chip('Spot', type === 'spot', () => ((type = 'spot'), renderChips(), renderList())),
       chip('Perp', type === 'perp', () => ((type = 'perp'), renderChips(), renderList())),
       h('span', { class: 'sep' }),
-      ...['', 'USDT', 'USDC', 'BTC', 'ETH'].map(q =>
+      ...['', 'USDT', 'USDC', 'FDUSD', 'BTC', 'ETH', 'BNB'].map(q =>
         chip(q || 'All quotes', quote === q, () => ((quote = q), renderChips(), renderList())),
       ),
     );

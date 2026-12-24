@@ -12,7 +12,7 @@ export interface LastEnv {
 }
 
 /** Font sumbu chart = TV HP (dikukur dari foto: label harga/waktu 14 px). */
-export const AXIS_FS = 14;
+export const AXIS_FS = 12; // Pravex/TV: label sumbu 11-12px, bukan 14
 
 /** Tinggi label sumbu LWC (px CSS) untuk fontSize AXIS_FS: rumus LWC (font + 2 x 2.5/12 x font) dibulatkan ke piksel bitmap genap/ganjil mengikuti tinggi tick. */
 export function axisLabelH(fontSize = AXIS_FS): number {
