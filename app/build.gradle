@@ -1,5 +1,24 @@
 plugins { id 'com.android.application' }
 
+// Keystore rilis pribadi TIDAK pernah masuk repo. Sumber kredensial, urutan:
+// 1) environment APO_KEYSTORE_PATH / APO_KEYSTORE_PASSWORD / APO_KEY_ALIAS / APO_KEY_PASSWORD (CI secrets)
+// 2) file keystore.properties di root proyek (lokal, sudah di-.gitignore)
+// Format keystore.properties: storeFile=... storePassword=... keyAlias=... keyPassword=...
+def apoProps = new Properties()
+def apoPropsFile = rootProject.file('keystore.properties')
+if (apoPropsFile.exists()) {
+  apoPropsFile.withInputStream { apoProps.load(it) }
+}
+def apoEnv = { String envName, String propName ->
+  def v = System.getenv(envName)
+  (v != null && !v.isEmpty()) ? v : apoProps.getProperty(propName)
+}
+def apoStoreFile = apoEnv('APO_KEYSTORE_PATH', 'storeFile')
+def apoStorePassword = apoEnv('APO_KEYSTORE_PASSWORD', 'storePassword')
+def apoKeyAlias = apoEnv('APO_KEY_ALIAS', 'keyAlias')
+def apoKeyPassword = apoEnv('APO_KEY_PASSWORD', 'keyPassword')
+def apoReleaseReady = apoStoreFile != null && apoStorePassword != null && apoKeyAlias != null && apoKeyPassword != null
+
 android {
   namespace 'id.apotheosis.app'
   compileSdk 34
@@ -8,13 +27,37 @@ android {
     applicationId 'id.apotheosis.app'
     minSdk 26
     targetSdk 34
-    versionCode 10
-    versionName '0.7.0'
+    versionCode 11
+    versionName '0.7.1'
   }
 
-  // Keystore debug dikomit dan JANGAN diganti setelah rilis pertama (supaya APK baru menimpa yang lama).
   signingConfigs {
+    // Debug hanya untuk pengembangan; keystore debug lama tetap apa adanya.
     debug { storeFile file('debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }
+    // Rilis: kunci pribadi pemilik proyek. Tanpa kredensial, assembleRelease
+    // sengaja gagal di validasi signing daripada diam-diam memakai kunci debug.
+    release {
+      if (apoReleaseReady) {
+        storeFile file(apoStoreFile)
+        storePassword apoStorePassword
+        keyAlias apoKeyAlias
+        keyPassword apoKeyPassword
+      }
+    }
+  }
+
+  buildTypes {
+    debug {
+      signingConfig signingConfigs.debug
+    }
+    release {
+      signingConfig signingConfigs.release
+      debuggable false
+      // minify/shrink SENGAJA mati: aplikasi WebView + JS, belum dites penuh
+      // dengan R8. Nyalakan hanya setelah tes regresi lengkap lolos.
+      minifyEnabled false
+      shrinkResources false
+    }
   }
 
   compileOptions {

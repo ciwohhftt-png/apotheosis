@@ -124,12 +124,13 @@ Baseline sebelum perbaikan: tsc bersih, build OK, suite penuh 1033 ok/0 gagal.
 - Lolos: rotasi (configChanges, WebView tidak dibuat ulang), fullscreen UI,
   clipboard fallback, Gateway alias bybit/bitget/binance/binancef/okx allowlist
   ketat, keystore tidak diganti, Java tanpa lambda/`::` (grep: nol, hanya komentar).
-- **BLOKER RILIS (keputusan Gehe): APK masih debug + keystore debug terkomit.**
-  Siapa pun yang punya repo/zip bisa menandatangani APK "update" dengan tanda
-  tangan sama, dan APK debug bersifat debuggable. Sebelum dibagikan luas,
-  putuskan: (a) ganti ke keystore rilis pribadi sekarang — pengguna lama harus
-  uninstall, data lokal hilang; atau (b) terima risiko debug selamanya.
-  Play Store menolak APK debug. Siklus ini keystore TIDAK diganti sepihak.
+- **BLOKER RILIS SELESAI (keputusan Gehe 2026-12-24 12:58 WIB: keystore rilis
+  pribadi).** APK rilis 0.7.1 ditandatangani keystore rilis pribadi (RSA 4096,
+  alias `apotheosis`), `debuggable=false`, minify/shrink sengaja mati (WebView
+  JS belum dites R8). Keystore+password hanya di penyimpanan pribadi pemilik +
+  GitHub Secrets, tidak masuk repo (lihat docs/CI-RELEASE.md). Konsekuensi:
+  pengguna ≤0.7.0 (kunci debug) harus uninstall sekali, data lokal hilang.
+  Hilang keystore = tidak bisa update lagi selamanya; backup wajib dijaga.
 
 ## 12. Soak/stabilitas
 - Lolos: buka-tutup dialog berulang, ganti simbol/TF cepat, rotasi,

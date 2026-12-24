@@ -136,10 +136,10 @@ public class MainActivity extends Activity {
     }
 
     /** Back: tutup sheet/halaman di web dulu (window.__apoBack() == true), lalu riwayat WebView, terakhir keluar. */
-    @Override
-    @SuppressWarnings("deprecation")
     private boolean backBusy = false;
 
+    @Override
+    @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (backBusy) return; // Back dobel cepat: jangan tutup sheet lalu finish dari callback kedua
         if (web == null) {

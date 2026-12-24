@@ -5,18 +5,22 @@ dengan terminal chart profesional (toolbar, rail gambar, dialog indikator dua ko
 pengaturan bertab, replay + paper trading, multi-chart), khusus cryptocurrency,
 dengan kode, nama, dan logo sendiri.
 
-**Versi 0.7.0** · Android (WebView) · Bahasa Indonesia + Inggris
+**Versi 0.7.1** · Android (WebView) · Bahasa Indonesia + Inggris
 
 ## Cara pasang
 
-1. Unduh `app-debug.apk` dari artifact GitHub Actions repo ini
-   (tab **Actions** → build terbaru → **Artifacts** → `apotheosis-apk`, ekstrak zip-nya).
-2. Pasang APK menimpa versi lama (jangan uninstall dulu supaya data lokal —
-   watchlist, gambar, alert, layout — tetap ada).
+1. Unduh `app-release.apk` dari artifact GitHub Actions repo ini
+   (tab **Actions** → **Build APK Rilis** → **Artifacts** →
+   `apotheosis-release-apk`, ekstrak zip-nya).
+2. Pasang APK. Catatan transisi: versi ≤0.7.0 ditandatangani kunci debug,
+   mulai 0.7.1 APK rilis ditandatangani kunci rilis pribadi pemilik proyek —
+   pengguna lama harus **uninstall sekali** lalu pasang APK rilis (data lokal
+   watchlist/gambar/alert/layout ikut hilang). Update sesudahnya menimpa
+   seperti biasa, data tetap ada.
 3. Buka app. Tidak perlu akun, tidak perlu API key.
 
-> Catatan: APK saat ini ditandatangani kunci debug proyek. Pasang hanya dari
-> sumber yang kamu percaya (repo/artifact resmi proyek ini).
+> Catatan: pasang hanya APK rilis dari sumber resmi proyek ini (repo/artifact
+> di atas). APK yang ditandatangani kunci lain bukan rilis resmi.
 
 ## Fitur
 

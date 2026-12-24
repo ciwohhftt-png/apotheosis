@@ -7,3 +7,10 @@ captures/
 web/node_modules/
 web/test-out/
 .DS_Store
+
+# Kredensial signing rilis — JANGAN pernah commit
+keystore.properties
+*.jks
+release.keystore
+apotheosis-release.keystore
+private/
