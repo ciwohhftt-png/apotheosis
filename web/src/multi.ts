@@ -20,6 +20,8 @@ export interface MultiDeps {
   resolve: (key: string) => Market;
   keyOf: (m: Market) => string;
   pickSymbol: (onPick: (m: Market) => void) => void;
+  favTf: () => string[];
+  onFavTf: (id: string) => void;
 }
 interface Slot { key: string; tf: string }
 interface SyncOpts { sym: boolean; tf: boolean; cross: boolean; time: boolean }
@@ -163,7 +165,7 @@ function cell(slot: Slot, d: MultiDeps, hub: Hub, pollMs: number, firstDelay: nu
   symBtn.addEventListener('click', () => d.pickSymbol(m => { slot.key = d.keyOf(m); hub.sym(api); }));
   tfBtn.addEventListener('click', () => {
     const m = d.resolve(slot.key);
-    openTfSheet(slot.tf, id => EXCHANGES[m.ex].supports(m, tfById(id)!), [], id => { slot.tf = id; hub.tf(api); }, () => {});
+    openTfSheet(slot.tf, id => EXCHANGES[m.ex].supports(m, tfById(id)!), d.favTf(), id => { slot.tf = id; hub.tf(api); }, id => d.onFavTf(id));
   });
   el.addEventListener('pointerdown', () => hub.activate(api));
   const api: Cell = {

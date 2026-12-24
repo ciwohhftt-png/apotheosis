@@ -26,3 +26,13 @@ Run the Android build and test on a real WebView device. Verify chart load, WebA
 
 ## Arah integrasi (keputusan user)
 - Chart Apotheosis tetap utama; fitur Pravex dibuat ulang satu per satu di web/src. Chart Pro (/chart.html) hanya acuan sementara.
+
+## 2026-12-24 — Chart Pro dicabut (keputusan Gehe, D1 selesai)
+Gehe: "Chart pro itu jadi kan satu SMA proyek gw aja tapi nanti cuma ada satu chart ya"
+— hanya ada SATU chart: chart Apotheosis sendiri. Komponen pihak ketiga di
+`app/src/main/assets/www/chart/` + `chart.html` (870 file, 33.464.667 byte) dihapus dari
+proyek, menu/tombol "Chart Pro", panel iframe di index.html, `Gateway.CHART_HOSTS`, dan
+pengecualian KEEP di web/build.mjs dicabut. Aset www menyusut 35 MB -> 680 KB.
+Catatan di atas tinggal riwayat; tidak ada lagi kode/aset pihak ketiga tak jelas izinnya
+di APK. Penghapusan dari repo GitHub perlu ditangani terpisah (snapshot push tidak
+mendukung deletion) — daftar path ada di laporan siklus 0.7.0.

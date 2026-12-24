@@ -223,7 +223,6 @@ export class LaptopUi {
     this.redoBtn.disabled = true;
     this.fsBtn = tb('Toggle fullscreen', 'full', '', act.fullscreen, 'lb-i');
     const layBtn = tb('Layout', 'phone', '', act.layout, 'lb-i');
-    const proBtn = tb('Chart Pro', 'chart', '', () => (window as any).__apoOpenChart?.(), 'lb-i');
     const alBtn = tb('Price alert', 'alarm', 'Alert', act.alerts);
     const cmpBtn = tb('Compare', 'plus', '', act.compare, 'lb-i');
     const mcBtn = tb('Multi-chart', 'grid', '', act.multi, 'lb-i');
@@ -235,7 +234,7 @@ export class LaptopUi {
     const mainBtn = tb('Main layout', 'layout', 'Main', act.layouts);
     const findBtn = tb('Find a tool or action', 'search', '', act.palette, 'lb-i');
     const shareBtn = tb('Share', 'share', '', act.share, 'lb-i');
-    void taBtn; void proBtn; void helpBtn;
+    void taBtn; void helpBtn;
     const segBar = h('div', { class: 'lt-seg', role: 'tablist', 'aria-label': 'Chart sections' },
       h('button', { class: 'on', role: 'tab', 'aria-selected': 'true' }, 'Chart'),
       h('button', { role: 'tab', onClick: () => act.technicals() }, 'Technicals'),
@@ -287,12 +286,12 @@ export class LaptopUi {
     }
     this.left.append(h('span', { class: 'lt-hsep' }));
     this.magBtn = rb('Magnet', 'magnet', () => this.openFly(this.magBtn, [
-      { icon: 'magnet', label: 'Weak magnet', k: 'magweak', on: draw.magnet && (draw as any).magnetMode === 'weak', run: () => { (draw as any).setMagnetMode?.('weak'); draw.setMagnet(true, true); } },
-      { icon: 'magnet', label: 'Strong magnet', k: 'magstrong', on: draw.magnet && (draw as any).magnetMode === 'strong', run: () => { (draw as any).setMagnetMode?.('strong'); draw.setMagnet(true, true); } },
-      { icon: 'magnet', label: 'Snap to indicators', k: 'magind', on: draw.magnet && (draw as any).magnetMode === 'indicators', run: () => { (draw as any).setMagnetMode?.('indicators'); draw.setMagnet(true, true); } },
+      { icon: 'magnet', label: 'Weak magnet', k: 'magweak', on: draw.magnet && (draw as any).magnetMode === 'weak', run: () => { (draw as any).setMagnetMode?.('weak', true); draw.setMagnet(true, true); } },
+      { icon: 'magnet', label: 'Strong magnet', k: 'magstrong', on: draw.magnet && (draw as any).magnetMode === 'strong', run: () => { (draw as any).setMagnetMode?.('strong', true); draw.setMagnet(true, true); } },
+      { icon: 'magnet', label: 'Snap to indicators', k: 'magind', on: draw.magnet && (draw as any).magnetMode === 'indicators', run: () => { (draw as any).setMagnetMode?.('indicators', true); draw.setMagnet(true, true); } },
       { icon: 'close', label: 'Magnet off', k: 'magoff', on: !draw.magnet, run: () => draw.setMagnet(false, true) },
     ]), { 'data-act': 'magnet', 'aria-pressed': 'false' });
-    const keepBtn = rb('Keep tool on', 'pen', () => { (draw as any).setKeepTool?.(!(draw as any).keepTool); this.sync(); }, { 'data-act': 'keep' });
+    const keepBtn = rb('Keep tool on', 'pen', () => { (draw as any).setKeepTool?.(!(draw as any).keepTool, true); this.sync(); }, { 'data-act': 'keep' });
     this.lockBtn = rb('Lock', 'unlock', () => this.openFly(this.lockBtn, [
       { icon: 'lock', label: draw.locked ? 'Unlock drawings' : 'Lock drawings', k: 'lockdraw', run: () => draw.setLock(!draw.locked, true) },
     ]), { 'data-act': 'lock', 'aria-pressed': 'false' });

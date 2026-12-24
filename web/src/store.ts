@@ -129,6 +129,13 @@ export function loadState(): State {
     o.list = typeof j.list === 'string' ? j.list : o.lists[0].id;
     o.flags = Array.isArray(j.flags) ? j.flags.filter((k: unknown) => typeof k === 'string') : [];
     delete (o as unknown as Record<string, unknown>).watch;
+    if (!Array.isArray(o.favTf) || !o.favTf.every(x => typeof x === 'string')) o.favTf = [...DEFAULTS.favTf];
+    if (!['auto', 'log', 'pct'].includes(o.scale)) o.scale = 'auto';
+    o.vol = o.vol === true;
+    o.grid = o.grid !== false;
+    o.magnet = o.magnet === true;
+    if (typeof o.symbol !== 'string' || !o.symbol) o.symbol = DEFAULTS.symbol;
+    if (typeof o.tf !== 'string' || !o.tf) o.tf = DEFAULTS.tf;
     tidy(o);
     if (!['auto', 'phone', 'laptop'].includes(o.layout)) o.layout = 'auto';
     o.landscape = o.landscape === true;

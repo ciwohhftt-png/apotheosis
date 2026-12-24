@@ -8,8 +8,8 @@ android {
     applicationId 'id.apotheosis.app'
     minSdk 26
     targetSdk 34
-    versionCode 9
-    versionName '0.6.0'
+    versionCode 10
+    versionName '0.7.0'
   }
 
   // Keystore debug dikomit dan JANGAN diganti setelah rilis pertama (supaya APK baru menimpa yang lama).
@@ -23,4 +23,15 @@ android {
   }
 
   buildFeatures { buildConfig false }
+
+  // Chart Pro pihak ketiga sudah dicabut (satu chart Apotheosis). Snapshot push
+  // tidak bisa menghapus file lama di repo, jadi kecualikan sisa asetnya dari APK.
+  sourceSets {
+    main {
+      assets {
+        exclude 'www/chart/**'
+        exclude 'www/chart.html'
+      }
+    }
+  }
 }

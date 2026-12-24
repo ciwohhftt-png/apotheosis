@@ -21,6 +21,7 @@ const SYMS = {
   SOLUSDT: { base: 'SOL', px: 140, dec: 3, tick: '0.001', chg: 0.0345 },
   XRPUSDT: { base: 'XRP', px: 2.1, dec: 4, tick: '0.0001', chg: -0.0111 },
   DOGEUSDT: { base: 'DOGE', px: 0.15, dec: 5, tick: '0.00001', chg: 0.0222 },
+  '1000PEPEUSDT': { base: '1000PEPE', px: 0.0123, dec: 6, tick: '0.000001', chg: 0.05 },
 };
 
 /** Implementasi acuan (independen dari kode app): awal bar yang memuat t. */
@@ -230,6 +231,8 @@ function okx(p, q) {
     }
     const list = Object.entries(SYMS).map(([s, S]) => ({ instType: 'SWAP', instId: S.base + '-USDT-SWAP', ctValCcy: S.base, settleCcy: 'USDT', tickSz: S.tick, state: 'live' }));
     list.push({ instType: 'SWAP', instId: 'BTC-USD-SWAP', ctValCcy: 'BTC', settleCcy: 'USD', tickSz: '0.1', state: 'live' });
+    // 1000PEPE: ctValCcy=PEPE tapi instId berawalan 1000 (kasus nyata OKX)
+    for (const r of list) if (r.instId === '1000PEPE-USDT-SWAP') { r.ctValCcy = 'PEPE'; r.ctVal = '1000'; }
     return ok(list);
   }
   if (p === '/api/v5/market/tickers') {

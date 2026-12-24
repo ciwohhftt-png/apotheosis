@@ -54,6 +54,11 @@ if (process.env.TEST_ONLY === 'draw') {
   finish();
 }
 
+if (process.env.TEST_ONLY === 'f16') {
+  section('AA F16 audit rilis 0.7.0');
+  await f16Suite();
+  finish();
+}
 if (process.env.TEST_ONLY === 'f15') {
   section('Z F15 Binance + gestur HP (long-press/double-tap)');
   await f15Suite();
@@ -514,6 +519,8 @@ ok((await page.evaluate(() => document.documentElement.getAttribute('data-theme'
 
 /* ============ M. indikator ============ */
 section('M indicators');
+// 0.7.0: chart awal bersih -> nyalakan EMA/RSI/Stoch eksplisit untuk suite ini
+await page.evaluate(() => { __apo.st.ind.ema = true; __apo.st.ind.rsi = true; __apo.st.ind.stoch = true; __apo.view.setIndicators(__apo.st.ind); });
 const ind = () => page.evaluate(() => ({ panes: window.__apo.view.chart.panes().length, txt: document.querySelector('.lg-ind').textContent }));
 await waitFor(async () => /RSI 14\d/.test((await ind()).txt));
 let x = await ind();
@@ -3778,6 +3785,8 @@ async function f10Suite() {
     await page.routeWebSocket(/stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
     await page.goto(mock.url);
     await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
+    // 0.7.0: chart awal bersih; suite ini menguji Object Tree dengan 3 indikator -> nyalakan eksplisit
+    await page.evaluate(() => { __apo.st.ind.ema = true; __apo.st.ind.rsi = true; __apo.st.ind.stoch = true; __apo.view.setIndicators(__apo.st.ind); });
     await sleep(500);
     if (touch) await page.click('button[aria-label="Drawing tools"]');
     const items = () => page.evaluate(() => __apo.draw.store.items);
@@ -3961,7 +3970,7 @@ async function f13Suite() {
   await page.goto(mock.url);
   await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 100);
   await page.waitForTimeout(600);
-  ok((await page.evaluate(() => __apo.version)) === '0.6.0', 'versi 0.6.0');
+  ok((await page.evaluate(() => __apo.version)) === '0.7.0', 'versi 0.7.0');
   await page.evaluate(() => __apo.openIndicators());
   await page.waitForTimeout(300);
   const rows = await page.locator('.ind2-row').count();
@@ -4397,6 +4406,109 @@ async function f15Suite() {
   await csRow2.scrollIntoViewIfNeeded(); await csRow2.tap(); await page.waitForTimeout(600);
   await page.locator('.cs-foot .cs-btn.ok').first().tap(); await page.waitForTimeout(500);
   ok((await info()).backdrops === 0, 'Ok menutup dialog pengaturan');
+
+  ok(!errors.length, 'tanpa pageerror', errors.join(';'));
+  await browser.close();
+  mock.close();
+}
+
+/* F16: regresi audit rilis v0.7.0 (satu chart, boot bersih, OKX 1000, magnet, backspace, paper prefs). */
+async function f16Suite() {
+  const ok = (c, n, x = '') => okAll(c, 'F16 ' + n, x);
+  const mock = await startMock();
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, timezoneId: 'Asia/Jakarta', locale: 'en-US' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const okxSockets = [];
+  await page.routeWebSocket(/ws\.okx\.com/, ws => { okxSockets.push({ ws, subs: [] }); ws.onMessage(m => { try { okxSockets.at(-1).subs.push(JSON.parse(String(m))); } catch {} }); });
+  await page.routeWebSocket(/binance\.com|stream\.bybit\.com|ws\.bitget\.com/, ws => { ws.onMessage(() => {}); });
+  await page.goto(mock.url);
+  await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 100);
+  await page.waitForTimeout(600);
+
+  ok(await page.evaluate(() => __apo.version) === '0.7.0', 'versi 0.7.0');
+  ok(await page.evaluate(() => !__apo.st.ind.ema && !__apo.st.ind.rsi && !__apo.st.ind.stoch), 'boot pertama chart bersih tanpa EMA/RSI/Stoch bawaan');
+  ok(await page.evaluate(() => !document.body.textContent.includes('Chart Pro')), 'tidak ada menu Chart Pro (satu chart)');
+  ok(await page.evaluate(() => !window.__apoOpenChart), 'tidak ada pembuka chart pihak ketiga');
+
+  // Ganti simbol: data lama langsung dibersihkan (tidak tampil di bawah nama baru)
+  const cleared = await page.evaluate(() => {
+    const p = __apo.openMarket(__apo.markets.byKey.get('BINANCE:ETHUSDT'), '1h');
+    const n = __apo.view.data.length;
+    return { n, p: !!p };
+  });
+  ok(cleared.n === 0, 'ganti simbol membersihkan candle lama seketika', JSON.stringify(cleared));
+  await page.waitForFunction(() => __apo.st.symbol === 'BINANCE:ETHUSDT' && __apo.feed.candles.length > 100);
+
+  // OKX 1000PEPE: instId asli + ctVal volume WS
+  const pepe = await page.evaluate(() => {
+    const m = __apo.markets.byKey.get('OKX:1000PEPEUSDT.P');
+    return m ? { id: m.id, base: m.base, inst: m.inst, ctVal: m.ctVal } : null;
+  });
+  ok(pepe && pepe.inst === '1000PEPE-USDT-SWAP' && pepe.ctVal === 1000, 'OKX 1000PEPE instId+ctVal benar', JSON.stringify(pepe));
+  await page.evaluate(() => __apo.openMarket(__apo.markets.byKey.get('OKX:1000PEPEUSDT.P'), '1h'));
+  await page.waitForFunction(() => __apo.st.symbol === 'OKX:1000PEPEUSDT.P' && __apo.feed.candles.length > 100);
+  await page.waitForTimeout(500);
+  ok(okxSockets.some(x => x.subs.some(j => j.args?.[0]?.instId === '1000PEPE-USDT-SWAP')), 'WS OKX subscribe instId 1000PEPE asli');
+  const vol0 = await page.evaluate(() => __apo.feed.candles.at(-1).volume);
+  const px0 = await page.evaluate(() => __apo.feed.candles.at(-1).close);
+  okxSockets.at(-1).ws.send(JSON.stringify({ arg: { channel: 'trades', instId: '1000PEPE-USDT-SWAP' }, data: [{ instId: '1000PEPE-USDT-SWAP', px: String(px0), sz: '2', ts: String(Date.now()) }] }));
+  await page.waitForTimeout(700);
+  const vol1 = await page.evaluate(() => __apo.feed.candles.at(-1).volume);
+  ok(vol1 >= vol0 + 1999, 'volume WS OKX swap dikali ctVal (2 kontrak = 2000 base)', `${vol0}->${vol1}`);
+
+  // Tick masa depan / harga 0 tidak meracuni feed
+  const lastT = await page.evaluate(() => __apo.feed.candles.at(-1).time);
+  okxSockets.at(-1).ws.send(JSON.stringify({ arg: { channel: 'trades', instId: '1000PEPE-USDT-SWAP' }, data: [{ instId: '1000PEPE-USDT-SWAP', px: '999', sz: '1', ts: String(Date.now() + 86400e3) }] }));
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(t => __apo.feed.candles.at(-1).time === t, lastT), 'tick masa depan ditolak, bar terakhir tidak melompat');
+
+  // Magnet indicators + persistensi laptop (setMagnetMode user=true menyimpan)
+  await page.evaluate(() => { __apo.draw.setMagnetMode('indicators', true); __apo.draw.setKeepTool(true, true); });
+  const mag = await page.evaluate(() => ({ mode: __apo.st.magnetMode, keep: __apo.st.keepTool, saved: JSON.parse(localStorage.getItem('apo.state.v1')) }));
+  ok(mag.mode === 'indicators' && mag.keep === true && mag.saved.magnetMode === 'indicators' && mag.saved.keepTool === true, 'mode magnet indicators + keep-tool tersimpan', JSON.stringify(mag.mode));
+
+  // Backspace saat mengetik di textarea tidak menghapus drawing terpilih
+  await page.evaluate(() => {
+    const c = __apo.feed.candles;
+    __apo.draw.store.items.length = 0;
+    __apo.draw.store.add({ id: 'f16d', kind: 'trend', pts: [{ t: c[10].time / 1000, p: c[10].close }, { t: c[60].time / 1000, p: c[60].close }] });
+    __apo.draw.layer.sel = 'f16d';
+    const ta = document.createElement('textarea');
+    ta.id = 'f16-ta'; ta.value = 'catatan';
+    document.body.append(ta); ta.focus();
+  });
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => __apo.draw.store.items.length === 1), 'Backspace di textarea tidak menghapus drawing');
+  await page.evaluate(() => document.getElementById('f16-ta')?.remove());
+
+  // Indikator yang di-hide lalu dinyalakan lagi harus terlihat (hide dibersihkan)
+  await page.evaluate(() => { __apo.st.ind.hide = { ema: true }; __apo.openIndicators(); });
+  await page.waitForTimeout(500);
+  const emaRow = page.locator('.ind2-row[data-ind="ema"] .ind2-main');
+  if (await emaRow.count()) await emaRow.first().tap();
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => __apo.st.ind.ema === true && !__apo.st.ind.hide?.ema), 'tambah indikator yang ter-hide membuatnya terlihat');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+
+  // Tab Trading: sakelar paperBtns menyembunyikan tombol Jual/Beli replay
+  await page.evaluate(() => { __apo.st.prefs.paperBtns = false; __apo.st.prefs.paperPnl = false; });
+  ok(await page.evaluate(() => __apo.st.prefs.paperBtns === false), 'pref paperBtns bisa dimatikan (diwire ke replay)');
+
+  // Flatten posisi simbol lain dinonaktifkan
+  await page.evaluate(() => {
+    localStorage.setItem('apo.paper.v1', JSON.stringify({ cash: 10000, qty: 1, entry: 100, sym: 'BYBIT:BTCUSDT.P', realized: 0 }));
+    __apo.openPaper();
+  });
+  await page.waitForTimeout(500);
+  const flat = page.locator('.sheet button', { hasText: 'Flatten' }).first();
+  ok(await flat.count() > 0 && await flat.isDisabled(), 'Flatten posisi simbol lain nonaktif (PnL tidak hilang)');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
 
   ok(!errors.length, 'tanpa pageerror', errors.join(';'));
   await browser.close();

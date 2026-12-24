@@ -28,11 +28,11 @@ const mk = (t: unknown, o: unknown, h: unknown, l: unknown, c: unknown, v: unkno
   high: num(h),
   low: num(l),
   close: num(c),
-  volume: num(v) || 0,
+  volume: isFinite(num(v)) && num(v) > 0 ? num(v) : 0,
 });
 
 const valid = (c: Candle): boolean =>
-  isFinite(c.time) && isFinite(c.open) && isFinite(c.high) && isFinite(c.low) && isFinite(c.close);
+  isFinite(c.time) && c.time > 0 && c.open > 0 && c.close > 0 && c.high >= Math.max(c.open, c.close) && c.low > 0 && c.low <= Math.min(c.open, c.close);
 
 function bybitResult(j: any): any {
   if (!j || j.retCode !== 0) throw new Error('Bybit: ' + ((j && j.retMsg) || 'respons tidak valid'));
@@ -230,7 +230,7 @@ const bybit: Exchange = {
         if (!j || typeof j.topic !== 'string' || !j.topic.startsWith('publicTrade.') || !Array.isArray(j.data)) return null;
         return (j.data as any[])
           .map(d => ({ price: num(d.p), size: num(d.v), time: num(d.T) }))
-          .filter(t => isFinite(t.price) && isFinite(t.time));
+          .filter(t => t.price > 0 && isFinite(t.size) && t.size >= 0 && isFinite(t.time));
       },
     };
   },
@@ -246,7 +246,7 @@ const bitget: Exchange = {
     const spot = bitgetData(await getJSON('/x/bitget/api/v2/spot/public/symbols'));
     for (const r of spot as any[]) {
       if (r.status !== 'online') continue;
-      out.push({ ex: 'bitget', type: 'spot', id: r.symbol, base: r.baseCoin, quote: r.quoteCoin, tick: Math.pow(10, -num(r.pricePrecision)) });
+      out.push({ ex: 'bitget', type: 'spot', id: r.symbol, base: r.baseCoin, quote: r.quoteCoin, tick: num(r.pricePrecision) > 0 ? Math.pow(10, -num(r.pricePrecision)) : 0.01 });
     }
     const mix = bitgetData(await getJSON('/x/bitget/api/v2/mix/market/contracts?productType=USDT-FUTURES'));
     for (const r of mix as any[]) {
@@ -291,7 +291,7 @@ const bitget: Exchange = {
         if (!j || j.action !== 'update' || !j.arg || j.arg.channel !== 'trade' || !Array.isArray(j.data)) return null;
         return (j.data as any[])
           .map(d => ({ price: num(d.price), size: num(d.size), time: num(d.ts) }))
-          .filter(t => isFinite(t.price) && isFinite(t.time));
+          .filter(t => t.price > 0 && isFinite(t.size) && t.size >= 0 && isFinite(t.time));
       },
     };
   },
@@ -384,7 +384,7 @@ const binance: Exchange = {
    instId OKX memakai tanda hubung (BTC-USDT / BTC-USDT-SWAP); id internal tetap BTCUSDT
    supaya kunci simbol OKX:BTCUSDT.P sejajar provider lain. */
 
-const okxInst = (m: Market): string => `${m.base}-${m.quote}${m.type === 'perp' ? '-SWAP' : ''}`;
+const okxInst = (m: Market): string => m.inst || `${m.base}-${m.quote}${m.type === 'perp' ? '-SWAP' : ''}`;
 
 function okxData(j: any): any {
   if (!j || j.code !== '0') throw new Error('OKX: ' + ((j && j.msg) || 'respons tidak valid'));
@@ -424,12 +424,13 @@ const okx: Exchange = {
     const spot = okxData(await getJSON('/x/okx/api/v5/public/instruments?instType=SPOT')) as any[];
     for (const r of spot) {
       if (r.state !== 'live' || !BN_QUOTES.includes(r.quoteCcy)) continue;
-      out.push({ ex: 'okx', type: 'spot', id: r.baseCcy + r.quoteCcy, base: r.baseCcy, quote: r.quoteCcy, tick: num(r.tickSz) || 0.01 });
+      out.push({ ex: 'okx', type: 'spot', id: r.baseCcy + r.quoteCcy, base: r.baseCcy, quote: r.quoteCcy, tick: num(r.tickSz) || 0.01, inst: r.instId });
     }
     const swap = okxData(await getJSON('/x/okx/api/v5/public/instruments?instType=SWAP')) as any[];
     for (const r of swap) {
-      if (r.state !== 'live' || !['USDT', 'USDC'].includes(r.settleCcy) || !r.ctValCcy) continue;
-      out.push({ ex: 'okx', type: 'perp', id: r.ctValCcy + r.settleCcy, base: r.ctValCcy, quote: r.settleCcy, tick: num(r.tickSz) || 0.01 });
+      if (r.state !== 'live' || !['USDT', 'USDC'].includes(r.settleCcy) || !r.instId) continue;
+      const base = String(r.instId).split('-')[0]; // 1000PEPE-USDT-SWAP -> base 1000PEPE (bukan ctValCcy PEPE)
+      out.push({ ex: 'okx', type: 'perp', id: base + r.settleCcy, base, quote: r.settleCcy, tick: num(r.tickSz) || 0.01, inst: r.instId, ctVal: num(r.ctVal) > 0 ? num(r.ctVal) : 1 });
     }
     return out;
   },
@@ -465,7 +466,7 @@ const okx: Exchange = {
       parse(j) {
         if (!j || !j.arg || j.arg.channel !== 'trades' || !Array.isArray(j.data)) return null;
         return (j.data as any[])
-          .map(d => ({ price: num(d.px), size: num(d.sz), time: num(d.ts) }))
+          .map(d => ({ price: num(d.px), size: num(d.sz) * (m.type === 'perp' ? (m.ctVal || 1) : 1), time: num(d.ts) }))
           .filter(t => isFinite(t.price) && t.price > 0 && isFinite(t.time));
       },
     };

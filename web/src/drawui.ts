@@ -227,6 +227,8 @@ export class DrawController {
     window.addEventListener('blur', () => this.spaceKey(null, false));
     window.addEventListener('keydown', e => {
       if (this.busy) return;
+      const tg = e.target as HTMLElement | null;
+      if (tg && (tg instanceof HTMLInputElement || tg instanceof HTMLTextAreaElement || tg instanceof HTMLSelectElement || tg.isContentEditable)) return; // mengetik: jangan bajak Backspace/Ctrl+Z
       if (e.code === 'Space') return this.spaceKey(e, true);
       if (e.key === 'Escape') this.cancel();
       else if (e.key === 'Enter' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) this.finishPath();
@@ -664,7 +666,7 @@ export class DrawController {
     this.sync();
     if (!user) return;
     this.onMagnetMode(m);
-    toast(m === 'strong' ? 'Magnet strong: points always snap to the nearest open, high, low or close' : 'Magnet weak: points snap only when close to open, high, low or close');
+    toast(m === 'strong' ? 'Magnet strong: points always snap to the nearest open, high, low or close' : m === 'indicators' ? 'Snap to indicators: points snap to indicator lines and open, high, low or close' : 'Magnet weak: points snap only when close to open, high, low or close');
   }
 
   /** Keep tool on/off. `user` = dari UI (callback + toast). */

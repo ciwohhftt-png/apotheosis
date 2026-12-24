@@ -36,7 +36,10 @@ export class Markets {
     });
     if (!out.length) return hasCache;
     this.set(out);
-    cacheSet(CK, { t: Date.now(), list: out });
+    // Timestamp segar hanya bila SEMUA bursa sukses; kalau ada yang gagal, cache dianggap basi
+    // supaya dicoba lagi pada muat berikutnya (bukan mengunci bursa yang hilang selama 6 jam).
+    const allOk = res.every(r => r.status === 'fulfilled');
+    cacheSet(CK, { t: allOk ? Date.now() : 0, list: out });
     return true;
   }
 
@@ -68,6 +71,13 @@ export const catOf = (m: { ex: ExId; type: MType }): string => `${m.ex}:${m.type
 /** Harga 24 jam semua simbol per kategori (dipakai watchlist dan header). */
 export class TickerStore {
   map = new Map<string, Ticker>();
+  /** Waktu refresh sukses terakhir per kategori; dipakai menandai harga basi. */
+  updatedAt = new Map<string, number>();
+  stale(cats: Iterable<string>, maxMs = 60000): boolean {
+    const now = Date.now();
+    for (const c of cats) if (now - (this.updatedAt.get(c) || 0) > maxMs) return true;
+    return false;
+  }
 
   async refresh(cats: Iterable<string>): Promise<void> {
     const uniq = [...new Set(cats)];
@@ -75,7 +85,8 @@ export class TickerStore {
       uniq.map(async c => {
         const [ex, type] = c.split(':') as [ExId, MType];
         const m = await EXCHANGES[ex].tickers(type);
-        for (const [id, t] of m) this.map.set(keyOf({ ex, type, id }), t);
+        for (const [id, t] of m) if (t.last > 0) this.map.set(keyOf({ ex, type, id }), t);
+        this.updatedAt.set(c, Date.now());
       }),
     );
   }

@@ -207,6 +207,14 @@ export class ChartView {
   /** Replay: bagian bar yang belum terbentuk (1..0); null = tidak ada bar berjalan. */
   replayLeft: number | null = null;
   private baseVal = 0;
+  private paperLine: any = null;
+  /** Garis harga masuk posisi paper (tab Trading); null = sembunyikan. */
+  setPaperLine(price: number | null): void {
+    try {
+      if (this.paperLine) { this.main.removePriceLine(this.paperLine); this.paperLine = null; }
+      if (price && price > 0) this.paperLine = this.main.createPriceLine({ price, color: '#2962FF', lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Paper' });
+    } catch { this.paperLine = null; }
+  }
   type: ChartType;
   private candle: CandleColors;
   private prefs: Prefs = PREF_DEF;
@@ -987,7 +995,8 @@ export class ChartView {
     if (t === 'highlow') return [c.high, c.low];
     if (t === 'line' || t === 'area' || t === 'baseline' || t === 'step' || t === 'markers' || t === 'columns') return [c.close];
     const b = t === 'ha' ? this.ha[i] : c;
-    return b ? [b.open, b.high, b.low, b.close] : null;
+    // Magnet menempel ke O/H/L/C + nilai indikator overlay (mode 'indicators' memakai ambang weak).
+    return b ? [b.open, b.high, b.low, b.close, ...this.ind.overlayValsAt(i)] : null;
   }
 
   private updateBaseline(): void {

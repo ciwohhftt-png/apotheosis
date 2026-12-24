@@ -272,6 +272,22 @@ export class Indicators {
     this.labels.push(createTextWatermark(this.chart.panes()[pane], { horzAlign: 'left', vertAlign: 'top', lines: [{ text, color: this.mut, fontSize: 11 }] }));
   }
 
+  /** Nilai indikator overlay (skala harga) pada bar i, untuk magnet 'snap to indicators'. */
+  overlayValsAt(i: number): number[] {
+    const out: number[] = [];
+    const push = (v: number | undefined) => { if (v !== undefined && isFinite(v) && v > 0) out.push(v); };
+    if (this.eff('ema')) this.emaV.forEach(v => push(v[i]));
+    if (this.eff('sma')) this.smaV.forEach(v => push(v[i]));
+    if (this.eff('bb')) this.bbV.forEach(v => push(v[i]));
+    if (this.eff('vwap')) push(this.vwapV[i]);
+    for (const [k, vals] of this.genV) {
+      const meta = metaOf(k);
+      if (!meta || meta.pane || !this.eff(k)) continue;
+      vals.forEach(v => push(v[i]));
+    }
+    return out;
+  }
+
   setLabels(on: boolean): void {
     for (const l of this.labels) l.applyOptions({ visible: on });
   }

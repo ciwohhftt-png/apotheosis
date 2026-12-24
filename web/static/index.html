@@ -10,27 +10,5 @@
 <body>
 <div id="app"></div>
 <script src="app.js"></script>
-<style>
-#apo-chart-panel{display:none;position:fixed;inset:0;z-index:99999;flex-direction:column;background:#111;padding-top:env(safe-area-inset-top)}
-#apo-chart-panel.open{display:flex}
-#apo-chart-panel iframe{flex:1;min-height:0;border:0;width:100%;background:#fff}
-#apo-chart-close{align-self:flex-start;border:0;background:none;color:#fff;padding:8px 14px;font:600 13px system-ui}
-</style>
-<section id="apo-chart-panel" aria-label="Panel chart">
-<button id="apo-chart-close" type="button">← Apotheosis</button>
-<iframe id="apo-chart-frame" title="Apotheosis Chart" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
-</section>
-<script>
-(function(){
- var panel=document.getElementById('apo-chart-panel');
- var frame=document.getElementById('apo-chart-frame');
- function hide(){panel.classList.remove('open');}
- window.__apoOpenChart=function(){if(!frame.getAttribute('src'))frame.src='/chart.html';panel.classList.add('open');};
- document.getElementById('apo-chart-close').addEventListener('click',hide);
- window.addEventListener('keydown',function(e){if(e.key==='Escape')hide();});
- var old=window.__apoBack;
- window.__apoBack=function(){if(panel.classList.contains('open')){hide();return true;}return typeof old==='function'?old():false;};
-})();
-</script>
 </body>
 </html>

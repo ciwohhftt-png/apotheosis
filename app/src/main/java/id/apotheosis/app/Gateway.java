@@ -103,12 +103,6 @@ final class Gateway {
         return m;
     }
 
-    /** Host HTTPS yang dipanggil langsung oleh chart (/chart.html). Dimuat WebView biasa (tetap tunduk CORS). */
-    private static final Set<String> CHART_HOSTS = new HashSet<>(Arrays.asList(
-            "pravex.app", "api.binance.com", "api-gcp.binance.com", "fapi.binance.com", "dapi.binance.com",
-            "www.binance.com", "api.bybit.com", "www.bybit.com", "www.okx.com", "api.kraken.com",
-            "api.exchange.coinbase.com", "api.hyperliquid.xyz"));
-
     static boolean isOwn(String scheme, String host) {
         return "https".equalsIgnoreCase(scheme) && HOST.equalsIgnoreCase(host);
     }
@@ -120,8 +114,6 @@ final class Gateway {
         if (scheme == null) return null;
         String sc = scheme.toLowerCase(Locale.ROOT);
         if (!sc.equals("http") && !sc.equals("https")) return null;
-        if (sc.equals("https") && host != null && (port == -1 || port == 443)
-                && CHART_HOSTS.contains(host.toLowerCase(Locale.ROOT))) return null;
         if (!isOwn(sc, host) || (port != -1 && port != 443)) return error(403, "Forbidden", "blocked", null);
         String m = method == null ? "GET" : method.toUpperCase(Locale.ROOT);
         String path = (encodedPath == null || encodedPath.isEmpty()) ? "/" : encodedPath;

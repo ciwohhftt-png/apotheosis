@@ -1,6 +1,6 @@
 import { ChartView, THEMES } from './chart';
 import { Compare } from './compare';
-import { openAlertDialog, openAlerts, renderAlertsPanel } from './alerts';
+import { openAlertDialog, openAlerts, parsePriceInput, renderAlertsPanel } from './alerts';
 import { openTechnicals } from './technicals';
 import { showGuide } from './guide';
 import { closeMulti, openMulti } from './multi';
@@ -33,7 +33,7 @@ import { autoDecimals, avatar, decimalsOf, fmtNum, fmtPct, h, setNumFmt, clockTe
 import { WatchPage } from './watchui';
 import { initI18n } from './i18n';
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const st = loadState();
 if (!tfById(st.tf)) st.tf = DEFAULTS.tf;
 if (!parseKey(st.symbol)) st.symbol = DEFAULTS.symbol;
@@ -436,6 +436,7 @@ const replay: Replay = new Replay({
   drawing: () => !!draw.tool,
   fileName: () => `apotheosis-${nameOf(market)}-${tf.id}`,
   notify: m => toast(m),
+  paperPrefs: () => ({ btns: st.prefs.paperBtns, line: st.prefs.paperLine, pnl: st.prefs.paperPnl }),
 });
 
 feed.onReset = cs => {
@@ -446,7 +447,11 @@ feed.onReset = cs => {
   updateHeader();
 };
 feed.onRefresh = cs => view.refresh(replay.slice(cs));
-feed.onPrepend = (cs, added) => view.prepend(replay.slice(cs), added);
+feed.onPrepend = (cs, added) => {
+  const before = view.data.length;
+  const sliced = replay.slice(cs);
+  view.prepend(sliced, Math.max(0, sliced.length - before)); // replay membuang bar < startMs: geser hanya sebanyak yang benar-benar tampil
+};
 feed.onUpdate = c => {
   if (!replay.active) view.update(c);
   updateHeader();
@@ -610,6 +615,31 @@ function openChartSettings(): void {
 
 
 /** Menu bagikan: simpan gambar, salin info simbol, buka halaman bursa, posting ke X. */
+/** Salin teks dengan fallback execCommand (WebView lama tanpa navigator.clipboard). */
+async function copyText(s: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(s); return true; }
+  } catch { /* lanjut fallback */ }
+  try {
+    const ta = h('textarea', { style: { position: 'fixed', opacity: '0' } }) as HTMLTextAreaElement;
+    ta.value = s;
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+
+/** Jurnal tersanitasi: data rusak tidak boleh membuat halaman crash. */
+function loadJournal(): Array<{ t: number; sym: string; text: string }> {
+  try {
+    const raw = JSON.parse(localStorage.getItem('apo.journal.v1') || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((n: any) => n && typeof n.text === 'string' && typeof n.sym === 'string' && isFinite(n.t)).slice(0, 200);
+  } catch { return []; }
+}
+
 function openShare(): void {
   const last = feed.candles[feed.candles.length - 1]?.close;
   const text = `${keyOf(market)} · ${tf.id}${last ? ` · ${fmtNum(last, view.dec)}` : ''} — Apotheosis`;
@@ -643,9 +673,7 @@ function openShare(): void {
     row('Save chart image', 'download', () => void downloadChart()),
     row('Copy link', 'copy', () => {
       const link = `apotheosis://chart?s=${encodeURIComponent(keyOf(market))}&i=${tf.id}`;
-      const done = (): void => toast('Copied: ' + link);
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(done, () => toast('Copy failed'));
-      else toast('Copy failed');
+      void copyText(link).then(ok => toast(ok ? 'Copied: ' + link : 'Copy failed'));
     }),
     row('Copy image', 'camera', () => {
       void (async () => {
@@ -660,9 +688,7 @@ function openShare(): void {
       })();
     }),
     row('Copy symbol info', 'copy', () => {
-      const done = (): void => toast('Copied: ' + text);
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => toast('Copy failed'));
-      else toast('Copy failed');
+      void copyText(text).then(ok => toast(ok ? 'Copied: ' + text : 'Copy failed'));
     }),
     row('Open on exchange', 'chart', () => open(exUrl)),
     row('Post to X', 'share', () => open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`)),
@@ -676,7 +702,7 @@ function openCalculator(): void {
   const last = feed.candles[feed.candles.length - 1]?.close ?? 0;
   const body = h('div', { class: 'settings calc' });
   const out = h('div', { class: 'hint calc-out' });
-  const fields: Array<[string, string]> = [['Balance (USDT)', '1000'], ['Risk %', '1'], ['Entry price', String(last || '')], ['Stop price', last ? String(Math.round(last * 0.98 * 100) / 100) : '']];
+  const fields: Array<[string, string]> = [['Balance (USDT)', '1000'], ['Risk %', '1'], ['Entry price', String(last || '')], ['Stop price', last ? (last * 0.98).toFixed(view.dec) : '']];
   const inputs = fields.map(([lab, v]) => {
     const inp = h('input', { class: 'txt-in', type: 'text', inputmode: 'decimal', value: v }) as HTMLInputElement;
     inp.addEventListener('input', calc);
@@ -684,9 +710,9 @@ function openCalculator(): void {
     return inp;
   });
   function calc(): void {
-    const [bal, risk, entry, stop] = inputs.map(i => Number(i.value.replace(',', '.')));
+    const [bal, risk, entry, stop] = inputs.map(i => parsePriceInput(i.value));
     const dist = Math.abs(entry - stop);
-    if (!(bal > 0 && risk > 0 && entry > 0 && dist > 0)) { out.textContent = 'Fill balance, risk %, entry and stop (stop must differ from entry).'; return; }
+    if (!(bal > 0 && risk > 0 && risk <= 100 && entry > 0 && stop > 0 && dist > 0)) { out.textContent = 'Fill balance, risk %, entry and stop (stop must differ from entry).'; return; }
     const riskAmt = (bal * risk) / 100;
     const qty = riskAmt / dist;
     out.textContent = `Risk amount: ${fmtNum(riskAmt, 2)} USDT · Quantity: ${fmtNum(qty, 6)} · Position value: ${fmtNum(qty * entry, 2)} USDT · Stop distance: ${fmtNum((dist / entry) * 100, 2)}%`;
@@ -699,8 +725,7 @@ function openCalculator(): void {
 /** Jurnal catatan lokal (tersimpan di perangkat). */
 function openJournal(): void {
   const KEY = 'apo.journal.v1';
-  let notes: Array<{ t: number; sym: string; text: string }> = [];
-  try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { notes = []; }
+  let notes = loadJournal();
   const body = h('div', { class: 'settings' });
   const list = h('div', { class: 'list' });
   const ta = h('textarea', { class: 'txt-in journal-in', rows: '3', placeholder: 'Write a trade note…' }) as HTMLTextAreaElement;
@@ -777,7 +802,6 @@ function openMore(): void {
       }),
       row('Bar Replay', 'replay', () => replay.toggle()),
       zoomRow(),
-      row('Chart Pro', 'chart', () => (window as any).__apoOpenChart?.()),
       row('Technicals', 'gauge', () => showTechnicals()),
       row('Multi-chart', 'grid', () => showMulti()),
       row('Price alert', 'alarm', () => showAlerts()),
@@ -950,12 +974,21 @@ function scheduleTickers(): void {
 async function renderExplore(): Promise<void> {
   exploreBody.replaceChildren(h('div', { class: 'empty' }, 'Loading…'));
   await tickers.refresh(['bybit:perp', 'bybit:spot', 'bitget:perp', 'bitget:spot', 'binance:perp', 'binance:spot', 'okx:perp', 'okx:spot']);
-  const rows = [...tickers.map.entries()].map(([k, t]) => ({ k, t })).filter(r => markets.byKey.has(r.k));
+  // Satu baris per koin+jenis (bursa dengan volume terbesar), bukan duplikat 4 bursa.
+  const best = new Map<string, { k: string; t: (typeof tickers.map extends Map<string, infer T> ? T : never) }>();
+  for (const [k, t] of tickers.map.entries()) {
+    const m = markets.byKey.get(k);
+    if (!m) continue;
+    const dk = `${m.base}:${m.type}`;
+    const cur = best.get(dk);
+    if (!cur || t.vol > cur.t.vol) best.set(dk, { k, t });
+  }
+  const rows = [...best.values()];
   const mk = (title: string, list: typeof rows) => h('div', null, h('div', { class: 'cs-head' }, title),
     ...list.slice(0, 15).map(r => h('div', { class: 'row', onClick: () => { showPage('chart'); openMarket(markets.byKey.get(r.k)!); } },
       avatar(markets.byKey.get(r.k)!.base, 30),
       h('div', { class: 'row-main' }, h('b', null, r.k.split(':')[1]), h('small', null, r.k.split(':')[0])),
-      h('div', { class: 'wl-p' }, fmtNum(r.t.last, 4)),
+      h('div', { class: 'wl-p' }, fmtNum(r.t.last, autoDecimals(r.t.last))),
       h('div', { class: r.t.chg >= 0 ? 'up' : 'dn' }, fmtPct(r.t.chg)))));
   exploreBody.replaceChildren(
     mk('Top gainers 24h', [...rows].sort((a, b) => b.t.chg - a.t.chg)),
@@ -964,8 +997,7 @@ async function renderExplore(): Promise<void> {
 }
 
 function renderJournalPage(): void {
-  let notes: Array<{ t: number; sym: string; text: string }> = [];
-  try { notes = JSON.parse(localStorage.getItem('apo.journal.v1') || '[]'); } catch { notes = []; }
+  let notes = loadJournal();
   const ta = h('textarea', { class: 'txt-in journal-in', rows: '3', placeholder: 'Write a trade note…' }) as HTMLTextAreaElement;
   journalBody.replaceChildren(ta, h('button', { class: 'btn pri', onClick: () => {
     const text = ta.value.trim(); if (!text) return;
@@ -1040,6 +1072,8 @@ function showMulti(): void {
     resolve: resolveMarket,
     keyOf,
     pickSymbol: onPick => openSearch({ markets, mode: 'chart', inWatch: () => false, keyOfMarket: keyOf, onPick }),
+    favTf: () => st.favTf,
+    onFavTf: id => { st.favTf = st.favTf.includes(id) ? st.favTf.filter(x => x !== id) : [...st.favTf, id]; save(); renderStrip(); },
   });
 }
 
@@ -1122,6 +1156,27 @@ function seg<T extends string>(label: string, opts: Array<[T, string]>, cur: T, 
   );
 }
 
+/** Teks lisensi pihak ketiga yang ikut di APK (assets/www/licenses/). */
+async function openLicenses(): Promise<void> {
+  const files: Array<[string, string]> = [
+    ['TradingView Lightweight Charts (Apache-2.0)', 'licenses/lightweight-charts-LICENSE.txt'],
+    ['Lucide icons (ISC)', 'licenses/lucide-LICENSE.txt'],
+    ['mp4-muxer (MIT)', 'licenses/mp4-muxer-LICENSE.txt'],
+  ];
+  const body = h('div', { class: 'settings' }, h('div', { class: 'hint' }, 'Loading…'));
+  openSheet('Third-party licenses', body, { tall: true });
+  const parts: HTMLElement[] = [];
+  for (const [name, url] of files) {
+    let text = '';
+    try {
+      const r = await fetch(url);
+      text = r.ok ? await r.text() : '';
+    } catch { /* abaikan */ }
+    parts.push(h('h4', null, name), h('pre', { class: 'lic-txt' }, text || 'License text is included in the app package under licenses/.'));
+  }
+  body.replaceChildren(...parts);
+}
+
 function renderSettings(): void {
   settingsBody.replaceChildren(
     seg<'ref' | 'dark' | 'light' | 'system'>('Theme', [['ref', 'Reference'], ['dark', 'Dark'], ['light', 'Light'], ['system', 'System']], st.theme, v => {
@@ -1201,9 +1256,10 @@ function renderSettings(): void {
       { class: 'about' },
       h('div', { class: 'about-logo', html: '<svg viewBox="0 0 108 108" width="54" height="54" aria-hidden="true"><rect width="108" height="108" rx="24" fill="#131722"/><path fill="#D1D4DC" d="M29 80 L50 28 L57 28 L39 80 Z"/><path fill="#D1D4DC" d="M79 80 L58 28 L51 28 L69 80 Z"/><path fill="#2962FF" d="M41 65 L67 65 L67 70 L41 70 Z"/><path fill="#089981" d="M53 42 L55 42 L55 72 L53 72 Z"/><path fill="#089981" d="M49 48 L59 48 L59 66 L49 66 Z"/></svg>' }),
       h('b', null, `Apotheosis ${VERSION}`),
-      h('p', null, 'Technical-analysis charts for Bybit and Bitget (spot and perpetual). Market data comes from the public APIs of both exchanges. No account, no API key, no trading.'),
-      h('p', null, 'Charts powered by TradingView Lightweight Charts™ (Apache-2.0), © TradingView, Inc. Apotheosis is an independent app and is not affiliated with TradingView, Bybit or Bitget.'),
-      h('p', { class: 'small' }, 'Icons: Lucide (ISC license), lucide.dev.'),
+      h('p', null, 'Technical-analysis charts for Binance, Bybit, Bitget and OKX (spot and perpetual). Market data comes from the public APIs of those exchanges. No account, no API key, no trading.'),
+      h('p', null, 'Charts powered by TradingView Lightweight Charts™ (Apache-2.0), © TradingView, Inc. Apotheosis is an independent app and is not affiliated with TradingView, Binance, Bybit, Bitget or OKX.'),
+      h('p', { class: 'small' }, 'Icons: Lucide (ISC license), lucide.dev. Video recording: mp4-muxer (MIT license).'),
+      h('button', { class: 'btn', onClick: () => void openLicenses() }, 'Third-party licenses'),
       h('p', { class: 'small' }, 'Not financial advice. Market data may be delayed or incomplete.'),
     ),
   );
@@ -1224,6 +1280,11 @@ const LEGACY_IND: Array<{ key: IndKey | 'vol'; name: string; desc: string; group
 ];
 const indName = (k: IndKey): string => LEGACY_IND.find(d => d.key === k)?.name || metaOf(k)?.name || k;
 const applyInd = (patch: Partial<IndCfg>): void => {
+  // Menyalakan indikator yang sedang di-hide/dibatasi TF harus membuatnya benar-benar terlihat.
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === true && st.ind.hide?.[k as IndKey]) { const hide = { ...st.ind.hide }; delete hide[k as IndKey]; patch = { ...patch, hide }; }
+    if (v === true && st.ind.vis?.[k as IndKey]) { const vis = { ...st.ind.vis }; delete vis[k as IndKey]; patch = { ...patch, vis }; }
+  }
   st.ind = { ...st.ind, ...patch };
   save();
   view.setIndicators(st.ind);
@@ -1348,7 +1409,7 @@ function openIndSettings(key: IndKey): void {
     if (meta) {
       const cur = paramsOf(meta, g.p?.[key]);
       return meta.params.map(([label, , , , dec], i) =>
-        field(label, String(cur[i]), n => ({ p: { ...g.p, [key]: cur.map((v, j) => (j === i ? n[0] : v)) } }), !!dec));
+        field(label, String(cur[i]), n => ({ p: { ...st.ind.p, [key]: paramsOf(meta, st.ind.p?.[key]).map((v, j) => (j === i ? n[0] : v)) } }), !!dec));
     }
     switch (key) {
       case 'ema': return [field('EMA lengths', g.emaLens.join(', '), n => ({ emaLens: n.slice(0, 5) })), info('Source', 'Close price')];
@@ -1417,8 +1478,13 @@ function openIndSettings(key: IndKey): void {
       h('div', { class: 'cs-foot ind-foot' },
         h('button', { class: 'cs-btn', onClick: () => {
           const col = { ...st.ind.col }; const wid = { ...st.ind.wid }; const vis = { ...st.ind.vis }; const p = { ...st.ind.p };
-          delete col[key]; delete wid[key]; delete vis[key]; delete p[key];
-          apply({ col, wid, vis, p });
+          const hide = { ...st.ind.hide }; const pin = { ...st.ind.pin };
+          delete col[key]; delete wid[key]; delete vis[key]; delete p[key]; delete hide[key]; delete pin[key];
+          const legacy: Partial<IndCfg> = key === 'ema' ? { emaLens: [20, 50, 200] } : key === 'sma' ? { smaLens: [20] }
+            : key === 'bb' ? { bbLen: 20, bbMult: 2 } : key === 'rsi' ? { rsiLen: 14 }
+            : key === 'stoch' ? { k: 14, smooth: 1, d: 3 } : key === 'macd' ? { macdFast: 12, macdSlow: 26, macdSignal: 9 }
+            : key === 'atr' ? { atrLen: 14 } : {};
+          apply({ col, wid, vis, p, hide, pin, ...legacy });
         } }, 'Defaults'),
         h('i'),
         h('button', { class: 'cs-btn', onClick: () => sh?.close() }, 'Cancel'),
@@ -1580,7 +1646,7 @@ function openPaper(): void {
               sym: Math.abs(p.qty + signed) > 1e-12 ? keyOf(market) : '' });
           }
         } }, side === 1 ? 'Buy' : 'Sell')),
-        h('button', { onClick: () => { if (p.qty && last) saveP({ cash: p.cash + upnl, qty: 0, entry: 0, sym: '', realized: p.realized + upnl }); } }, 'Flatten'),
+        h('button', { disabled: !!(p.qty && p.sym !== keyOf(market)) || undefined, title: p.qty && p.sym !== keyOf(market) ? `Buka ${p.sym} untuk menutup posisi ini` : undefined, onClick: () => { if (p.qty && p.sym === keyOf(market) && last) saveP({ cash: p.cash + upnl, qty: 0, entry: 0, sym: '', realized: p.realized + upnl }); } }, 'Flatten'),
       ),
       h('button', { class: 'btn', onClick: () => saveP({ cash: 10000, qty: 0, entry: 0, sym: '', realized: 0 }) }, 'Reset paper account'),
     );

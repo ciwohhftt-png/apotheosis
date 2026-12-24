@@ -120,6 +120,8 @@ export interface ReplayEnv {
   /** Nama dasar file rekaman, mis. apotheosis-BTCUSDT.P-1h. */
   fileName(): string;
   notify(msg: string): void;
+  /** Sakelar tab Trading di Pengaturan chart. */
+  paperPrefs(): { btns: boolean; line: boolean; pnl: boolean };
 }
 
 export class Replay {
@@ -323,8 +325,10 @@ export class Replay {
     this.dateRow.classList.toggle('hide', !(this.mode === 'menu' && this.dateOpen));
     this.ctl.classList.toggle('hide', !on);
     this.speeds.classList.toggle('hide', !(on && this.speedOpen));
-    this.paperRow.classList.toggle('hide', !on);
-    this.paperInfo.classList.toggle('hide', !on);
+    const pp = this.e.paperPrefs();
+    this.paperRow.classList.toggle('hide', !on || !pp.btns);
+    this.paperInfo.classList.toggle('hide', !on || !pp.pnl);
+    if (!on || !pp.line) this.e.view.setPaperLine(null);
     if (this.mode === 'menu') this.label.textContent = 'Start from:';
     else if (this.mode === 'pick') this.label.textContent = 'Tap a candle to start replay';
   }
@@ -661,6 +665,8 @@ export class Replay {
     this.rPnl.textContent = fmtPnl(b.realized);
     this.rPnl.className = 'rp-pnl rp-rpnl' + (b.realized > 0 ? ' rp-up' : b.realized < 0 ? ' rp-down' : '');
     this.closePosBtn.disabled = b.dir === 0;
+    const pp = this.e.paperPrefs();
+    this.e.view.setPaperLine(this.mode === 'on' && pp.line && b.dir !== 0 ? b.entry : null);
   }
 
   private setPlay(on: boolean): void {

@@ -49,12 +49,12 @@ export type IndKey = 'ema' | 'sma' | 'bb' | 'vwap' | 'rsi' | 'stoch' | 'macd' | 
 
 /** Indikator baru (SMA/BB/VWAP/MACD/ATR) bawaan MATI supaya chart lama tidak makin ramai. */
 export const IND_DEFAULTS: IndCfg = {
-  ema: true, emaLens: [20, 50, 200],
+  ema: false, emaLens: [20, 50, 200],
   sma: false, smaLens: [20],
   bb: false, bbLen: 20, bbMult: 2,
   vwap: false,
-  rsi: true, rsiLen: 14,
-  stoch: true, k: 14, smooth: 1, d: 3,
+  rsi: false, rsiLen: 14,
+  stoch: false, k: 14, smooth: 1, d: 3,
   macd: false, macdFast: 12, macdSlow: 26, macdSignal: 9,
   atr: false, atrLen: 14,
 };

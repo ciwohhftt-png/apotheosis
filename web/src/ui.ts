@@ -21,6 +21,7 @@ const PATHS: Record<string, string> = {
   long: '<path d="M3 4h18M3 15h18M3 20h18"/><path d="M12 13V7M9 9.5L12 7l3 2.5"/>',
   short: '<path d="M3 4h18M3 9h18M3 20h18"/><path d="M12 11v6M9 14.5L12 17l3-2.5"/>',
   tree: '<path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/>',
+  layout: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
   clear: '<path d="M4 7h16M10 4h4M6 7l1 13h10l1-13"/><path d="M10 11l4 4M14 11l-4 4"/>',
 };
 

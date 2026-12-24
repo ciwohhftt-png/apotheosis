@@ -8,10 +8,9 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '..', 'app', 'src', 'main', 'assets', 'www');
 
-// chart.html + chart/ adalah distribusi siap pakai (tidak ada sumbernya di web/): jangan ikut terhapus.
-const KEEP = new Set(['chart', 'chart.html']);
+// Satu chart saja (keputusan Gehe 2026-12-24): tidak ada komponen chart pihak ketiga.
 mkdirSync(out, { recursive: true });
-for (const n of readdirSync(out)) if (!KEEP.has(n)) rmSync(join(out, n), { recursive: true, force: true });
+for (const n of readdirSync(out)) rmSync(join(out, n), { recursive: true, force: true });
 
 await build({
   entryPoints: [join(here, 'src', 'main.ts')],

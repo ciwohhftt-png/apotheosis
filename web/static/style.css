@@ -938,3 +938,5 @@ html[data-layout=laptop] .sb{min-width:32px;height:32px}
 :root[data-chart=light] .cs-foot{background:#fff;border-top:1px solid #e0e3eb}
 :root[data-chart=light] .cs-btn{color:#131722;border:1px solid #d6dbe6;background:#fff}
 :root[data-chart=light] .cs-btn.ok{background:#131722;color:#fff;border-color:#131722}
+
+.lic-txt{white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.45;opacity:.85;max-height:40vh;overflow:auto}

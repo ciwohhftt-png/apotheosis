@@ -56,6 +56,7 @@ export class Feed {
     this.older = 'idle';
     this.olderAfter = 0;
     this.failing = false;
+    this.onReset([]); // jangan tampilkan candle simbol lama di bawah nama simbol baru
     this.setStatus('loading');
     try {
       const cs = clean(await EXCHANGES[m.ex].candles(m, tf, {}));
@@ -197,6 +198,7 @@ export class Feed {
     const cs = this.candles;
     let touched = false;
     for (const t of ticks) {
+      if (!(t.price > 0) || !isFinite(t.size) || t.size < 0 || t.time > Date.now() + Math.max(120000, tf.ms || 0)) continue; // tick rusak/masa depan jangan meracuni feed
       const last = cs[cs.length - 1];
       if (t.time < last.time) continue; // trade lama
       touched = true;

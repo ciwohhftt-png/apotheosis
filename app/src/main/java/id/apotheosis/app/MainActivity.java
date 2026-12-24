@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setSafeBrowsingEnabled(false);
+        s.setSafeBrowsingEnabled(true); // perlindungan phishing/malware WebView tetap aktif
         s.setGeolocationEnabled(false);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
@@ -138,16 +138,21 @@ public class MainActivity extends Activity {
     /** Back: tutup sheet/halaman di web dulu (window.__apoBack() == true), lalu riwayat WebView, terakhir keluar. */
     @Override
     @SuppressWarnings("deprecation")
+    private boolean backBusy = false;
+
     public void onBackPressed() {
+        if (backBusy) return; // Back dobel cepat: jangan tutup sheet lalu finish dari callback kedua
         if (web == null) {
             super.onBackPressed();
             return;
         }
+        backBusy = true;
         web.evaluateJavascript(
                 "(function(){try{return typeof window.__apoBack==='function'&&window.__apoBack()===true}catch(e){return false}})()",
                 new android.webkit.ValueCallback<String>() {
                     @Override
                     public void onReceiveValue(String value) {
+                        backBusy = false;
                         if ("true".equals(value)) return;
                         if (web != null && web.canGoBack()) web.goBack();
                         else finish();

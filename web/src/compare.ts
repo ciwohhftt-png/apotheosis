@@ -84,7 +84,7 @@ export class Compare {
     if (!m || !main.length || document.hidden) return;
     if (this.tfId && this.tfId !== tf.id) this.reset();
     this.draw(main);
-    if (this.busy || Date.now() - this.fetched < 5000 && this.covered(main)) return;
+    if (this.busy || Date.now() - this.fetched < 5000) return; // throttle selalu: jangan hantam API tiap detik
     this.busy = true;
     try {
       const api = EXCHANGES[m.ex];
@@ -115,7 +115,7 @@ export class Compare {
 
   private draw(main: Candle[]): void {
     const end = main[main.length - 1]?.time;
-    const sig = `${this.mode}:${main.length}:${main[0]?.time}:${end}:${this.data.get(end)}`;
+    const sig = `${this.mode}:${main.length}:${main[0]?.time}:${end}:${this.data.get(end)}:${main[main.length - 1]?.close}`;
     if (!this.line || !this.data.size || sig === this.sig) return;
     this.sig = sig;
     const common = main.filter(c => this.data.has(c.time));

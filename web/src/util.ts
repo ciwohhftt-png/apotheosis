@@ -29,7 +29,7 @@ export const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 /** Jumlah desimal dari langkah harga (0.01 -> 2, 0.5 -> 1, 1 -> 0). */
 export function decimalsOf(tick: number): number {
   if (!(tick > 0)) return 2;
-  const s = tick.toFixed(12).replace(/0+$/, '');
+  const s = tick.toFixed(14).replace(/0+$/, '');
   const i = s.indexOf('.');
   return i < 0 ? 0 : s.length - i - 1;
 }
@@ -41,7 +41,9 @@ export function autoDecimals(price: number): number {
   if (a >= 100) return 3;
   if (a >= 1) return 4;
   if (a >= 0.01) return 5;
-  return 8;
+  if (a >= 0.0001) return 8;
+  if (a >= 0.000001) return 10;
+  return 12;
 }
 
 /** Format angka: 'en' = 1,234.56 ; 'id' = 1.234,56 (Intl id-ID, koma desimal seperti TradingView Indonesia). */

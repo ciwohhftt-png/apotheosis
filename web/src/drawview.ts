@@ -286,7 +286,7 @@ export function cycleXs(P: S[], w: number): number[] {
   for (let x = P[0].x - Math.ceil((P[0].x + sp) / sp) * sp; x <= w && out.length < 80; x += sp) if (x >= -sp) out.push(x);
   return out;
 }
-export type MagnetMode = 'weak' | 'strong';
+export type MagnetMode = 'weak' | 'strong' | 'indicators';
 
 /** Posisi pegangan (px): rect punya 4 sudut (indeks 0,1 = titik asli, 2,3 = sudut maya); alat lain = titiknya. */
 export function handlePts(kind: DrawKind, P: S[]): S[] {

@@ -177,7 +177,7 @@ export function stepAlert(a: PriceAlert, last: number, now: number): StepResult 
   }
   if (!(last > 0)) return { fire: false, expired: false, changed: false };
   const sideBefore = a.side.join(',');
-  const all = a.conds.every((_, i) => condActive(a, i, last));
+  const all = a.conds.map((_, i) => condActive(a, i, last)).every(Boolean); // evaluasi semua: side cross tidak basi
   let changed = a.side.join(',') !== sideBefore;
   if (all && a.armed) {
     a.armed = false;
@@ -204,7 +204,9 @@ export function parsePriceInput(s: string): number {
   } else if (comma >= 0) {
     t = t.replace(',', '.');
   }
-  return Number(t);
+  if (!/^-?\d+(\.\d+)?$/.test(t)) return NaN; // tolak 1e999, 0x10, Infinity
+  const v = Number(t);
+  return isFinite(v) ? v : NaN;
 }
 
 /** Webhook hanya boleh https (tanpa kredensial di URL). */
@@ -555,10 +557,10 @@ export function openAlertDialog(key: string, last: () => number | undefined, pre
     }
     const webhook = webhookInput.value.trim();
     if (webhook && !isValidWebhook(webhook)) return toast('Webhook must be an https URL without credentials');
-    if (list.length >= MAX_ALERTS) return toast('Too many alerts');
+    if (list.filter(a => a.status === 'active').length >= MAX_ALERTS) return toast('Too many alerts');
     const base = last();
     list.unshift({
-      id: nowMs,
+      id: nowMs + Math.random(),
       key,
       conds,
       trigger: trigger.get(),
@@ -572,7 +574,7 @@ export function openAlertDialog(key: string, last: () => number | undefined, pre
       side: conds.map(c => (base !== undefined && base > 0 ? sign(base - c.price) : 0)),
       count: 0,
     });
-    save();
+    if (!save()) { list.shift(); return; } // gagal simpan: jangan bilang sukses
     notifyChanged();
     sheet.close();
     toast('Alert set');

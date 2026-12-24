@@ -17,7 +17,7 @@ const GUIDE: Array<[Row, Row[]]> = [
     ['Long/Short: entri lalu stop loss; jarak antar TP 1R.', 'Long/Short: entry, then stop loss; TP levels are 1R apart.'],
   ]],
   [['Menu More', 'More menu'], [
-    ['Multi-chart: 2 atau 4 panel. Compare: garis pembanding dalam %.', 'Multi-chart: 2 or 4 panels. Compare: overlay line in %.'],
+    ['Multi-chart: 1–16 panel tersinkron. Compare: garis pembanding %, rasio, atau spread.', 'Multi-chart: 1–16 synced panels. Compare: %, ratio or spread overlay line.'],
     ['Price alert hanya berbunyi saat app terbuka.', 'Price alerts only fire while the app is open.'],
     ['Bar Replay: ketuk candle awal, lalu play.', 'Bar Replay: tap a start candle, then play.'],
     ['Technicals, Object tree, Chart settings, Screenshot.', 'Technicals, Object tree, Chart settings, Screenshot.'],

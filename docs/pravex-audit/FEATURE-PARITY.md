@@ -24,4 +24,4 @@ multi-chart 1/2/3/4/6/8/9/12/16; TF bawaan 23 + kustom agregasi UTC.
 | Kalkulator posisi/jurnal/Jelajahi | Implemented | lokal; Jelajahi dari ticker nyata |
 | Komunitas/profil sosial | Blocked | tidak dipalsukan; Profil = setelan lokal |
 | Webhook alert | Partial | bisa kena CORS WebView |
-| Chart Pro pihak ketiga | Blocked | keputusan keep/remove Gehe pending (D1); tidak disentuh |
+| Chart Pro pihak ketiga | Removed (0.7.0) | keputusan Gehe: satu chart Apotheosis; komponen dicabut, aset 35MB->680KB |

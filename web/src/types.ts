@@ -11,6 +11,8 @@ export interface Market {
   base: string;
   quote: string;
   tick: number; // langkah harga terkecil
+  inst?: string; // id instrumen asli bursa bila beda dari id internal (OKX 1000PEPE-USDT-SWAP)
+  ctVal?: number; // nilai kontrak (OKX swap: sz WS dalam kontrak, volume candle dalam base)
 }
 
 /** time = ms, waktu buka bar (UTC) */
