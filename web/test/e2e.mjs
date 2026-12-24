@@ -859,7 +859,7 @@ async function fSuite() {
     await sleep(500);
     const plc = await page.evaluate(() => __apo.view.main.options().priceLineColor);
     const cc = await page.evaluate(() => [__apo.st.candle.bUp, __apo.st.candle.bDn]);
-    ok(cc.includes(plc), 'hollow: warna label harga terakhir = naik/turun', plc + ' vs ' + cc);
+    ok(plc === '#FFFFFF' || cc.includes(plc), 'hollow: pil label putih (portrait acuan) / naik-turun', plc + ' vs ' + cc);
     await page.screenshot({ path: OUT + '/f2-hp.png' });
     await page.reload();
     await waitFor(async () => (await page.evaluate(() => __apo.feed.candles.length)) >= 1000);
@@ -2362,9 +2362,9 @@ async function f5Suite() {
     // --- toolbar atas ---
     ok((await page.locator('.sym').count()) === 1 && (await page.locator('.lt-top .sym').count()) === 1, 'satu tombol simbol, dipasang di toolbar (dipakai ulang, bukan digandakan)');
     ok(/BTCUSDT\.P/.test(await page.locator('.lt-top .sym').innerText()) && !/Perpetual/.test(await page.locator('.lt-top .sym').innerText()), 'tombol simbol: nama pendek BTCUSDT.P');
-    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["1m","5m","15m","1h","4h","1D","1W"]', 'TF cepat = favorit');
+    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["5m","15m","1h","4h","12h","1D","2D"]', 'TF cepat = favorit');
     ok((await page.$eval('.lt-tfs .tfb.on', e => e.dataset.tf)) === '1h', 'TF aktif disorot');
-    ok(/BTCUSDT\.P · 1h · BYBIT/.test(await page.locator('.legend .lg-title').innerText()), 'legend: judul tampil di laptop');
+    ok(/BTCUSDT\.P · BTC \/ TetherUS PERPETUAL CONTRACT · 1h · BYBIT/.test(await page.locator('.legend .lg-title').innerText()), 'legend: judul tampil di laptop');
     await showOhlc(page);
     ok(await vis(page, '.lg-ohlc'), 'legend OHLC selalu terbuka di laptop');
     await page.click('.lt-tfs [data-tf="4h"]');
@@ -2388,7 +2388,7 @@ async function f5Suite() {
     await sleep(200);
     await page.click('.lt-tfs [data-tf="1h"]');
     await sleep(300);
-    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["1m","5m","15m","30m","1h","4h","1D","1W"]', 'favorit baru tampil di bar cepat, urut seperti daftar TF');
+    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["5m","15m","30m","1h","4h","12h","1D","2D"]', 'favorit baru tampil di bar cepat, urut seperti daftar TF');
     // tipe chart
     ok((await page.getAttribute('.lt-top button[aria-label="Chart type"]', 'data-type')) === 'candles', 'tombol tipe chart: candles');
     await page.click('.lt-top button[aria-label="Chart type"]');
@@ -2799,8 +2799,8 @@ async function f6Suite() {
     ok(JSON.stringify(await page.$$eval('#pg-watch .wt-col', b => b.map(x => x.textContent.trim()))) === '["Symbol","Last","Chg%"]', 'header kolom: Symbol | Last | Chg%');
     ok(JSON.stringify(await keys(page)) === JSON.stringify(W0), 'baris mengikuti urutan daftar (6 simbol bawaan)', JSON.stringify(await keys(page)));
     ok((await geo(page, rowSel('BYBIT:BTCUSDT.P'))).h === 28, 'tinggi baris 28 px');
-    const cells = await page.$$eval('#pg-watch .wl .row', rs => rs.map(r => [r.querySelector('.wt-s b').textContent, r.querySelector('.wt-x').textContent, r.querySelector('.wt-l').textContent, r.querySelector('.wt-c').textContent, r.querySelector('.wt-c').className]));
-    ok(cells.every(c => /^[A-Z]+USDT(\.P)?$/.test(c[0]) && /^(bybit|bitget)$/i.test(c[1])), 'baris: nama pendek + bursa (membedakan BTCUSDT.P Bybit vs Bitget)', JSON.stringify(cells[0]));
+    const cells = await page.$$eval('#pg-watch .wl .row', rs => rs.map(r => [r.querySelector('.wt-s b').textContent, r.title, r.querySelector('.wt-l').textContent, r.querySelector('.wt-c').textContent, r.querySelector('.wt-c').className]));
+    ok(cells.every(c => /^[A-Z]+USDT(\.P)?$/.test(c[0]) && /bybit|bitget/i.test(c[1])), 'baris: nama pendek + bursa (membedakan BTCUSDT.P Bybit vs Bitget)', JSON.stringify(cells[0]));
     ok(cells.every(c => /^[\d,]+(\.\d+)?$/.test(c[2]) && /^[+-]\d+\.\d\d%$/.test(c[3]) && (c[3][0] === '+' ? /\bup\b/.test(c[4]) : /\bdn\b/.test(c[4]))), 'baris: harga terakhir + Chg% (hijau naik / merah turun)', JSON.stringify(cells));
     const al = await page.evaluate(() => {
       const r = e => e.getBoundingClientRect();
@@ -2995,7 +2995,7 @@ async function f6Suite() {
     await sleep(250);
     await page.click('.set-row:has-text("Layout") .seg button:has-text("Laptop")');
     await sleep(700);
-    ok((await page.evaluate(() => document.getElementById('pg-watch').classList.contains('tbl'))) && (await page.locator('.lt-split').count()) === 1 && (await geo(page, '.lt-right')).w === 420 && (await page.locator('#pg-watch .wt-x').count()) === 5, 'kembali ke laptop: tabel, splitter, lebar 420 pulih');
+    ok((await page.evaluate(() => document.getElementById('pg-watch').classList.contains('tbl'))) && (await page.locator('.lt-split').count()) === 1 && (await geo(page, '.lt-right')).w === 420 && (await page.locator('#pg-watch .wt-x').count()) === 0, 'kembali ke laptop: tabel, splitter, lebar 420 pulih');
     await page.click('#pg-menu .pm-x');
     await sleep(200);
     await page.screenshot({ path: OUT + '/f6-desktop.png' });
@@ -3961,7 +3961,7 @@ async function f13Suite() {
   await page.goto(mock.url);
   await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 100);
   await page.waitForTimeout(600);
-  ok((await page.evaluate(() => __apo.version)) === '0.5.0', 'versi 0.5.0');
+  ok((await page.evaluate(() => __apo.version)) === '0.6.0', 'versi 0.6.0');
   await page.evaluate(() => __apo.openIndicators());
   await page.waitForTimeout(300);
   const rows = await page.locator('.ind2-row').count();

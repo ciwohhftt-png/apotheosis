@@ -12,7 +12,9 @@ const two = (up: string, dn: string): CandleColors => ({ up, dn, bUp: up, bDn: d
 
 export const CANDLE_DEF = two('#089981', '#F23645');
 export const CANDLE_TV: CandleColors = { up: '#089981', dn: '#F23645', bUp: '#089981', bDn: '#F23645', wUp: '#089981', wDn: '#F23645' };
+export const CANDLE_REF: CandleColors = { up: '#FFFFFF', dn: '#E75480', bUp: '#131722', bDn: '#E75480', wUp: '#131722', wDn: '#E75480' };
 export const PRESETS: Array<{ id: string; label: string; c: CandleColors }> = [
+  { id: 'ref', label: 'White / Pink', c: CANDLE_REF },
   { id: 'tv', label: 'White / Blue', c: CANDLE_TV },
   { id: 'classic', label: 'Classic', c: CANDLE_DEF },
   { id: 'magenta', label: 'White / Magenta', c: two('#FFFFFF', '#FF00B8') },

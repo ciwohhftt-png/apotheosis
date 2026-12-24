@@ -414,6 +414,8 @@ export class ChartView {
 
   /** Warna label harga terakhir bawaan LWC: candle/bar naik-turun, garis/area = aksen, baseline = di atas/bawah garis dasar. */
   private lastColor(): string {
+    if (this.theme === 'light') return '#000000'; // acuan: pil harga terakhir hitam di chart terang, putih di portrait hitam
+    if (this.candle.dn === '#E75480') return '#FFFFFF';
     const i = this.data.length - 1;
     const k = this.candle;
     if (i < 0) return k.bUp;
@@ -465,9 +467,11 @@ export class ChartView {
   /** Judul baris status menurut pref judul/interval/bursa. */
   private applyTitle(): void {
     if (!this.market || !this.tf) return;
-    const parts = [nameOf(this.market)];
+    const m = this.market;
+    const desc = m.type === 'perp' ? `${m.base} / ${m.quote === 'USDT' ? 'TetherUS' : m.quote} PERPETUAL CONTRACT` : `${m.base} / ${m.quote}`;
+    const parts = [nameOf(m), desc];
     if (this.prefs.stInterval) parts.push(this.tf.id);
-    if (this.prefs.stEx) parts.push(EX_NAME[this.market.ex]);
+    if (this.prefs.stEx) parts.push(EX_NAME[m.ex]);
     this.lg.title.textContent = ' ' + parts.join(' · ');
     this.main.applyOptions({ title: this.prefs.scaleName ? nameOf(this.market) : '' });
   }
@@ -624,20 +628,26 @@ export class ChartView {
     for (const x of this.extra) x.applyOptions({ autoscaleInfoProvider: provider });
   }
 
+  private effCandle(): CandleColors {
+    const k = this.candle;
+    if (this.theme !== 'dark') return k;
+    const fix = (c: string) => (c === '#131722' || c === '#000000' ? '#FFFFFF' : c);
+    return { ...k, bUp: fix(k.bUp), wUp: fix(k.wUp) };
+  }
   private styleMain(): void {
     const p = this.prefs;
-    this.main.applyOptions({ lastValueVisible: p.lastLbl, priceLineVisible: p.lastLine });
+    this.main.applyOptions({ lastValueVisible: p.lastLbl, priceLineVisible: p.lastLine, priceLineStyle: LineStyle.Dashed, priceLineWidth: 1 });
     if (this.type === 'highlow' && this.extra[0]) {
-      this.extra[0].applyOptions({ ...candleOpts('candles', this.candle), upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)', borderVisible: false, wickVisible: p.wick });
+      this.extra[0].applyOptions({ ...candleOpts('candles', this.effCandle()), upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)', borderVisible: false, wickVisible: p.wick });
     }
     if (this.type !== 'candles' && this.type !== 'ha' && this.type !== 'hollow' && this.type !== 'volcandles') return;
-    this.main.applyOptions({ ...candleOpts(this.type, this.candle), ...(p.body ? {} : { upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)' }), borderVisible: p.border, wickVisible: p.wick });
+    this.main.applyOptions({ ...candleOpts(this.type, this.effCandle()), ...(p.body ? {} : { upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)' }), borderVisible: p.border, wickVisible: p.wick });
   }
 
   /** Warnai per bar: close sebelumnya (pref prev) dan/atau ketebalan visual volume (volcandles). */
   private tint(bar: any, prevClose: number | undefined, i = -1): any {
     const t = this.type;
-    const k = this.candle;
+    const k = this.effCandle();
     if (t === 'volcandles') {
       const c = this.data[i];
       if (!c) return bar;
@@ -856,7 +866,7 @@ export class ChartView {
       this.extra = [0, 1].map(() => this.chart.addSeries(LineSeries, { ...quiet, color: 'rgba(0,0,0,0)', lineWidth: 1 }));
     } else if (type === 'highlow') {
       // Batang high-low = sumbu candle saja (badan/batas transparan, open=high close=low).
-      this.extra = [this.chart.addSeries(CandlestickSeries, { ...quiet, ...candleOpts('candles', this.candle), upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)', borderVisible: false, wickVisible: this.prefs.wick })];
+      this.extra = [this.chart.addSeries(CandlestickSeries, { ...quiet, ...candleOpts('candles', this.effCandle()), upColor: 'rgba(0,0,0,0)', downColor: 'rgba(0,0,0,0)', borderVisible: false, wickVisible: this.prefs.wick })];
     }
     const [def, opts] = mainDef(type, this.candle);
     const s = this.chart.addSeries(def, { ...opts, priceScaleId: ps });

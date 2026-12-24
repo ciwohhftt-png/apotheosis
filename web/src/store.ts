@@ -1,4 +1,4 @@
-import { CANDLE_DEF, CANDLE_TV, cleanCandle } from './candle';
+import { CANDLE_DEF, CANDLE_REF, cleanCandle } from './candle';
 import type { CandleColors } from './candle';
 import { PREF_DEF, cleanPrefs } from './chartset';
 import type { Prefs } from './chartset';
@@ -13,7 +13,7 @@ export interface State {
   tf: string;
   type: ChartType;
   scale: 'auto' | 'log' | 'pct';
-  theme: 'dark' | 'light' | 'system';
+  theme: 'ref' | 'dark' | 'light' | 'system';
   accent: string;
   tzName: string;
   tz: 'local' | 'utc';
@@ -73,29 +73,29 @@ export const DEFAULTS: State = {
   tf: '1h',
   type: 'candles',
   scale: 'auto',
-  theme: 'dark',
+  theme: 'ref',
   accent: '#2962FF',
   tzName: '',
   tz: 'local',
-  vol: true,
+  vol: false,
   grid: true,
   lists: normLists(null, null, DEFAULT_WATCH),
   list: 'l1',
   flags: [],
-  favTf: ['1m', '5m', '15m', '1h', '4h', '1D', '1W'],
+  favTf: ['5m', '15m', '1h', '4h', '12h', '1D', '2D'],
   ind: IND_DEFAULTS,
   magnet: false,
   magnetMode: 'weak',
   keepTool: false,
   layout: 'auto',
   landscape: false,
-  numfmt: 'en',
-  lang: 'en',
+  numfmt: 'id',
+  lang: 'id',
   cd: true,
   zoom: 100,
-  candle: CANDLE_DEF,
-  prefs: PREF_DEF,
-  look: 0,
+  candle: CANDLE_REF,
+  prefs: { ...PREF_DEF, prev: true, ohlc: false, stChg: false, lgVol: false, top: 8, bottom: 8, right: 10 },
+  look: 2,
   dbar: null,
   lgOff: true,
   rp: true,
@@ -108,11 +108,16 @@ const KEY = 'apo.state.v1';
 
 /** Tampilan sesuai setelan TradingView milik user (screenshot 2026-12-22). */
 function applyLook(o: State): void {
-  o.look = 1;
-  o.candle = CANDLE_TV;
+  // S65 acuan Gehe: chart terang + bar hitam (landscape), portrait hitam pekat, bahasa+angka Indonesia, candle putih/pink.
+  o.look = 2;
+  o.theme = 'ref';
+  o.lang = 'id';
+  o.numfmt = 'id';
+  o.candle = CANDLE_REF;
   o.vol = false;
-  o.grid = false;
-  o.prefs = { ...o.prefs, prev: true, ohlc: false, bg: '#0F0F0F', text: '#B8B8B8', cross: '#9B9B9B', top: 10, bottom: 8, right: 10 };
+  o.grid = true;
+  o.favTf = ['5m', '15m', '1h', '4h', '12h', '1D', '2D'];
+  o.prefs = { ...o.prefs, prev: true, ohlc: false, stChg: false, lgVol: false, bg: '', text: '', cross: '', gridC: '', gridHC: '', top: 8, bottom: 8, right: 10 };
 }
 
 export function loadState(): State {
@@ -133,11 +138,11 @@ export function loadState(): State {
     o.ind = cleanInd(j.ind); // state lama: field indikator baru diisi bawaan (mati), setelan lama utuh
     o.candle = cleanCandle(o.candle);
     o.prefs = cleanPrefs(o.prefs);
-    if (o.look !== 1) applyLook(o);
+    if (o.look !== 2) applyLook(o);
     o.lgOff = o.lgOff === true;
     o.rp = o.rp !== false;
     if (!['watch','tree','alerts','paper','support','script','backtest','notify'].includes(o.rpTab)) o.rpTab = 'watch';
-    if (!['dark','light','system'].includes(o.theme)) o.theme = 'dark';
+    if (!['ref','dark','light','system'].includes(o.theme)) o.theme = 'ref';
     if (typeof o.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(o.accent)) o.accent = '#2962FF';
     if (typeof o.tzName !== 'string') o.tzName = '';
     if (!['weak','strong','indicators'].includes(o.magnetMode)) o.magnetMode = 'weak';

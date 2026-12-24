@@ -288,6 +288,11 @@ const server = http.createServer(async (req, res) => {
     return res.end('not found');
   }
   res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+  if (rel === 'index.html' && process.env.APO_TEST_LANG !== 'id') {
+    // Tes lama memakai label Inggris: semai lang/numfmt en + look baru bila belum ada (state lama dari initScript tidak ditimpa).
+    const seed = "<script>try{var s=JSON.parse(localStorage.getItem('apo.state.v1')||'{}');if(!s.lang)s.lang='en';if(!s.numfmt)s.numfmt='en';if(s.look===undefined)s.look=2;localStorage.setItem('apo.state.v1',JSON.stringify(s))}catch(e){}</script>";
+    return res.end(fs.readFileSync(file, 'utf8').replace('</head>', seed + '</head>'));
+  }
   fs.createReadStream(file).pipe(res);
 });
 

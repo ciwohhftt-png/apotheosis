@@ -33,7 +33,7 @@ import { autoDecimals, avatar, decimalsOf, fmtNum, fmtPct, h, setNumFmt, clockTe
 import { WatchPage } from './watchui';
 import { initI18n } from './i18n';
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const st = loadState();
 if (!tfById(st.tf)) st.tf = DEFAULTS.tf;
 if (!parseKey(st.symbol)) st.symbol = DEFAULTS.symbol;
@@ -48,9 +48,10 @@ const feed = new Feed();
 
 /* Jembatan opsional ke Android (warna status bar, buka tautan di browser) */
 const droid: any = (window as any).ApoAndroid;
-const resolveTheme = (t: typeof st.theme): ThemeName => (t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t);
+const resolveTheme = (t: typeof st.theme): ThemeName => (t === 'ref' ? (innerWidth < innerHeight ? 'dark' : 'light') : t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t);
 function applyTheme(t: ThemeName): void {
-  document.documentElement.setAttribute('data-theme', t);
+  document.documentElement.setAttribute('data-theme', st.theme === 'ref' ? 'ref' : t);
+  document.documentElement.setAttribute('data-chart', t);
   document.documentElement.style.setProperty('--acc', st.accent);
   try {
     if (droid && droid.setBars) droid.setBars(t === 'dark' ? 0xff000000 | 0 : 0xffffffff | 0, t === 'light');
@@ -59,6 +60,8 @@ function applyTheme(t: ThemeName): void {
   }
 }
 applyTheme(resolveTheme(st.theme));
+let lastChartTheme = resolveTheme(st.theme);
+window.addEventListener('resize', () => { const t = resolveTheme(st.theme); if (t !== lastChartTheme) { lastChartTheme = t; applyTheme(t); if (uiReady) view.setTheme(t); } });
 const applyOrient = (): void => {
   try {
     if (droid && droid.setLandscape) droid.setLandscape(st.landscape);
@@ -1121,7 +1124,7 @@ function seg<T extends string>(label: string, opts: Array<[T, string]>, cur: T, 
 
 function renderSettings(): void {
   settingsBody.replaceChildren(
-    seg<'dark' | 'light' | 'system'>('Theme', [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']], st.theme, v => {
+    seg<'ref' | 'dark' | 'light' | 'system'>('Theme', [['ref', 'Reference'], ['dark', 'Dark'], ['light', 'Light'], ['system', 'System']], st.theme, v => {
       st.theme = v;
       save();
       applyTheme(resolveTheme(v));

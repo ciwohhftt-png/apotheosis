@@ -215,7 +215,7 @@ export class LaptopUi {
     this.tfs = h('div', { class: 'lt-tfs' });
     const allTf = tb('All timeframes', 'down', '', act.allTf, 'lb-i lb-s', 14);
     this.typeBtn = tb('Chart type', 'candles', '', act.chartType, 'lb-ty');
-    const indBtn = tb('Indicators', 'tvind', 'Indicators', act.indicators);
+    const indBtn = tb('Indicators', 'tvind', 'Indicators', act.indicators); indBtn.append(ico('down', 12, 2.4));
     const rpBtn = tb('Bar Replay', 'replay', 'Replay', act.replay);
     this.undoBtn = tb('Undo last change', 'tvundo', '', () => draw.undo(true), 'lb-i', 16, 'Undo (Ctrl+Z)');
     this.redoBtn = tb('Redo last change', 'tvredo', '', () => draw.redo(true), 'lb-i', 16, 'Redo (Ctrl+Y)');
@@ -233,7 +233,7 @@ export class LaptopUi {
     const camBtn = tb('Screenshot', 'camera', '', act.screenshot, 'lb-i');
     const tplBtn = tb('Indicator templates', 'grid', '', act.templates, 'lb-i');
     const mainBtn = tb('Main layout', 'layout', 'Main', act.layouts);
-    const findBtn = tb('Find a tool or action', 'search', 'Find', act.palette);
+    const findBtn = tb('Find a tool or action', 'search', '', act.palette, 'lb-i');
     const shareBtn = tb('Share', 'share', '', act.share, 'lb-i');
     void taBtn; void proBtn; void helpBtn;
     const segBar = h('div', { class: 'lt-seg', role: 'tablist', 'aria-label': 'Chart sections' },

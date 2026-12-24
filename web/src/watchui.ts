@@ -266,7 +266,7 @@ export class WatchPage {
     const del = !this.editing && !inFlag
       ? h('button', { class: 'wt-del', 'aria-label': 'Remove ' + nameOf(p) + ' from list', title: 'Remove from list', onClick: (e: Event) => (e.stopPropagation(), this.remove(k)) }, ico('close', 14, 2.2))
       : null;
-    const row = h('div', { class: 'row' + (k === this.c.st.symbol ? ' sel' : ''), 'data-key': k, title: desc }, flagged ? h('span', { class: 'wflag' }) : null, h('div', { class: 'wt-s' }, this.prefs.avatar ? avatar(m.base || m.id, 18) : null, h('b', null, nameOf(p)), h('small', { class: 'wt-x' }, EX_NAME[p.ex])), ...cells, del);
+    const row = h('div', { class: 'row' + (k === this.c.st.symbol ? ' sel' : ''), 'data-key': k, title: desc }, flagged ? h('span', { class: 'wflag' }) : null, h('div', { class: 'wt-s' }, h('b', null, nameOf(p))), ...cells, del);
     this.wire(row, k, inFlag);
     return row;
   }
