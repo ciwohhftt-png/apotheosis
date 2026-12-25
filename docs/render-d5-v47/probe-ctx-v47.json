@@ -1,0 +1,118 @@
+{
+ "menus": {
+  "desktop": {
+   "cls": "lt-fly",
+   "bbox": {
+    "x": 702,
+    "y": 264,
+    "w": 240,
+    "h": 630,
+    "bottom": 894
+   },
+   "count": 18,
+   "itemH": [
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36,
+    36
+   ],
+   "text": "Reset chart view\nCopy price\nAdd alert at price\nTrade\nTrade plans\nAdd indicator\nCompare\nChart type\nTimeframe\nSettings\nRemove all drawings\nSnapshot\nData window\nIndicator templates\nObject tree\nAdd alert\nLock all drawings\nHide all drawings"
+  },
+  "focus": {
+   "t": "Hide all drawings",
+   "bottom": 893,
+   "outline": "solid 2px",
+   "idx": 17
+  },
+  "escClosed": true,
+  "desktopCoarse": {
+   "count": 18,
+   "itemH": [
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48
+   ]
+  },
+  "landscape-915x412": {
+   "cls": "lt-fly",
+   "count": 18,
+   "itemH": [
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48
+   ],
+   "bottom": 570.890625,
+   "text": "Reset chart view\nCopy price\nAdd alert at price\nTrade\nTrade plans\nAdd indicator\nCompare\nChart type\nTimeframe\nSettings\nRemove all drawings\nSnapshot\nData window\nIndicator templates\nObject tree\nAdd alert\n"
+  },
+  "portrait-412x915": {
+   "cls": "sheet",
+   "count": 13,
+   "itemH": [
+    36,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48,
+    48
+   ],
+   "bottom": 915,
+   "text": "Chart\nAdd alert at price\nCopy price\nTrade\nTrade plans\nAdd indicator\nCompare\nChart type\nTimeframe\nData window\nChart settings\nReset chart view\nScreenshot"
+  }
+ },
+ "chip": {
+  "before": 95,
+  "tren": 34,
+  "after": 95
+ }
+}

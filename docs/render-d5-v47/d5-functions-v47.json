@@ -1,0 +1,207 @@
+{
+ "errs": [],
+ "log": {
+  "stored": "log",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc on"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "BTCUSDT.P · 1h",
+  "scale": "log"
+ },
+ "reloadLog": {
+  "stored": "log",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc on"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "BTCUSDT.P · 1h",
+  "scale": "log"
+ },
+ "pct": {
+  "stored": "pct",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc on"
+   }
+  ],
+  "title": "BTCUSDT.P · 1h",
+  "scale": "pct"
+ },
+ "auto": {
+  "stored": "auto",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc on"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "BTCUSDT.P · 1h",
+  "scale": "auto"
+ },
+ "afterDrag": {
+  "stored": "auto",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "BTCUSDT.P · 1h",
+  "scale": "auto"
+ },
+ "drag": {
+  "afterDrag": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "afterA": [
+   {
+    "t": "A",
+    "cls": "sc on"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ]
+ },
+ "afterDragA": {
+  "stored": "auto",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc on"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "BTCUSDT.P · 1h",
+  "scale": "auto"
+ },
+ "seed_idx": {
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "BTCUSDT.P · 1h",
+  "errs": []
+ },
+ "seed_ngawur": {
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc on"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "BTCUSDT.P · 1h",
+  "errs": []
+ },
+ "compare": {
+  "before": "log",
+  "dlg": {
+   "sheet": "sheet tall sr-sheet",
+   "text": "Compare with\nAll\nCrypto\nFutures\nSpot\nAll exchanges\nBybit\nBitget\nBinance\nOKX\nB\nBTCUSDT.P\nBitcoin / TetherUS\nBYBIT\nB\nBTCUSDT.P\nBitcoin / TetherUS\nBITGET\nB\nBTCUSDT.P\nBitcoin / TetherUS\nBINANCE\nB\nBTCUSDT.P\nBitcoin / TetherUS\nOKX\nB\nBTCUSDT\nBitcoin / TetherUS\nBYBIT\nB\nBTCUSDT\nBitcoin / TetherUS\nBITGET\nB\nBT"
+  },
+  "mid": {
+   "scale": "pct",
+   "btns": [
+    "A:sc",
+    "L:sc",
+    "%:sc on"
+   ]
+  },
+  "after": {
+   "scale": "log",
+   "btns": [
+    "A:sc",
+    "L:sc on",
+    "%:sc"
+   ]
+  },
+  "errs": []
+ }
+}
