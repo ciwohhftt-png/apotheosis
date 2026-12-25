@@ -593,3 +593,28 @@ html .legend .lg-logo{min-width:24px!important;min-height:24px!important;max-hei
  html:not([data-layout=laptop]) .tvname{display:flex!important;align-items:center!important;gap:6px!important;white-space:nowrap!important;overflow:hidden!important}
  html:not([data-layout=laptop]) .tvmain,html:not([data-layout=laptop]) .tvsub{display:inline!important;white-space:nowrap!important}
 }
+
+/* v53: model UI acuan, warna candle tidak dikunci (pengaturan user). */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .tvl{background:transparent!important;border:0!important;box-shadow:none!important;height:36px!important;top:4px!important}
+ html:not([data-layout=laptop]) .tvt{background:transparent!important;border:0!important;box-shadow:none!important}
+ html:not([data-layout=laptop]) .avatar{width:20px!important;height:20px!important;font-size:10px!important}
+ html:not([data-layout=laptop]) .tvname{font-size:15px!important}
+ html:not([data-layout=laptop]) .tvsub{font-size:15px!important;color:#d1d4dc!important}
+ html:not([data-layout=laptop]) .pt-hbtn{border-radius:8px!important;background:#1c1c1c!important;width:34px!important;height:34px!important}
+ html:not([data-layout=laptop]) .legend .lg-title{display:none!important}
+ html:not([data-layout=laptop]) .legend{top:48px!important;left:10px!important}
+ html:not([data-layout=laptop]) .legend .lg-ind{color:#9598a1!important;font-size:13px!important;line-height:26px!important}
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar{width:44px!important;right:68px!important;top:128px!important;height:56vh!important;border-radius:10px!important;background:#1c1c1c!important}
+ html:not([data-layout=laptop]) .ff-scroll{width:44px!important}
+ html:not([data-layout=laptop]) .ff-bar .ff-b,html:not([data-layout=laptop]) .ff-open{width:44px!important;height:44px!important}
+ html:not([data-layout=laptop]) .ff-bar .ico svg{width:20px!important;height:20px!important}
+ html:not([data-layout=laptop]) .nav[data-p=menu] svg{display:none!important}
+ html:not([data-layout=laptop]) .nav[data-p=menu]::before{content:"V";display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#2962ff;color:#fff;font-weight:700;font-size:13px;margin:0 auto}
+}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .tvname{flex-direction:row!important;align-items:center!important}
+ html:not([data-layout=laptop]) .tvl,html:not([data-layout=laptop]) .tvt{background:none!important}
+ html:not([data-layout=laptop]) .nav[data-p=menu]::before{flex:none!important}
+}
+@media (max-width:600px){html:not([data-layout=laptop]) .sym{background:none!important;border:0!important;box-shadow:none!important}}
