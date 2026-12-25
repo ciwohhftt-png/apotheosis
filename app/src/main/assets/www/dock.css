@@ -634,3 +634,9 @@ html .legend .lg-logo{min-width:24px!important;min-height:24px!important;max-hei
  html:not([data-layout=laptop]) .bottom{height:62px!important}
  html:not([data-layout=laptop]) .nav{font-size:11px!important;gap:3px!important}
 }
+
+/* v56 spec Pravex desktop terukur. */
+html[data-layout=laptop] .lt-top{height:40px!important;min-height:40px!important}
+html[data-layout=laptop] .lt-top .sym{height:28px!important;min-height:28px!important;max-height:28px!important;border-radius:14px!important}
+html[data-layout=laptop] .legend{font-size:13px!important;line-height:19px!important}
+html[data-layout=laptop] .lt-bottom{height:38px!important;min-height:38px!important}
