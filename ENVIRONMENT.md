@@ -1,0 +1,11 @@
+# ENVIRONMENT Apotheosis (Phase 0, 2026-12-25)
+- Proyek: Android WebView satu chart crypto, package id.apotheosis.app, repo ciwohhftt-png/apotheosis.
+- Chart: app/src/main/assets/www (app.js, style.css, dock.css, index.html, licenses), Lightweight Charts.
+- Web source lama: web/ TypeScript+esbuild, test Playwright mock.
+- Build: Gradle app/build.gradle versionName 0.7.1 (repo), tools/build-apk.sh, GitHub Actions Tindakan.
+- Node v24.22.1, npm 10.9.4, Java OpenJDK 21.0.13.1, git 2.43.0, Python 3.12.3.
+- Playwright tersedia web/node_modules, screenshot mock phone/landscape/desktop.
+- adb TIDAK tersedia, Android Emulator TIDAK tersedia di lingkungan ini. Uji APK perangkat/emulator belum bisa dibuktikan di sini; jalur Leo pasang APK di HP + GitHub Actions.
+- Checkpoint: commit GitHub terakhir e88a1883 sebelum Phase0 ini.
+- Acuan: Pravex https://pravex.app/chart/?s=BINANCE:ZKPUSDT.P&i=4h + screenshot HP Leo.
+- Spec: docs/ui-spec-pravex.md, docs/ui-spec-hp-acuan.md.
