@@ -1,0 +1,387 @@
+{
+  "log": {
+    "first": {
+      "storedScale": "log",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc on",
+          "aria": "true",
+          "display": "flex"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 161.96875,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "reloaded": {
+      "storedScale": "log",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc on",
+          "aria": "true",
+          "display": "flex"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 161.96875,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "errs": []
+  },
+  "idx": {
+    "first": {
+      "storedScale": "idx",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 161.96875,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "reloaded": {
+      "storedScale": "idx",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 161.96875,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "errs": []
+  },
+  "ngawur": {
+    "first": {
+      "storedScale": "ngawur",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "display": "flex"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 161.96875,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "reloaded": {
+      "storedScale": "ngawur",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "display": "flex"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 161.96875,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "errs": []
+  },
+  "reloadAfterLog": {
+    "before": {
+      "storedScale": "log",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc on",
+          "aria": "true",
+          "display": "flex"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 161.96875,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "after": {
+      "storedScale": "log",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc on",
+          "aria": "true",
+          "display": "flex"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "flex"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 161.96875,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "errs": []
+  },
+  "compare": {
+    "opened": "Bandingkan",
+    "rows": [
+      "BBTCUSDT.PBitcoin / TetherUSBYBIT",
+      "BBTCUSDT.PBitcoin / TetherUSBITGET",
+      "BBTCUSDT.PBitcoin / TetherUSBINANCE",
+      "BBTCUSDT.PBitcoin / TetherUSOKX",
+      "BBTCUSDTBitcoin / TetherUSBYBIT",
+      "BBTCUSDTBitcoin / TetherUSBITGET",
+      "BBTCUSDTBitcoin / TetherUSBINANCE",
+      "BBTCUSDTBitcoin / TetherUSOKX",
+      "BBTCFDUSDBitcoin / First Digital USDBINANCE",
+      "EETHUSDT.PEthereum / TetherUSBYBIT"
+    ],
+    "picked": "EETHUSDT.PEthereum / TetherUSBYBIT",
+    "chip": {
+      "chip": "ETHUSDT.P  ✕",
+      "mode": "Compare %"
+    },
+    "before": {
+      "storedScale": "log",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc",
+          "aria": "false",
+          "display": "none"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc on",
+          "aria": "true",
+          "display": "none"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "none"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 26,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "during": {
+      "storedScale": "pct",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc",
+          "aria": "false",
+          "display": "none"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "display": "none"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc on",
+          "aria": "true",
+          "display": "none"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 26,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "after": {
+      "storedScale": "log",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc",
+          "aria": "false",
+          "display": "none"
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc on",
+          "aria": "true",
+          "display": "none"
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "display": "none"
+        }
+      ],
+      "strip": {
+        "cls": "scales",
+        "w": 26,
+        "h": 56
+      },
+      "title": "A BTCUSDT.P · 1h"
+    },
+    "errs": []
+  }
+}
