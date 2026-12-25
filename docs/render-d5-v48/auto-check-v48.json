@@ -1,0 +1,196 @@
+{
+ "pass": 37,
+ "total": 38,
+ "checks": [
+  {
+   "name": "hash app sama v47",
+   "pass": true,
+   "detail": "2c9ddefa"
+  },
+  {
+   "name": "portrait-412x915 toggle Lainnya/More tunggal",
+   "pass": true,
+   "detail": "['sheet tall', None, 'sheet tall']"
+  },
+  {
+   "name": "portrait-412x915 toggle Gambar tunggal",
+   "pass": true,
+   "detail": "['sheet tall dock-sheet', None, 'sheet tall dock-sheet']"
+  },
+  {
+   "name": "portrait-412x915 sheet irisan0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "portrait-412x915 overlaps0 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "portrait-412x915 pill simbol utuh dua font",
+   "pass": true,
+   "detail": "[{'x': 56, 'y': 10, 'w': 171, 'h': 32, 'right': 227, 'bottom': 42}, {'x': 56, 'y': 10, 'w': 208.140625, 'h': 32, 'right': 264.140625, 'bottom': 42}]"
+  },
+  {
+   "name": "portrait-412x915 console0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "portrait-412x915 timeframe utuh",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "landscape-915x412 toggle Lainnya/More tunggal",
+   "pass": true,
+   "detail": "['sheet tall', None, 'sheet tall']"
+  },
+  {
+   "name": "landscape-915x412 toggle Gambar tunggal",
+   "pass": true,
+   "detail": "['sheet tall dock-sheet', None, 'sheet tall dock-sheet']"
+  },
+  {
+   "name": "landscape-915x412 sheet irisan0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "landscape-915x412 overlaps0 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "landscape-915x412 pill simbol utuh dua font",
+   "pass": true,
+   "detail": "[{'x': 57, 'y': 6, 'w': 125.640625, 'h': 32, 'right': 182.640625, 'bottom': 38}, {'x': 57, 'y': 6, 'w': 147.671875, 'h': 32, 'right': 204.671875, 'bottom': 38}]"
+  },
+  {
+   "name": "landscape-915x412 console0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "landscape-915x412 timeframe utuh",
+   "pass": true,
+   "detail": "['1h', '4h', '8h', '12h', 'D', '2D', '1D']"
+  },
+  {
+   "name": "desktop-1440x900 toggle Lainnya/More tunggal",
+   "pass": true,
+   "detail": "['sheet tall', None, 'sheet tall']"
+  },
+  {
+   "name": "desktop-1440x900 toggle Gambar tunggal",
+   "pass": true,
+   "detail": "['sheet tall dock-sheet', None, 'sheet tall dock-sheet']"
+  },
+  {
+   "name": "desktop-1440x900 sheet irisan0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-1440x900 overlaps0 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-1440x900 pill simbol utuh dua font",
+   "pass": true,
+   "detail": "[{'x': 41, 'y': 6, 'w': 125.640625, 'h': 32, 'right': 166.640625, 'bottom': 38}, {'x': 41, 'y': 6, 'w': 147.671875, 'h': 32, 'right': 188.671875, 'bottom': 38}]"
+  },
+  {
+   "name": "desktop-1440x900 console0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-1440x900 timeframe utuh",
+   "pass": true,
+   "detail": "['1h', '4h', '8h', '12h', 'D', '2D', '1D']"
+  },
+  {
+   "name": "klik landscape pusat+tepi",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "klik desktop pusat+tepi",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "header laptop44 anak/.sym clip0 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "db-pill max-content desimal penuh",
+   "pass": true,
+   "detail": "None"
+  },
+  {
+   "name": "db-pill portrait right8 utuh dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "ff laptop top44 di bawah header44 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "rail landscape52 desktop56 dua font",
+   "pass": true,
+   "detail": "[{'x': 0, 'y': 44, 'w': 56, 'h': 487, 'right': 56, 'bottom': 531}, {'x': 0, 'y': 44, 'w': 56, 'h': 818, 'right': 56, 'bottom': 862}]"
+  },
+  {
+   "name": "legend portrait h28 title scroll<=client dua font",
+   "pass": false,
+   "detail": "[(330, 330, 28, 28), (330, 330, 29, 28)]"
+  },
+  {
+   "name": "legend laptop tidak truncated dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "A/L slot luar sumbu irisan db-pill0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "rail ff tidak menimpa header dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "blur tema ff/sel/sheet",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "reduced-motion",
+   "pass": true,
+   "detail": "{'match': True, 'transitions': [{'cls': 'scales open', 'transition': '1e-05s', 'animation': '1e-05s'}], 'errs': []}"
+  },
+  {
+   "name": "radius ff/sel 20px",
+   "pass": true,
+   "detail": "strip radius28"
+  },
+  {
+   "name": "legend portrait title sejajar geser0 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "simbol panjang portrait title utuh dua font",
+   "pass": true,
+   "detail": "[(330, 330, 28, 28), (330, 330, 29, 28)]"
+  }
+ ]
+}

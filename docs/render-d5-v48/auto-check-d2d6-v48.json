@@ -1,0 +1,211 @@
+{
+ "pass": 41,
+ "total": 41,
+ "checks": [
+  {
+   "name": "D2 portrait-412x915 normal 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 portrait-412x915 normal baris min52",
+   "pass": true,
+   "detail": "52"
+  },
+  {
+   "name": "D2 portrait-412x915 font13 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 portrait-412x915 font13 baris min52",
+   "pass": true,
+   "detail": "52"
+  },
+  {
+   "name": "D2 portrait-412x915 chip kategori sticky tab>=44",
+   "pass": true,
+   "detail": "{'cls': 'dlg-cats', 'bbox': {'x': 34.59375, 'y': 280, 'w': 342.796875, 'h': 52, 'right': 377.390625, 'bottom': 332}, 'position': 'sticky', 'maxW': 'none', 'maxH': 'none'}"
+  },
+  {
+   "name": "D6 portrait-412x915 normal dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 20.59375, 'y': 155, 'w': 370.796875, 'h': 760, 'right': 391.390625, 'bottom': 915}, 'position': 'static', 'maxW': '370.8px', 'maxH': '823.5px'}"
+  },
+  {
+   "name": "D6 portrait-412x915 normal footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'cls': 'dlg-addfoot', 'bbox': {'x': 34.59375, 'y': 843, 'w': 342.796875, 'h': 72, 'right': 377.390625, 'bottom': 915}, 'position': 'sticky', 'maxW': 'none', 'maxH': 'none'}"
+  },
+  {
+   "name": "D6 portrait-412x915 font13 dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 20.59375, 'y': 155, 'w': 370.796875, 'h': 760, 'right': 391.390625, 'bottom': 915}, 'position': 'static', 'maxW': '370.8px', 'maxH': '823.5px'}"
+  },
+  {
+   "name": "D6 portrait-412x915 font13 footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'cls': 'dlg-addfoot', 'bbox': {'x': 34.59375, 'y': 838.6875, 'w': 342.796875, 'h': 76.3125, 'right': 377.390625, 'bottom': 915}, 'position': 'sticky', 'maxW': 'none', 'maxH': 'none'}"
+  },
+  {
+   "name": "D2 landscape-915x412 normal 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 landscape-915x412 normal baris min52",
+   "pass": true,
+   "detail": "52.671875"
+  },
+  {
+   "name": "D2 landscape-915x412 font13 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 landscape-915x412 font13 baris min52",
+   "pass": true,
+   "detail": "64.890625"
+  },
+  {
+   "name": "D2 landscape-915x412 chip kategori sticky tab>=44",
+   "pass": true,
+   "detail": "{'cls': 'dlg-cats', 'bbox': {'x': 295, 'y': 159.84375, 'w': 690, 'h': 52, 'right': 985, 'bottom': 211.84375}, 'position': 'sticky', 'maxW': 'none', 'maxH': 'none'}"
+  },
+  {
+   "name": "D6 landscape-915x412 normal dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 280, 'y': 28.84375, 'w': 720, 'h': 519.296875, 'right': 1000, 'bottom': 548.140625}, 'position': 'static', 'maxW': '720px', 'maxH': '519.3px'}"
+  },
+  {
+   "name": "D6 landscape-915x412 normal footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'cls': 'dlg-addfoot', 'bbox': {'x': 295, 'y': 475.140625, 'w': 690, 'h': 72, 'right': 985, 'bottom': 547.140625}, 'position': 'sticky', 'maxW': 'none', 'maxH': 'none'}"
+  },
+  {
+   "name": "D6 landscape-915x412 font13 dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 280, 'y': 28.84375, 'w': 720, 'h': 519.296875, 'right': 1000, 'bottom': 548.140625}, 'position': 'static', 'maxW': '720px', 'maxH': '519.3px'}"
+  },
+  {
+   "name": "D6 landscape-915x412 font13 footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'cls': 'dlg-addfoot', 'bbox': {'x': 295, 'y': 470.828125, 'w': 690, 'h': 76.3125, 'right': 985, 'bottom': 547.140625}, 'position': 'sticky', 'maxW': 'none', 'maxH': 'none'}"
+  },
+  {
+   "name": "D2 desktop-1440x900 normal 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 desktop-1440x900 normal baris min52",
+   "pass": true,
+   "detail": "52.671875"
+  },
+  {
+   "name": "D2 desktop-1440x900 font13 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 desktop-1440x900 font13 baris min52",
+   "pass": true,
+   "detail": "64.890625"
+  },
+  {
+   "name": "D2 desktop-1440x900 chip kategori sticky tab>=44",
+   "pass": true,
+   "detail": "{'cls': 'dlg-cats', 'bbox': {'x': 375, 'y': 256, 'w': 690, 'h': 52, 'right': 1065, 'bottom': 308}, 'position': 'sticky', 'maxW': 'none', 'maxH': 'none'}"
+  },
+  {
+   "name": "D6 desktop-1440x900 normal dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 360, 'y': 125, 'w': 720, 'h': 650, 'right': 1080, 'bottom': 775}, 'position': 'static', 'maxW': '720px', 'maxH': '810px'}"
+  },
+  {
+   "name": "D6 desktop-1440x900 normal footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'cls': 'dlg-addfoot', 'bbox': {'x': 375, 'y': 702, 'w': 690, 'h': 72, 'right': 1065, 'bottom': 774}, 'position': 'sticky', 'maxW': 'none', 'maxH': 'none'}"
+  },
+  {
+   "name": "D6 desktop-1440x900 font13 dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 360, 'y': 125, 'w': 720, 'h': 650, 'right': 1080, 'bottom': 775}, 'position': 'static', 'maxW': '720px', 'maxH': '810px'}"
+  },
+  {
+   "name": "D6 desktop-1440x900 font13 footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'cls': 'dlg-addfoot', 'bbox': {'x': 375, 'y': 697.6875, 'w': 690, 'h': 76.3125, 'right': 1065, 'bottom': 774}, 'position': 'sticky', 'maxW': 'none', 'maxH': 'none'}"
+  },
+  {
+   "name": "D6 landscape-915x412 pengaturan MODIFIKASI/Presisi terjangkau",
+   "pass": true,
+   "detail": "Chart settings\nSimbol\nBaris status\nSkala\nKanvas\nTrading\nAlerts\nCANDLE\nWarnai bar berdasarkan penutupan sebelumnya\nBadan\nBatas-Batas\nSumbu\nPreset candle\nWhite / Pink\nWhite / Blue\nClassic\nWhite / Magent"
+  },
+  {
+   "name": "D6 desktop-1440x900 pengaturan MODIFIKASI/Presisi terjangkau",
+   "pass": true,
+   "detail": "Chart settings\nSimbol\nBaris status\nSkala\nKanvas\nTrading\nAlerts\nCANDLE\nWarnai bar berdasarkan penutupan sebelumnya\nBadan\nBatas-Batas\nSumbu\nPreset candle\nWhite / Pink\nWhite / Blue\nClassic\nWhite / Magent"
+  },
+  {
+   "name": "D6 portrait pengaturan MODIFIKASI/Presisi terlihat",
+   "pass": true,
+   "detail": "Chart settings\nSimbol\nBaris status\nSkala\nKanvas\nTrading\nAlerts\nCANDLE\nWarnai bar berdasarkan penutupan sebelumnya\nBadan\nBatas-Batas\nSumbu\nPreset candle\nWhite / Pink\nWhite / Blue\nClassic\nWhite / Magent"
+  },
+  {
+   "name": "D6 desktop menu konteks 18 geometri item36 pointer",
+   "pass": true,
+   "detail": "{'cls': 'lt-fly', 'bbox': {'x': 523, 'y': 264, 'w': 240, 'h': 630, 'bottom': 894}, 'count': 18, 'itemH': [36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36], 'text': 'Reset chart view\\nCopy price\\nAdd alert at price\\nTrade\\nTrade plans\\nAdd indicator\\nCompare\\nChart type\\nTimeframe\\nSettings\\nRemove all drawings\\nSnapshot\\nData window\\nIndicator templates\\nObject tree\\nAdd alert\\nLock all drawings\\nHide all drawings'}"
+  },
+  {
+   "name": "D6 desktop fokus keyboard outline",
+   "pass": true,
+   "detail": "{'t': 'Hide all drawings', 'bottom': 893, 'outline': 'solid 2px', 'idx': 17}"
+  },
+  {
+   "name": "D6 desktop item terakhir menu terlihat",
+   "pass": true,
+   "detail": "{'t': 'Hide all drawings', 'bottom': 893, 'outline': 'solid 2px', 'idx': 17}"
+  },
+  {
+   "name": "D6 landscape menu konteks 18 item48 sentuh",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D6 portrait menu konteks long-press item48 terakhir terlihat",
+   "pass": true,
+   "detail": "{'cls': 'sheet', 'bbox': {'x': 20.59375, 'y': 276, 'w': 370.796875, 'h': 639, 'bottom': 915}, 'count': 13, 'itemH': [36, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48, 48], 'text': 'Chart\\nAdd alert at price\\nCopy price\\nTrade\\nTrade plans\\nAdd indicator\\nCompare\\nChart type\\nTimeframe\\nData window\\nChart settings\\nReset chart view\\nScreenshot'}"
+  },
+  {
+   "name": "console0 D2D6",
+   "pass": true,
+   "detail": "[]"
+  },
+  {
+   "name": "D2 portrait chip h52 horizontal sticky cat48",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D2 portrait chip fungsi menyaring Tren lalu Semua",
+   "pass": true,
+   "detail": "{'before': 95, 'tren': 34, 'after': 95, 'trenText': 'Trend', 'allText': 'All'}"
+  },
+  {
+   "name": "D2 gear kosong tidak makan lebar",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D6 desktop Esc menutup menu",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D6 desktop item terakhir fokus keyboard dalam menu",
+   "pass": true,
+   "detail": "{'t': 'Hide all drawings', 'bottom': 893, 'outline': 'solid 2px', 'idx': 17}"
+  }
+ ]
+}

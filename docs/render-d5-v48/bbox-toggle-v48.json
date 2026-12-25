@@ -1,0 +1,113 @@
+{
+ "portrait-412x915": {
+  "more": [
+   {
+    "cls": "tool",
+    "aria": "More",
+    "title": null,
+    "display": "flex",
+    "visibility": "visible",
+    "bbox": {
+     "x": 205.890625,
+     "y": 813,
+     "w": 38.421875,
+     "h": 48,
+     "right": 244.3125,
+     "bottom": 861
+    }
+   }
+  ],
+  "lainnya": [],
+  "gambar": [
+   {
+    "cls": "ff-b ff-open",
+    "aria": "Gambar",
+    "title": "Gambar",
+    "display": "flex",
+    "visibility": "visible",
+    "bbox": {
+     "x": 358,
+     "y": 760.5,
+     "w": 48,
+     "h": 48,
+     "right": 406,
+     "bottom": 808.5
+    }
+   }
+  ]
+ },
+ "landscape-915x412": {
+  "more": [
+   {
+    "cls": "tool",
+    "aria": "More",
+    "title": null,
+    "display": "inline-flex",
+    "visibility": "visible",
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "right": 0,
+     "bottom": 0
+    }
+   }
+  ],
+  "lainnya": [],
+  "gambar": [
+   {
+    "cls": "ff-b ff-open",
+    "aria": "Gambar",
+    "title": "Gambar",
+    "display": "flex",
+    "visibility": "visible",
+    "bbox": {
+     "x": 1.5,
+     "y": 441,
+     "w": 48,
+     "h": 48,
+     "right": 49.5,
+     "bottom": 489
+    }
+   }
+  ]
+ },
+ "desktop-1440x900": {
+  "more": [
+   {
+    "cls": "tool",
+    "aria": "More",
+    "title": null,
+    "display": "inline-flex",
+    "visibility": "visible",
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "right": 0,
+     "bottom": 0
+    }
+   }
+  ],
+  "lainnya": [],
+  "gambar": [
+   {
+    "cls": "ff-b ff-open",
+    "aria": "Gambar",
+    "title": "Gambar",
+    "display": "flex",
+    "visibility": "visible",
+    "bbox": {
+     "x": 3.5,
+     "y": 441,
+     "w": 48,
+     "h": 48,
+     "right": 51.5,
+     "bottom": 489
+    }
+   }
+  ]
+ }
+}

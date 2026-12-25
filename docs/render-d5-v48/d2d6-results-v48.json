@@ -1,0 +1,320 @@
+{
+ "portrait-412x915": {
+  "normal": {
+   "count": 95,
+   "full": 95,
+   "minRowH": 52,
+   "chip": {
+    "cls": "dlg-cats",
+    "bbox": {
+     "x": 34.59375,
+     "y": 280,
+     "w": 342.796875,
+     "h": 52,
+     "right": 377.390625,
+     "bottom": 332
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "catH": 48,
+   "dlg": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 20.59375,
+     "y": 155,
+     "w": 370.796875,
+     "h": 760,
+     "right": 391.390625,
+     "bottom": 915
+    },
+    "position": "static",
+    "maxW": "370.8px",
+    "maxH": "823.5px"
+   },
+   "foot": {
+    "cls": "dlg-addfoot",
+    "bbox": {
+     "x": 34.59375,
+     "y": 843,
+     "w": 342.796875,
+     "h": 72,
+     "right": 377.390625,
+     "bottom": 915
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "sheetCls": "sheet tall wide",
+   "gearEmpty": 95
+  },
+  "font13": {
+   "count": 95,
+   "full": 95,
+   "minRowH": 52,
+   "chip": {
+    "cls": "dlg-cats",
+    "bbox": {
+     "x": 34.59375,
+     "y": 280,
+     "w": 342.796875,
+     "h": 52,
+     "right": 377.390625,
+     "bottom": 332
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "catH": 48,
+   "dlg": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 20.59375,
+     "y": 155,
+     "w": 370.796875,
+     "h": 760,
+     "right": 391.390625,
+     "bottom": 915
+    },
+    "position": "static",
+    "maxW": "370.8px",
+    "maxH": "823.5px"
+   },
+   "foot": {
+    "cls": "dlg-addfoot",
+    "bbox": {
+     "x": 34.59375,
+     "y": 838.6875,
+     "w": 342.796875,
+     "h": 76.3125,
+     "right": 377.390625,
+     "bottom": 915
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "sheetCls": "sheet tall wide",
+   "gearEmpty": 95
+  },
+  "settings": {
+   "sheet": "sheet tall",
+   "text": "Chart settings\nSimbol\nBaris status\nSkala\nKanvas\nTrading\nAlerts\nCANDLE\nWarnai bar berdasarkan penutupan sebelumnya\nBadan\nBatas-Batas\nSumbu\nPreset candle\nWhite / Pink\nWhite / Blue\nClassic\nWhite / Magenta\nMono\nBlack Blue / White\nMODIFIKASI DATA\nPresisi\nBawaan\n0 desimal\n1 desimal\n2 desimal\n3 desimal\n4 desimal\n5 desimal\n6 desimal\nZona waktu\nLokal (HP)\nUTC\nBawaan\nBatal\nOk"
+  }
+ },
+ "landscape-915x412": {
+  "normal": {
+   "count": 95,
+   "full": 95,
+   "minRowH": 52.671875,
+   "chip": {
+    "cls": "dlg-cats",
+    "bbox": {
+     "x": 295,
+     "y": 159.84375,
+     "w": 690,
+     "h": 52,
+     "right": 985,
+     "bottom": 211.84375
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "catH": 48,
+   "dlg": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 280,
+     "y": 28.84375,
+     "w": 720,
+     "h": 519.296875,
+     "right": 1000,
+     "bottom": 548.140625
+    },
+    "position": "static",
+    "maxW": "720px",
+    "maxH": "519.3px"
+   },
+   "foot": {
+    "cls": "dlg-addfoot",
+    "bbox": {
+     "x": 295,
+     "y": 475.140625,
+     "w": 690,
+     "h": 72,
+     "right": 985,
+     "bottom": 547.140625
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "sheetCls": "sheet tall wide",
+   "gearEmpty": 95
+  },
+  "font13": {
+   "count": 95,
+   "full": 95,
+   "minRowH": 64.890625,
+   "chip": {
+    "cls": "dlg-cats",
+    "bbox": {
+     "x": 295,
+     "y": 159.84375,
+     "w": 690,
+     "h": 52,
+     "right": 985,
+     "bottom": 211.84375
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "catH": 48,
+   "dlg": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 280,
+     "y": 28.84375,
+     "w": 720,
+     "h": 519.296875,
+     "right": 1000,
+     "bottom": 548.140625
+    },
+    "position": "static",
+    "maxW": "720px",
+    "maxH": "519.3px"
+   },
+   "foot": {
+    "cls": "dlg-addfoot",
+    "bbox": {
+     "x": 295,
+     "y": 470.828125,
+     "w": 690,
+     "h": 76.3125,
+     "right": 985,
+     "bottom": 547.140625
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "sheetCls": "sheet tall wide",
+   "gearEmpty": 95
+  },
+  "settings": {
+   "sheet": "sheet tall",
+   "text": "Chart settings\nSimbol\nBaris status\nSkala\nKanvas\nTrading\nAlerts\nCANDLE\nWarnai bar berdasarkan penutupan sebelumnya\nBadan\nBatas-Batas\nSumbu\nPreset candle\nWhite / Pink\nWhite / Blue\nClassic\nWhite / Magenta\nMono\nBlack Blue / White\nMODIFIKASI DATA\nPresisi\nBawaan\n0 desimal\n1 desimal\n2 desimal\n3 desimal\n4 desimal\n5 desimal\n6 desimal\nZona waktu\nLokal (HP)\nUTC\nBawaan\nBatal\nOk"
+  }
+ },
+ "desktop-1440x900": {
+  "normal": {
+   "count": 95,
+   "full": 95,
+   "minRowH": 52.671875,
+   "chip": {
+    "cls": "dlg-cats",
+    "bbox": {
+     "x": 375,
+     "y": 256,
+     "w": 690,
+     "h": 52,
+     "right": 1065,
+     "bottom": 308
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "catH": 48,
+   "dlg": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 360,
+     "y": 125,
+     "w": 720,
+     "h": 650,
+     "right": 1080,
+     "bottom": 775
+    },
+    "position": "static",
+    "maxW": "720px",
+    "maxH": "810px"
+   },
+   "foot": {
+    "cls": "dlg-addfoot",
+    "bbox": {
+     "x": 375,
+     "y": 702,
+     "w": 690,
+     "h": 72,
+     "right": 1065,
+     "bottom": 774
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "sheetCls": "sheet tall wide",
+   "gearEmpty": 95
+  },
+  "font13": {
+   "count": 95,
+   "full": 95,
+   "minRowH": 64.890625,
+   "chip": {
+    "cls": "dlg-cats",
+    "bbox": {
+     "x": 375,
+     "y": 256,
+     "w": 690,
+     "h": 52,
+     "right": 1065,
+     "bottom": 308
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "catH": 48,
+   "dlg": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 360,
+     "y": 125,
+     "w": 720,
+     "h": 650,
+     "right": 1080,
+     "bottom": 775
+    },
+    "position": "static",
+    "maxW": "720px",
+    "maxH": "810px"
+   },
+   "foot": {
+    "cls": "dlg-addfoot",
+    "bbox": {
+     "x": 375,
+     "y": 697.6875,
+     "w": 690,
+     "h": 76.3125,
+     "right": 1065,
+     "bottom": 774
+    },
+    "position": "sticky",
+    "maxW": "none",
+    "maxH": "none"
+   },
+   "sheetCls": "sheet tall wide",
+   "gearEmpty": 95
+  },
+  "settings": {
+   "sheet": "sheet tall",
+   "text": "Chart settings\nSimbol\nBaris status\nSkala\nKanvas\nTrading\nAlerts\nCANDLE\nWarnai bar berdasarkan penutupan sebelumnya\nBadan\nBatas-Batas\nSumbu\nPreset candle\nWhite / Pink\nWhite / Blue\nClassic\nWhite / Magenta\nMono\nBlack Blue / White\nMODIFIKASI DATA\nPresisi\nBawaan\n0 desimal\n1 desimal\n2 desimal\n3 desimal\n4 desimal\n5 desimal\n6 desimal\nZona waktu\nLokal (HP)\nUTC\nBawaan\nBatal\nOk"
+  }
+ }
+}
