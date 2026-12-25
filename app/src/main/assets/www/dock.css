@@ -530,3 +530,36 @@ html:not([data-layout=laptop]) .pt-ava{background:rgba(41,98,255,.9)!important;b
 /* v40: pill .sym32, logo laptop sembunyi. */
 .sym{height:32px!important;max-height:32px!important}
 html[data-layout=laptop] .legend .lg-logo{display:none!important}
+
+/* v41: pill laptop32, legend title scroll. */
+html[data-layout=laptop] .sym{height:32px!important;max-height:32px!important}
+.legend .lg-title{overflow:hidden!important}
+
+/* v42: sym computed32. */
+html .sym,html[data-layout=laptop] .sym{height:32px!important;min-height:32px!important;max-height:32px!important;overflow:hidden!important}
+
+/* v43: timpa selector persis pill38. */
+html[data-layout=laptop] .lt-top .sym{height:32px!important;min-height:32px!important;max-height:32px!important}
+
+/* v47: legend title h28, strip width auto. */
+html .legend,html .legend .lg-title{height:28px!important;max-height:28px!important;overflow:hidden!important}
+html .scales{width:auto!important;min-width:146px}
+
+/* v48: strip padding0 width155, legend line20. */
+html .scales{padding:0!important;width:155px!important;min-width:155px!important}
+html .legend .lg-title{line-height:20px!important;font-size:15px!important}
+
+/* v49: strip portrait162 laptop155, title line18. */
+html:not([data-layout=laptop]) .scales{width:162px!important;min-width:162px!important}
+html .legend .lg-title{line-height:18px!important}
+
+/* v50 Verllya solo: logo legend terlihat, title tidak kepotong, strip selebar isi. */
+html .legend{height:28px!important;max-height:28px!important;overflow:visible!important;align-items:center!important}
+html .legend .lg-title{display:flex!important;align-items:center!important;gap:6px!important;height:28px!important;max-height:28px!important;line-height:18px!important;font-size:14px!important;overflow:visible!important;white-space:nowrap!important}
+html .legend .lg-logo{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;width:24px!important;height:24px!important;border-radius:8px!important;background:linear-gradient(145deg,#2962ff,#7c4dff)!important;color:#fff!important;font-size:13px!important;font-weight:700!important;line-height:1!important;box-shadow:0 4px 14px rgba(41,98,255,.28)!important}
+html .legend .dot{flex:none!important}
+html .scales{width:max-content!important;min-width:155px!important;max-width:calc(100vw - 16px)!important;padding:8px!important;box-sizing:border-box!important}
+html:not([data-layout=laptop]) .scales{min-width:162px!important}
+html[data-layout=laptop] .legend .lg-logo{display:inline-flex!important}
+html .legend{padding-left:8px!important;box-sizing:border-box!important}
+html .legend .lg-logo{min-width:24px!important;min-height:24px!important;max-height:24px!important}
