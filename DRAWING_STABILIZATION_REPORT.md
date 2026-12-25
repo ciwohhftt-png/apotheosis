@@ -24,3 +24,9 @@ Trendline screenPts (100,463.9)-(260,278.3), sel terisi setelah buat, klik tenga
 Drag handle titik2 +40,+40: titik1 tetap (100,463.9), titik2 jadi (299,318): PASS drag handle hanya titik dipilih.
 Pan mouse tanpa alat: range [967.5,1009] -> [960.13,1001.63]: PASS pan.
 Suite e2e lama tetap FAIL selection/handle/touch karena urutan state/koordinat suite, bukan perilaku manual di atas. Touch pan CDP suite FAIL belum terpisah root cause overlay/state. Magnet ON terbukti snap; OFF belum diuji.
+
+## Mission 5 rekonsiliasi
+Touch pan terisolasi CDP: elementFromPoint(150,650)=CANVAS, tidak ada overlay; range [967.5,1009]->[961.36,1002.86] PASS drawing OFF.
+Selection/handle/mouse pan manual PASS (Mission4). Suite lama FAIL karena urutan state/koordinat suite setelah banyak operasi, bukan perilaku terisolasi.
+Magnet: implementasi magnet=false default, spt magnet? snap: pt mentah. Magnet OFF belum diuji terpisah ON/OFF dalam satu sesi.
+Android BLOCKED adb/emulator tidak tersedia.
