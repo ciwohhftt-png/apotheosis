@@ -18,3 +18,9 @@ Perlu perbaiki geometri test ke pane top aktual + buka tray sebelum Undo, lalu r
 Klik (124,466) tersimpan render (124.0,432.3); klik (288,233) render (288.0,216.2). Selisih Y magnet snap ke harga O/H/L/C bar terdekat (drawview snap, SNAP_PX), X snap pusat bar. Ekspektasi test <0.8px tidak valid saat magnet aktif.
 Undo setelah tray dibuka via tombol Drawing tools: rect 249,805,38x48 display flex, disabled saat kosong. Di suite D3 tray sudah tertutup sehingga tidak visible.
 Status: PASS geometri/trendline/tray terlihat; FAIL selection/handle/pan sentuh di suite; BLOCKED Android device/emulator.
+
+## Mission 4 bukti manual Playwright
+Trendline screenPts (100,463.9)-(260,278.3), sel terisi setelah buat, klik tengah (180,371.1) sel tetap objek sama: PASS selection.
+Drag handle titik2 +40,+40: titik1 tetap (100,463.9), titik2 jadi (299,318): PASS drag handle hanya titik dipilih.
+Pan mouse tanpa alat: range [967.5,1009] -> [960.13,1001.63]: PASS pan.
+Suite e2e lama tetap FAIL selection/handle/touch karena urutan state/koordinat suite, bukan perilaku manual di atas. Touch pan CDP suite FAIL belum terpisah root cause overlay/state. Magnet ON terbukti snap; OFF belum diuji.
