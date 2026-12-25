@@ -1,0 +1,3955 @@
+{
+  "geometry": {
+    "portrait-412x915/normal": {
+      "inner": [
+        412,
+        915
+      ],
+      "layout": "phone",
+      "pointerCoarse": true,
+      "scales": {
+        "cls": "scales",
+        "bbox": {
+          "x": 176,
+          "y": 608,
+          "w": 162,
+          "h": 56,
+          "right": 338,
+          "bottom": 664
+        },
+        "display": "flex",
+        "position": "absolute",
+        "right": "74px",
+        "bottom": "36px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 162,
+        "clientW": 162,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 176,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 216,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 220,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 260,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 264,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 304,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "gear": {
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "display": "none"
+      },
+      "plot": {
+        "x": 0,
+        "y": 0,
+        "w": 412,
+        "h": 700,
+        "right": 412,
+        "bottom": 700
+      },
+      "axw": "66px",
+      "axis": {
+        "x": 346,
+        "y": 0,
+        "w": 66,
+        "h": 700,
+        "right": 412,
+        "bottom": 700
+      },
+      "gapToAxis": 8,
+      "legend": {
+        "x": 8,
+        "y": 74,
+        "w": 330,
+        "h": 28,
+        "right": 338,
+        "bottom": 102
+      },
+      "legendTitle": {
+        "t": "A BTCUSDT.P · 1h",
+        "bbox": {
+          "x": 8,
+          "y": 74,
+          "w": 330,
+          "h": 28,
+          "right": 338,
+          "bottom": 102
+        },
+        "scrollW": 330,
+        "clientW": 330,
+        "scrollH": 28,
+        "clientH": 28
+      },
+      "legendScroll": {
+        "scrollW": 330,
+        "clientW": 330,
+        "scrollH": 28,
+        "clientH": 28
+      },
+      "headerPill": {
+        "t": "BBTCUSDTKontrak Perpetual · BYBITBTCUSDT.P",
+        "bbox": {
+          "x": 52,
+          "y": 6,
+          "w": 168.1,
+          "h": 38.2,
+          "right": 220.1,
+          "bottom": 44.2
+        },
+        "scrollW": 166,
+        "clientW": 166
+      },
+      "ff": {
+        "x": 0,
+        "y": 756,
+        "w": 412,
+        "h": 56,
+        "right": 412,
+        "bottom": 812
+      },
+      "sel": {
+        "x": 0,
+        "y": 700,
+        "w": 412,
+        "h": 56,
+        "right": 412,
+        "bottom": 756
+      },
+      "sheet": null,
+      "sheetCls": null,
+      "inter": {
+        "scales_axis": 0,
+        "scales_legend": 0,
+        "scales_ff": 0,
+        "scales_sel": 0,
+        "scales_sheet": null,
+        "btns_axis": [
+          0,
+          0,
+          0
+        ],
+        "btns_usdt": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "usdt": [
+        {
+          "t": "BTCUSDT.P · 1h",
+          "cls": "",
+          "bbox": {
+            "x": 8,
+            "y": 78,
+            "w": 94.6,
+            "h": 18,
+            "right": 102.6,
+            "bottom": 96
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "tvmain",
+          "bbox": {
+            "x": 92,
+            "y": 11,
+            "w": 113.1,
+            "h": 16.7,
+            "right": 205.1,
+            "bottom": 27.7
+          }
+        },
+        {
+          "t": "USDT",
+          "cls": "pt-cur",
+          "bbox": {
+            "x": 308,
+            "y": 629.3,
+            "w": 30,
+            "h": 13.5,
+            "right": 338,
+            "bottom": 642.8
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 825,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 849
+          }
+        },
+        {
+          "t": "ETHUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 849,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 873
+          }
+        },
+        {
+          "t": "SOLUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 873,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 897
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 897,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 921
+          }
+        },
+        {
+          "t": "ETHUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 921,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 945
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 945,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 969
+          }
+        }
+      ],
+      "storedScale": "auto",
+      "apoKeys": [
+        "zoom",
+        "replay",
+        "feed",
+        "view",
+        "st",
+        "draw",
+        "markets",
+        "tickers",
+        "watch",
+        "lt",
+        "ranges",
+        "openMarket",
+        "setTf",
+        "setType",
+        "showPage",
+        "setRp",
+        "openIndicators",
+        "openIndSettings",
+        "openLayouts",
+        "openLink",
+        "openPaper",
+        "openScript",
+        "openBacktest",
+        "version",
+        "toggleFs",
+        "layoutMode",
+        "setLayout"
+      ],
+      "errs": []
+    },
+    "portrait-412x915/font13": {
+      "inner": [
+        412,
+        915
+      ],
+      "layout": "phone",
+      "pointerCoarse": true,
+      "scales": {
+        "cls": "scales",
+        "bbox": {
+          "x": 167.6,
+          "y": 608,
+          "w": 170.4,
+          "h": 56,
+          "right": 338,
+          "bottom": 664
+        },
+        "display": "flex",
+        "position": "absolute",
+        "right": "74px",
+        "bottom": "36px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 170,
+        "clientW": 170,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 167.6,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 207.6,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 211.6,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 251.6,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 255.6,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 295.6,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "gear": {
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "display": "none"
+      },
+      "plot": {
+        "x": 0,
+        "y": 0,
+        "w": 412,
+        "h": 700,
+        "right": 412,
+        "bottom": 700
+      },
+      "axw": "66px",
+      "axis": {
+        "x": 346,
+        "y": 0,
+        "w": 66,
+        "h": 700,
+        "right": 412,
+        "bottom": 700
+      },
+      "gapToAxis": 8,
+      "legend": {
+        "x": 8,
+        "y": 74,
+        "w": 330,
+        "h": 28,
+        "right": 338,
+        "bottom": 102
+      },
+      "legendTitle": {
+        "t": "A BTCUSDT.P · 1h",
+        "bbox": {
+          "x": 8,
+          "y": 74,
+          "w": 330,
+          "h": 28,
+          "right": 338,
+          "bottom": 102
+        },
+        "scrollW": 330,
+        "clientW": 330,
+        "scrollH": 28,
+        "clientH": 28
+      },
+      "legendScroll": {
+        "scrollW": 330,
+        "clientW": 330,
+        "scrollH": 28,
+        "clientH": 28
+      },
+      "headerPill": {
+        "t": "BBTCUSDTKontrak Perpetual · BYBITBTCUSDT.P",
+        "bbox": {
+          "x": 52,
+          "y": 6,
+          "w": 204.3,
+          "h": 46.6,
+          "right": 256.3,
+          "bottom": 52.6
+        },
+        "scrollW": 202,
+        "clientW": 202
+      },
+      "ff": {
+        "x": 0,
+        "y": 756,
+        "w": 412,
+        "h": 56,
+        "right": 412,
+        "bottom": 812
+      },
+      "sel": {
+        "x": 0,
+        "y": 700,
+        "w": 412,
+        "h": 56,
+        "right": 412,
+        "bottom": 756
+      },
+      "sheet": null,
+      "sheetCls": null,
+      "inter": {
+        "scales_axis": 0,
+        "scales_legend": 0,
+        "scales_ff": 0,
+        "scales_sel": 0,
+        "scales_sheet": null,
+        "btns_axis": [
+          0,
+          0,
+          0
+        ],
+        "btns_usdt": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "usdt": [
+        {
+          "t": "BTCUSDT.P · 1h",
+          "cls": "",
+          "bbox": {
+            "x": 8,
+            "y": 75,
+            "w": 122.9,
+            "h": 23,
+            "right": 130.9,
+            "bottom": 98
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "tvmain",
+          "bbox": {
+            "x": 92,
+            "y": 11,
+            "w": 149.3,
+            "h": 21.7,
+            "right": 241.3,
+            "bottom": 32.7
+          }
+        },
+        {
+          "t": "USDT",
+          "cls": "pt-cur",
+          "bbox": {
+            "x": 299.6,
+            "y": 627.2,
+            "w": 38.4,
+            "h": 17.5,
+            "right": 338,
+            "bottom": 644.8
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 825,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 849
+          }
+        },
+        {
+          "t": "ETHUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 849,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 873
+          }
+        },
+        {
+          "t": "SOLUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 873,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 897
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 897,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 921
+          }
+        },
+        {
+          "t": "ETHUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 921,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 945
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 945,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 969
+          }
+        }
+      ],
+      "storedScale": "auto",
+      "apoKeys": [
+        "zoom",
+        "replay",
+        "feed",
+        "view",
+        "st",
+        "draw",
+        "markets",
+        "tickers",
+        "watch",
+        "lt",
+        "ranges",
+        "openMarket",
+        "setTf",
+        "setType",
+        "showPage",
+        "setRp",
+        "openIndicators",
+        "openIndSettings",
+        "openLayouts",
+        "openLink",
+        "openPaper",
+        "openScript",
+        "openBacktest",
+        "version",
+        "toggleFs",
+        "layoutMode",
+        "setLayout"
+      ],
+      "errs": []
+    },
+    "landscape-915x412/normal": {
+      "inner": [
+        1280,
+        577
+      ],
+      "layout": "laptop",
+      "pointerCoarse": true,
+      "scales": {
+        "cls": "scales open",
+        "bbox": {
+          "x": 1126,
+          "y": 522,
+          "w": 146,
+          "h": 56,
+          "right": 1272,
+          "bottom": 578
+        },
+        "display": "flex",
+        "position": "static",
+        "right": "296px",
+        "bottom": "30px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 155,
+        "clientW": 146,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 1126,
+            "y": 530,
+            "w": 40,
+            "h": 40,
+            "right": 1166,
+            "bottom": 570
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 1166,
+            "y": 530,
+            "w": 40,
+            "h": 40,
+            "right": 1206,
+            "bottom": 570
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 1206,
+            "y": 530,
+            "w": 40,
+            "h": 40,
+            "right": 1246,
+            "bottom": 570
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "gear": {
+        "bbox": {
+          "x": 1246,
+          "y": 537,
+          "w": 26,
+          "h": 26,
+          "right": 1272,
+          "bottom": 563
+        },
+        "display": "flex"
+      },
+      "plot": {
+        "x": 56,
+        "y": 44,
+        "w": 1176,
+        "h": 476,
+        "right": 1232,
+        "bottom": 520
+      },
+      "axw": "66px",
+      "axis": {
+        "x": 1166,
+        "y": 44,
+        "w": 66,
+        "h": 476,
+        "right": 1232,
+        "bottom": 520
+      },
+      "gapToAxis": -106,
+      "legend": {
+        "x": 70,
+        "y": 54,
+        "w": 1000,
+        "h": 28,
+        "right": 1070,
+        "bottom": 82
+      },
+      "legendTitle": {
+        "t": "A BTCUSDT.P · 1h",
+        "bbox": {
+          "x": 70,
+          "y": 54,
+          "w": 1000,
+          "h": 28,
+          "right": 1070,
+          "bottom": 82
+        },
+        "scrollW": 1000,
+        "clientW": 1000,
+        "scrollH": 30,
+        "clientH": 28
+      },
+      "legendScroll": {
+        "scrollW": 1000,
+        "clientW": 1000,
+        "scrollH": 42,
+        "clientH": 28
+      },
+      "headerPill": {
+        "t": "BBTCUSDTKontrak Perpetual · BYBITBTCUSDT.P",
+        "bbox": {
+          "x": 57,
+          "y": 3,
+          "w": 125.6,
+          "h": 38,
+          "right": 182.6,
+          "bottom": 41
+        },
+        "scrollW": 126,
+        "clientW": 126
+      },
+      "ff": {
+        "x": 0,
+        "y": 44,
+        "w": 52,
+        "h": 248,
+        "right": 52,
+        "bottom": 292
+      },
+      "sel": {
+        "x": 0,
+        "y": 287,
+        "w": 52,
+        "h": 248,
+        "right": 52,
+        "bottom": 535
+      },
+      "sheet": null,
+      "sheetCls": null,
+      "inter": {
+        "scales_axis": 0,
+        "scales_legend": 0,
+        "scales_ff": 0,
+        "scales_sel": 0,
+        "scales_sheet": null,
+        "btns_axis": [
+          0,
+          0,
+          0
+        ],
+        "btns_usdt": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "usdt": [
+        {
+          "t": "BTCUSDT.P · 1h",
+          "cls": "",
+          "bbox": {
+            "x": 80,
+            "y": 55,
+            "w": 109.1,
+            "h": 26,
+            "right": 189.1,
+            "bottom": 81
+          }
+        },
+        {
+          "t": "BTCUSDT.P",
+          "cls": "tvshort",
+          "bbox": {
+            "x": 95,
+            "y": 14.3,
+            "w": 73.6,
+            "h": 15.4,
+            "right": 168.6,
+            "bottom": 29.7
+          }
+        }
+      ],
+      "storedScale": "auto",
+      "apoKeys": [
+        "zoom",
+        "replay",
+        "feed",
+        "view",
+        "st",
+        "draw",
+        "markets",
+        "tickers",
+        "watch",
+        "lt",
+        "ranges",
+        "openMarket",
+        "setTf",
+        "setType",
+        "showPage",
+        "setRp",
+        "openIndicators",
+        "openIndSettings",
+        "openLayouts",
+        "openLink",
+        "openPaper",
+        "openScript",
+        "openBacktest",
+        "version",
+        "toggleFs",
+        "layoutMode",
+        "setLayout"
+      ],
+      "errs": []
+    },
+    "landscape-915x412/font13": {
+      "inner": [
+        1280,
+        577
+      ],
+      "layout": "laptop",
+      "pointerCoarse": true,
+      "scales": {
+        "cls": "scales open",
+        "bbox": {
+          "x": 1126,
+          "y": 522,
+          "w": 146,
+          "h": 56,
+          "right": 1272,
+          "bottom": 578
+        },
+        "display": "flex",
+        "position": "static",
+        "right": "296px",
+        "bottom": "30px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 155,
+        "clientW": 146,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 1126,
+            "y": 530,
+            "w": 40,
+            "h": 40,
+            "right": 1166,
+            "bottom": 570
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 1166,
+            "y": 530,
+            "w": 40,
+            "h": 40,
+            "right": 1206,
+            "bottom": 570
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 1206,
+            "y": 530,
+            "w": 40,
+            "h": 40,
+            "right": 1246,
+            "bottom": 570
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "gear": {
+        "bbox": {
+          "x": 1246,
+          "y": 537,
+          "w": 26,
+          "h": 26,
+          "right": 1272,
+          "bottom": 563
+        },
+        "display": "flex"
+      },
+      "plot": {
+        "x": 56,
+        "y": 44,
+        "w": 1176,
+        "h": 476,
+        "right": 1232,
+        "bottom": 520
+      },
+      "axw": "66px",
+      "axis": {
+        "x": 1166,
+        "y": 44,
+        "w": 66,
+        "h": 476,
+        "right": 1232,
+        "bottom": 520
+      },
+      "gapToAxis": -106,
+      "legend": {
+        "x": 70,
+        "y": 54,
+        "w": 1000,
+        "h": 28,
+        "right": 1070,
+        "bottom": 82
+      },
+      "legendTitle": {
+        "t": "A BTCUSDT.P · 1h",
+        "bbox": {
+          "x": 70,
+          "y": 54,
+          "w": 1000,
+          "h": 28,
+          "right": 1070,
+          "bottom": 82
+        },
+        "scrollW": 1000,
+        "clientW": 1000,
+        "scrollH": 30,
+        "clientH": 28
+      },
+      "legendScroll": {
+        "scrollW": 1000,
+        "clientW": 1000,
+        "scrollH": 42,
+        "clientH": 28
+      },
+      "headerPill": {
+        "t": "BBTCUSDTKontrak Perpetual · BYBITBTCUSDT.P",
+        "bbox": {
+          "x": 57,
+          "y": 3,
+          "w": 147.7,
+          "h": 38,
+          "right": 204.7,
+          "bottom": 41
+        },
+        "scrollW": 148,
+        "clientW": 148
+      },
+      "ff": {
+        "x": 0,
+        "y": 44,
+        "w": 52,
+        "h": 248,
+        "right": 52,
+        "bottom": 292
+      },
+      "sel": {
+        "x": 0,
+        "y": 287,
+        "w": 52,
+        "h": 248,
+        "right": 52,
+        "bottom": 535
+      },
+      "sheet": null,
+      "sheetCls": null,
+      "inter": {
+        "scales_axis": 0,
+        "scales_legend": 0,
+        "scales_ff": 0,
+        "scales_sel": 0,
+        "scales_sheet": null,
+        "btns_axis": [
+          0,
+          0,
+          0
+        ],
+        "btns_usdt": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "usdt": [
+        {
+          "t": "BTCUSDT.P · 1h",
+          "cls": "",
+          "bbox": {
+            "x": 80,
+            "y": 55,
+            "w": 141.8,
+            "h": 26,
+            "right": 221.8,
+            "bottom": 81
+          }
+        },
+        {
+          "t": "BTCUSDT.P",
+          "cls": "tvshort",
+          "bbox": {
+            "x": 95,
+            "y": 12,
+            "w": 95.7,
+            "h": 20,
+            "right": 190.7,
+            "bottom": 32
+          }
+        }
+      ],
+      "storedScale": "auto",
+      "apoKeys": [
+        "zoom",
+        "replay",
+        "feed",
+        "view",
+        "st",
+        "draw",
+        "markets",
+        "tickers",
+        "watch",
+        "lt",
+        "ranges",
+        "openMarket",
+        "setTf",
+        "setType",
+        "showPage",
+        "setRp",
+        "openIndicators",
+        "openIndSettings",
+        "openLayouts",
+        "openLink",
+        "openPaper",
+        "openScript",
+        "openBacktest",
+        "version",
+        "toggleFs",
+        "layoutMode",
+        "setLayout"
+      ],
+      "errs": []
+    },
+    "desktop-1440x900/normal": {
+      "inner": [
+        1440,
+        900
+      ],
+      "layout": "laptop",
+      "pointerCoarse": false,
+      "scales": {
+        "cls": "scales open",
+        "bbox": {
+          "x": 1286,
+          "y": 855,
+          "w": 146,
+          "h": 56,
+          "right": 1432,
+          "bottom": 911
+        },
+        "display": "flex",
+        "position": "static",
+        "right": "296px",
+        "bottom": "30px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 155,
+        "clientW": 146,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 1286,
+            "y": 863,
+            "w": 40,
+            "h": 40,
+            "right": 1326,
+            "bottom": 903
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 1326,
+            "y": 863,
+            "w": 40,
+            "h": 40,
+            "right": 1366,
+            "bottom": 903
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 1366,
+            "y": 863,
+            "w": 40,
+            "h": 40,
+            "right": 1406,
+            "bottom": 903
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "gear": {
+        "bbox": {
+          "x": 1406,
+          "y": 870,
+          "w": 26,
+          "h": 26,
+          "right": 1432,
+          "bottom": 896
+        },
+        "display": "flex"
+      },
+      "plot": {
+        "x": 56,
+        "y": 44,
+        "w": 1336,
+        "h": 818,
+        "right": 1392,
+        "bottom": 862
+      },
+      "axw": "66px",
+      "axis": {
+        "x": 1326,
+        "y": 44,
+        "w": 66,
+        "h": 818,
+        "right": 1392,
+        "bottom": 862
+      },
+      "gapToAxis": -106,
+      "legend": {
+        "x": 70,
+        "y": 54,
+        "w": 1160,
+        "h": 28,
+        "right": 1230,
+        "bottom": 82
+      },
+      "legendTitle": {
+        "t": "A BTCUSDT.P · 1h",
+        "bbox": {
+          "x": 70,
+          "y": 54,
+          "w": 1160,
+          "h": 28,
+          "right": 1230,
+          "bottom": 82
+        },
+        "scrollW": 1160,
+        "clientW": 1160,
+        "scrollH": 30,
+        "clientH": 28
+      },
+      "legendScroll": {
+        "scrollW": 1160,
+        "clientW": 1160,
+        "scrollH": 42,
+        "clientH": 28
+      },
+      "headerPill": {
+        "t": "BBTCUSDTKontrak Perpetual · BYBITBTCUSDT.P",
+        "bbox": {
+          "x": 41,
+          "y": 3,
+          "w": 125.6,
+          "h": 38,
+          "right": 166.6,
+          "bottom": 41
+        },
+        "scrollW": 126,
+        "clientW": 126
+      },
+      "ff": {
+        "x": 0,
+        "y": 44,
+        "w": 56,
+        "h": 410,
+        "right": 56,
+        "bottom": 454
+      },
+      "sel": {
+        "x": 0,
+        "y": 448,
+        "w": 56,
+        "h": 410,
+        "right": 56,
+        "bottom": 858
+      },
+      "sheet": null,
+      "sheetCls": null,
+      "inter": {
+        "scales_axis": 462,
+        "scales_legend": 0,
+        "scales_ff": 0,
+        "scales_sel": 0,
+        "scales_sheet": null,
+        "btns_axis": [
+          0,
+          0,
+          0
+        ],
+        "btns_usdt": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "usdt": [
+        {
+          "t": "BTCUSDT.P · 1h",
+          "cls": "",
+          "bbox": {
+            "x": 80,
+            "y": 55,
+            "w": 109.1,
+            "h": 26,
+            "right": 189.1,
+            "bottom": 81
+          }
+        },
+        {
+          "t": "BTCUSDT.P",
+          "cls": "tvshort",
+          "bbox": {
+            "x": 79,
+            "y": 14.3,
+            "w": 73.6,
+            "h": 15.4,
+            "right": 152.6,
+            "bottom": 29.7
+          }
+        }
+      ],
+      "storedScale": "auto",
+      "apoKeys": [
+        "zoom",
+        "replay",
+        "feed",
+        "view",
+        "st",
+        "draw",
+        "markets",
+        "tickers",
+        "watch",
+        "lt",
+        "ranges",
+        "openMarket",
+        "setTf",
+        "setType",
+        "showPage",
+        "setRp",
+        "openIndicators",
+        "openIndSettings",
+        "openLayouts",
+        "openLink",
+        "openPaper",
+        "openScript",
+        "openBacktest",
+        "version",
+        "toggleFs",
+        "layoutMode",
+        "setLayout"
+      ],
+      "errs": []
+    },
+    "desktop-1440x900/font13": {
+      "inner": [
+        1440,
+        900
+      ],
+      "layout": "laptop",
+      "pointerCoarse": false,
+      "scales": {
+        "cls": "scales open",
+        "bbox": {
+          "x": 1286,
+          "y": 855,
+          "w": 146,
+          "h": 56,
+          "right": 1432,
+          "bottom": 911
+        },
+        "display": "flex",
+        "position": "static",
+        "right": "296px",
+        "bottom": "30px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 155,
+        "clientW": 146,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 1286,
+            "y": 863,
+            "w": 40,
+            "h": 40,
+            "right": 1326,
+            "bottom": 903
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 1326,
+            "y": 863,
+            "w": 40,
+            "h": 40,
+            "right": 1366,
+            "bottom": 903
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 1366,
+            "y": 863,
+            "w": 40,
+            "h": 40,
+            "right": 1406,
+            "bottom": 903
+          },
+          "display": "block",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "gear": {
+        "bbox": {
+          "x": 1406,
+          "y": 870,
+          "w": 26,
+          "h": 26,
+          "right": 1432,
+          "bottom": 896
+        },
+        "display": "flex"
+      },
+      "plot": {
+        "x": 56,
+        "y": 44,
+        "w": 1336,
+        "h": 818,
+        "right": 1392,
+        "bottom": 862
+      },
+      "axw": "66px",
+      "axis": {
+        "x": 1326,
+        "y": 44,
+        "w": 66,
+        "h": 818,
+        "right": 1392,
+        "bottom": 862
+      },
+      "gapToAxis": -106,
+      "legend": {
+        "x": 70,
+        "y": 54,
+        "w": 1160,
+        "h": 28,
+        "right": 1230,
+        "bottom": 82
+      },
+      "legendTitle": {
+        "t": "A BTCUSDT.P · 1h",
+        "bbox": {
+          "x": 70,
+          "y": 54,
+          "w": 1160,
+          "h": 28,
+          "right": 1230,
+          "bottom": 82
+        },
+        "scrollW": 1160,
+        "clientW": 1160,
+        "scrollH": 30,
+        "clientH": 28
+      },
+      "legendScroll": {
+        "scrollW": 1160,
+        "clientW": 1160,
+        "scrollH": 42,
+        "clientH": 28
+      },
+      "headerPill": {
+        "t": "BBTCUSDTKontrak Perpetual · BYBITBTCUSDT.P",
+        "bbox": {
+          "x": 41,
+          "y": 3,
+          "w": 147.7,
+          "h": 38,
+          "right": 188.7,
+          "bottom": 41
+        },
+        "scrollW": 148,
+        "clientW": 148
+      },
+      "ff": {
+        "x": 0,
+        "y": 44,
+        "w": 56,
+        "h": 410,
+        "right": 56,
+        "bottom": 454
+      },
+      "sel": {
+        "x": 0,
+        "y": 448,
+        "w": 56,
+        "h": 410,
+        "right": 56,
+        "bottom": 858
+      },
+      "sheet": null,
+      "sheetCls": null,
+      "inter": {
+        "scales_axis": 462,
+        "scales_legend": 0,
+        "scales_ff": 0,
+        "scales_sel": 0,
+        "scales_sheet": null,
+        "btns_axis": [
+          0,
+          0,
+          0
+        ],
+        "btns_usdt": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "usdt": [
+        {
+          "t": "BTCUSDT.P · 1h",
+          "cls": "",
+          "bbox": {
+            "x": 80,
+            "y": 55,
+            "w": 141.8,
+            "h": 26,
+            "right": 221.8,
+            "bottom": 81
+          }
+        },
+        {
+          "t": "BTCUSDT.P",
+          "cls": "tvshort",
+          "bbox": {
+            "x": 79,
+            "y": 12,
+            "w": 95.7,
+            "h": 20,
+            "right": 174.7,
+            "bottom": 32
+          }
+        }
+      ],
+      "storedScale": "auto",
+      "apoKeys": [
+        "zoom",
+        "replay",
+        "feed",
+        "view",
+        "st",
+        "draw",
+        "markets",
+        "tickers",
+        "watch",
+        "lt",
+        "ranges",
+        "openMarket",
+        "setTf",
+        "setType",
+        "showPage",
+        "setRp",
+        "openIndicators",
+        "openIndSettings",
+        "openLayouts",
+        "openLink",
+        "openPaper",
+        "openScript",
+        "openBacktest",
+        "version",
+        "toggleFs",
+        "layoutMode",
+        "setLayout"
+      ],
+      "errs": []
+    },
+    "long/normal": {
+      "inner": [
+        412,
+        915
+      ],
+      "layout": "phone",
+      "pointerCoarse": true,
+      "scales": {
+        "cls": "scales",
+        "bbox": {
+          "x": 170,
+          "y": 608,
+          "w": 162,
+          "h": 56,
+          "right": 332,
+          "bottom": 664
+        },
+        "display": "flex",
+        "position": "absolute",
+        "right": "80px",
+        "bottom": "36px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 162,
+        "clientW": 162,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 170,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 210,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 214,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 254,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 258,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 298,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "gear": {
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "display": "none"
+      },
+      "plot": {
+        "x": 0,
+        "y": 0,
+        "w": 412,
+        "h": 700,
+        "right": 412,
+        "bottom": 700
+      },
+      "axw": "72px",
+      "axis": {
+        "x": 340,
+        "y": 0,
+        "w": 72,
+        "h": 700,
+        "right": 412,
+        "bottom": 700
+      },
+      "gapToAxis": 8,
+      "legend": {
+        "x": 8,
+        "y": 74,
+        "w": 324,
+        "h": 28,
+        "right": 332,
+        "bottom": 102
+      },
+      "legendTitle": {
+        "t": "A 1000000PEPEUSDT.P · 1h",
+        "bbox": {
+          "x": 8,
+          "y": 74,
+          "w": 324,
+          "h": 28,
+          "right": 332,
+          "bottom": 102
+        },
+        "scrollW": 324,
+        "clientW": 324,
+        "scrollH": 28,
+        "clientH": 28
+      },
+      "legendScroll": {
+        "scrollW": 324,
+        "clientW": 324,
+        "scrollH": 28,
+        "clientH": 28
+      },
+      "headerPill": {
+        "t": "11000000PEPEUSDTKontrak Perpetual · BYBIT1000000PEPEUSDT.P",
+        "bbox": {
+          "x": 52,
+          "y": 6,
+          "w": 181.5,
+          "h": 38.2,
+          "right": 233.5,
+          "bottom": 44.2
+        },
+        "scrollW": 180,
+        "clientW": 180
+      },
+      "ff": {
+        "x": 0,
+        "y": 756,
+        "w": 412,
+        "h": 56,
+        "right": 412,
+        "bottom": 812
+      },
+      "sel": {
+        "x": 0,
+        "y": 700,
+        "w": 412,
+        "h": 56,
+        "right": 412,
+        "bottom": 756
+      },
+      "sheet": null,
+      "sheetCls": null,
+      "inter": {
+        "scales_axis": 0,
+        "scales_legend": 0,
+        "scales_ff": 0,
+        "scales_sel": 0,
+        "scales_sheet": null,
+        "btns_axis": [
+          0,
+          0,
+          0
+        ],
+        "btns_usdt": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "usdt": [
+        {
+          "t": "1000000PEPEUSDT.P · 1h",
+          "cls": "",
+          "bbox": {
+            "x": 8,
+            "y": 78,
+            "w": 153.2,
+            "h": 18,
+            "right": 161.2,
+            "bottom": 96
+          }
+        },
+        {
+          "t": "1000000PEPEUSDT",
+          "cls": "tvmain",
+          "bbox": {
+            "x": 92,
+            "y": 11,
+            "w": 126.5,
+            "h": 16.7,
+            "right": 218.5,
+            "bottom": 27.7
+          }
+        },
+        {
+          "t": "USDT",
+          "cls": "pt-cur",
+          "bbox": {
+            "x": 302,
+            "y": 629.3,
+            "w": 30,
+            "h": 13.5,
+            "right": 332,
+            "bottom": 642.8
+          }
+        },
+        {
+          "t": "1000000PEPEUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 825,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 849
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 849,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 873
+          }
+        },
+        {
+          "t": "ETHUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 873,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 897
+          }
+        },
+        {
+          "t": "SOLUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 897,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 921
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 921,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 945
+          }
+        },
+        {
+          "t": "ETHUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 945,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 969
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 969,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 993
+          }
+        }
+      ],
+      "storedScale": "auto",
+      "apoKeys": [
+        "zoom",
+        "replay",
+        "feed",
+        "view",
+        "st",
+        "draw",
+        "markets",
+        "tickers",
+        "watch",
+        "lt",
+        "ranges",
+        "openMarket",
+        "setTf",
+        "setType",
+        "showPage",
+        "setRp",
+        "openIndicators",
+        "openIndSettings",
+        "openLayouts",
+        "openLink",
+        "openPaper",
+        "openScript",
+        "openBacktest",
+        "version",
+        "toggleFs",
+        "layoutMode",
+        "setLayout"
+      ],
+      "errs": []
+    },
+    "long/font13": {
+      "inner": [
+        412,
+        915
+      ],
+      "layout": "phone",
+      "pointerCoarse": true,
+      "scales": {
+        "cls": "scales",
+        "bbox": {
+          "x": 161.6,
+          "y": 608,
+          "w": 170.4,
+          "h": 56,
+          "right": 332,
+          "bottom": 664
+        },
+        "display": "flex",
+        "position": "absolute",
+        "right": "80px",
+        "bottom": "36px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 170,
+        "clientW": 170,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 161.6,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 201.6,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 205.6,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 245.6,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 249.6,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 289.6,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "gear": {
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "display": "none"
+      },
+      "plot": {
+        "x": 0,
+        "y": 0,
+        "w": 412,
+        "h": 700,
+        "right": 412,
+        "bottom": 700
+      },
+      "axw": "72px",
+      "axis": {
+        "x": 340,
+        "y": 0,
+        "w": 72,
+        "h": 700,
+        "right": 412,
+        "bottom": 700
+      },
+      "gapToAxis": 8,
+      "legend": {
+        "x": 8,
+        "y": 74,
+        "w": 324,
+        "h": 28,
+        "right": 332,
+        "bottom": 102
+      },
+      "legendTitle": {
+        "t": "A 1000000PEPEUSDT.P · 1h",
+        "bbox": {
+          "x": 8,
+          "y": 74,
+          "w": 324,
+          "h": 28,
+          "right": 332,
+          "bottom": 102
+        },
+        "scrollW": 324,
+        "clientW": 324,
+        "scrollH": 28,
+        "clientH": 28
+      },
+      "legendScroll": {
+        "scrollW": 324,
+        "clientW": 324,
+        "scrollH": 28,
+        "clientH": 28
+      },
+      "headerPill": {
+        "t": "11000000PEPEUSDTKontrak Perpetual · BYBIT1000000PEPEUSDT.P",
+        "bbox": {
+          "x": 52,
+          "y": 6,
+          "w": 220.3,
+          "h": 46.6,
+          "right": 272.3,
+          "bottom": 52.6
+        },
+        "scrollW": 218,
+        "clientW": 218
+      },
+      "ff": {
+        "x": 0,
+        "y": 756,
+        "w": 412,
+        "h": 56,
+        "right": 412,
+        "bottom": 812
+      },
+      "sel": {
+        "x": 0,
+        "y": 700,
+        "w": 412,
+        "h": 56,
+        "right": 412,
+        "bottom": 756
+      },
+      "sheet": null,
+      "sheetCls": null,
+      "inter": {
+        "scales_axis": 0,
+        "scales_legend": 0,
+        "scales_ff": 0,
+        "scales_sel": 0,
+        "scales_sheet": null,
+        "btns_axis": [
+          0,
+          0,
+          0
+        ],
+        "btns_usdt": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "usdt": [
+        {
+          "t": "1000000PEPEUSDT.P · 1h",
+          "cls": "",
+          "bbox": {
+            "x": 8,
+            "y": 75,
+            "w": 199,
+            "h": 23,
+            "right": 207,
+            "bottom": 98
+          }
+        },
+        {
+          "t": "1000000PEPEUSDT",
+          "cls": "tvmain",
+          "bbox": {
+            "x": 92,
+            "y": 11,
+            "w": 165.3,
+            "h": 21.7,
+            "right": 257.3,
+            "bottom": 32.7
+          }
+        },
+        {
+          "t": "USDT",
+          "cls": "pt-cur",
+          "bbox": {
+            "x": 293.6,
+            "y": 627.2,
+            "w": 38.4,
+            "h": 17.5,
+            "right": 332,
+            "bottom": 644.8
+          }
+        },
+        {
+          "t": "1000000PEPEUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 825,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 849
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 849,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 873
+          }
+        },
+        {
+          "t": "ETHUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 873,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 897
+          }
+        },
+        {
+          "t": "SOLUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 897,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 921
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 921,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 945
+          }
+        },
+        {
+          "t": "ETHUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 945,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 969
+          }
+        },
+        {
+          "t": "BTCUSDT",
+          "cls": "ssym",
+          "bbox": {
+            "x": 16,
+            "y": 969,
+            "w": 70,
+            "h": 24,
+            "right": 86,
+            "bottom": 993
+          }
+        }
+      ],
+      "storedScale": "auto",
+      "apoKeys": [
+        "zoom",
+        "replay",
+        "feed",
+        "view",
+        "st",
+        "draw",
+        "markets",
+        "tickers",
+        "watch",
+        "lt",
+        "ranges",
+        "openMarket",
+        "setTf",
+        "setType",
+        "showPage",
+        "setRp",
+        "openIndicators",
+        "openIndSettings",
+        "openLayouts",
+        "openLink",
+        "openPaper",
+        "openScript",
+        "openBacktest",
+        "version",
+        "toggleFs",
+        "layoutMode",
+        "setLayout"
+      ],
+      "errs": []
+    }
+  },
+  "functions": {
+    "portrait": {
+      "seq": [
+        {
+          "label": "awal",
+          "storedScale": "auto",
+          "btns": [
+            {
+              "t": "A",
+              "dataS": "auto",
+              "cls": "sc on",
+              "aria": "true"
+            },
+            {
+              "t": "L",
+              "dataS": "log",
+              "cls": "sc",
+              "aria": "false"
+            },
+            {
+              "t": "%",
+              "dataS": "pct",
+              "cls": "sc",
+              "aria": "false"
+            }
+          ],
+          "apoKeys": [
+            "zoom",
+            "replay",
+            "feed",
+            "view",
+            "st",
+            "draw",
+            "markets",
+            "tickers",
+            "watch",
+            "lt",
+            "ranges",
+            "openMarket",
+            "setTf",
+            "setType",
+            "showPage",
+            "setRp",
+            "openIndicators",
+            "openIndSettings",
+            "openLayouts",
+            "openLink",
+            "openPaper",
+            "openScript",
+            "openBacktest",
+            "version",
+            "toggleFs",
+            "layoutMode",
+            "setLayout"
+          ]
+        },
+        {
+          "label": "klik log",
+          "storedScale": "log",
+          "btns": [
+            {
+              "t": "A",
+              "dataS": "auto",
+              "cls": "sc",
+              "aria": "false"
+            },
+            {
+              "t": "L",
+              "dataS": "log",
+              "cls": "sc on",
+              "aria": "true"
+            },
+            {
+              "t": "%",
+              "dataS": "pct",
+              "cls": "sc",
+              "aria": "false"
+            }
+          ],
+          "apoKeys": [
+            "zoom",
+            "replay",
+            "feed",
+            "view",
+            "st",
+            "draw",
+            "markets",
+            "tickers",
+            "watch",
+            "lt",
+            "ranges",
+            "openMarket",
+            "setTf",
+            "setType",
+            "showPage",
+            "setRp",
+            "openIndicators",
+            "openIndSettings",
+            "openLayouts",
+            "openLink",
+            "openPaper",
+            "openScript",
+            "openBacktest",
+            "version",
+            "toggleFs",
+            "layoutMode",
+            "setLayout"
+          ]
+        },
+        {
+          "label": "klik pct",
+          "storedScale": "pct",
+          "btns": [
+            {
+              "t": "A",
+              "dataS": "auto",
+              "cls": "sc",
+              "aria": "false"
+            },
+            {
+              "t": "L",
+              "dataS": "log",
+              "cls": "sc",
+              "aria": "false"
+            },
+            {
+              "t": "%",
+              "dataS": "pct",
+              "cls": "sc on",
+              "aria": "true"
+            }
+          ],
+          "apoKeys": [
+            "zoom",
+            "replay",
+            "feed",
+            "view",
+            "st",
+            "draw",
+            "markets",
+            "tickers",
+            "watch",
+            "lt",
+            "ranges",
+            "openMarket",
+            "setTf",
+            "setType",
+            "showPage",
+            "setRp",
+            "openIndicators",
+            "openIndSettings",
+            "openLayouts",
+            "openLink",
+            "openPaper",
+            "openScript",
+            "openBacktest",
+            "version",
+            "toggleFs",
+            "layoutMode",
+            "setLayout"
+          ]
+        },
+        {
+          "label": "klik auto",
+          "storedScale": "auto",
+          "btns": [
+            {
+              "t": "A",
+              "dataS": "auto",
+              "cls": "sc on",
+              "aria": "true"
+            },
+            {
+              "t": "L",
+              "dataS": "log",
+              "cls": "sc",
+              "aria": "false"
+            },
+            {
+              "t": "%",
+              "dataS": "pct",
+              "cls": "sc",
+              "aria": "false"
+            }
+          ],
+          "apoKeys": [
+            "zoom",
+            "replay",
+            "feed",
+            "view",
+            "st",
+            "draw",
+            "markets",
+            "tickers",
+            "watch",
+            "lt",
+            "ranges",
+            "openMarket",
+            "setTf",
+            "setType",
+            "showPage",
+            "setRp",
+            "openIndicators",
+            "openIndSettings",
+            "openLayouts",
+            "openLink",
+            "openPaper",
+            "openScript",
+            "openBacktest",
+            "version",
+            "toggleFs",
+            "layoutMode",
+            "setLayout"
+          ]
+        },
+        {
+          "label": "setelah drag sumbu manual",
+          "storedScale": "auto",
+          "btns": [
+            {
+              "t": "A",
+              "dataS": "auto",
+              "cls": "sc",
+              "aria": "true"
+            },
+            {
+              "t": "L",
+              "dataS": "log",
+              "cls": "sc",
+              "aria": "false"
+            },
+            {
+              "t": "%",
+              "dataS": "pct",
+              "cls": "sc",
+              "aria": "false"
+            }
+          ],
+          "apoKeys": [
+            "zoom",
+            "replay",
+            "feed",
+            "view",
+            "st",
+            "draw",
+            "markets",
+            "tickers",
+            "watch",
+            "lt",
+            "ranges",
+            "openMarket",
+            "setTf",
+            "setType",
+            "showPage",
+            "setRp",
+            "openIndicators",
+            "openIndSettings",
+            "openLayouts",
+            "openLink",
+            "openPaper",
+            "openScript",
+            "openBacktest",
+            "version",
+            "toggleFs",
+            "layoutMode",
+            "setLayout"
+          ]
+        },
+        {
+          "label": "klik A sesudah drag",
+          "storedScale": "auto",
+          "btns": [
+            {
+              "t": "A",
+              "dataS": "auto",
+              "cls": "sc on",
+              "aria": "true"
+            },
+            {
+              "t": "L",
+              "dataS": "log",
+              "cls": "sc",
+              "aria": "false"
+            },
+            {
+              "t": "%",
+              "dataS": "pct",
+              "cls": "sc",
+              "aria": "false"
+            }
+          ],
+          "apoKeys": [
+            "zoom",
+            "replay",
+            "feed",
+            "view",
+            "st",
+            "draw",
+            "markets",
+            "tickers",
+            "watch",
+            "lt",
+            "ranges",
+            "openMarket",
+            "setTf",
+            "setType",
+            "showPage",
+            "setRp",
+            "openIndicators",
+            "openIndSettings",
+            "openLayouts",
+            "openLink",
+            "openPaper",
+            "openScript",
+            "openBacktest",
+            "version",
+            "toggleFs",
+            "layoutMode",
+            "setLayout"
+          ]
+        },
+        {
+          "label": "reload sesudah log",
+          "storedScale": "auto",
+          "btns": [
+            {
+              "t": "A",
+              "dataS": "auto",
+              "cls": "sc on",
+              "aria": "true"
+            },
+            {
+              "t": "L",
+              "dataS": "log",
+              "cls": "sc",
+              "aria": "false"
+            },
+            {
+              "t": "%",
+              "dataS": "pct",
+              "cls": "sc",
+              "aria": "false"
+            }
+          ],
+          "apoKeys": [
+            "zoom",
+            "replay",
+            "feed",
+            "view",
+            "st",
+            "draw",
+            "markets",
+            "tickers",
+            "watch",
+            "lt",
+            "ranges",
+            "openMarket",
+            "setTf",
+            "setType",
+            "showPage",
+            "setRp",
+            "openIndicators",
+            "openIndSettings",
+            "openLayouts",
+            "openLink",
+            "openPaper",
+            "openScript",
+            "openBacktest",
+            "version",
+            "toggleFs",
+            "layoutMode",
+            "setLayout"
+          ]
+        }
+      ],
+      "axisDrag": {
+        "x": 379,
+        "y": 350,
+        "axw": 66,
+        "plot": {
+          "x": 0,
+          "y": 0,
+          "w": 412,
+          "h": 700
+        }
+      },
+      "jumpAfterDrag": {
+        "cls": "jump",
+        "title": "Atur ulang tampilan"
+      },
+      "errs": []
+    },
+    "idx": {
+      "seed": "idx",
+      "storedScale": "auto",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 176,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 216,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 220,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 260,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 264,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 304,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "scales": {
+        "cls": "scales",
+        "bbox": {
+          "x": 176,
+          "y": 608,
+          "w": 162,
+          "h": 56,
+          "right": 338,
+          "bottom": 664
+        },
+        "display": "flex",
+        "position": "absolute",
+        "right": "74px",
+        "bottom": "36px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 162,
+        "clientW": 162,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "errs": []
+    },
+    "invalid": {
+      "seed": "ngawur",
+      "storedScale": "auto",
+      "btns": [
+        {
+          "t": "A",
+          "dataS": "auto",
+          "cls": "sc on",
+          "aria": "true",
+          "bbox": {
+            "x": 176,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 216,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "L",
+          "dataS": "log",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 220,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 260,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        },
+        {
+          "t": "%",
+          "dataS": "pct",
+          "cls": "sc",
+          "aria": "false",
+          "bbox": {
+            "x": 264,
+            "y": 616,
+            "w": 40,
+            "h": 40,
+            "right": 304,
+            "bottom": 656
+          },
+          "display": "flex",
+          "radius": "50%",
+          "minW": "40px",
+          "minH": "40px",
+          "width": "40px",
+          "height": "40px",
+          "after": {
+            "content": "\"\"",
+            "position": "absolute",
+            "inset": "-4px",
+            "top": "-4px",
+            "right": "-4px",
+            "bottom": "-4px",
+            "left": "-4px",
+            "targetW": 48,
+            "targetH": 48
+          }
+        }
+      ],
+      "scales": {
+        "cls": "scales",
+        "bbox": {
+          "x": 176,
+          "y": 608,
+          "w": 162,
+          "h": 56,
+          "right": 338,
+          "bottom": 664
+        },
+        "display": "flex",
+        "position": "absolute",
+        "right": "74px",
+        "bottom": "36px",
+        "height": "56px",
+        "align": "center",
+        "scrollW": 162,
+        "clientW": 162,
+        "scrollH": 56,
+        "clientH": 56
+      },
+      "errs": []
+    },
+    "compare": {
+      "opened": null,
+      "rows": [],
+      "picked": null,
+      "chip": {
+        "chip": null,
+        "mode": null
+      },
+      "before": {
+        "storedScale": "auto",
+        "btns": [
+          [
+            "A",
+            "sc on"
+          ],
+          [
+            "L",
+            "sc"
+          ],
+          [
+            "%",
+            "sc"
+          ]
+        ]
+      },
+      "during": {
+        "storedScale": "auto",
+        "btns": [
+          [
+            "A",
+            "sc on"
+          ],
+          [
+            "L",
+            "sc"
+          ],
+          [
+            "%",
+            "sc"
+          ]
+        ]
+      },
+      "after": {
+        "storedScale": "auto",
+        "btns": [
+          [
+            "A",
+            "sc on"
+          ],
+          [
+            "L",
+            "sc"
+          ],
+          [
+            "%",
+            "sc"
+          ]
+        ]
+      },
+      "errs": []
+    }
+  },
+  "menus": {
+    "desktop-pointer": {
+      "menu": {
+        "cls": "lt-fly",
+        "bbox": {
+          "x": 702,
+          "y": 264,
+          "w": 256.6,
+          "h": 630,
+          "right": 958.6,
+          "bottom": 894
+        },
+        "count": 18,
+        "pointerCoarse": false,
+        "scrollH": 669,
+        "clientH": 628,
+        "items": [
+          {
+            "t": "Reset tampilan grafik",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Salin harga",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Tambah alert di harga ini",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Trade",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Rencana trade",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Tambah Indikator",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Bandingkan",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Tipe chart",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Interval",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Pengaturan",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Hapus semua gambar",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Cuplikan layar",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Jendela data",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Template indikator",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Pohon Objek",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Tambahkan peringatan",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Kunci semua gambar",
+            "h": 36,
+            "minH": "36px"
+          },
+          {
+            "t": "Sembunyikan semua gambar",
+            "h": 36,
+            "minH": "36px"
+          }
+        ]
+      },
+      "lastFocus": {
+        "idx": 17,
+        "t": "Sembunyikan semua gambar",
+        "bottom": 893,
+        "menuBottom": 894,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px"
+      },
+      "escClosed": true,
+      "errs": []
+    },
+    "desktop-coarse": {
+      "menu": {
+        "cls": "lt-fly",
+        "bbox": {
+          "x": 702,
+          "y": 264,
+          "w": 256.6,
+          "h": 630,
+          "right": 958.6,
+          "bottom": 894
+        },
+        "count": 18,
+        "pointerCoarse": true,
+        "scrollH": 885,
+        "clientH": 628,
+        "items": [
+          {
+            "t": "Reset tampilan grafik",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Salin harga",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tambah alert di harga ini",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Trade",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Rencana trade",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tambah Indikator",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Bandingkan",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tipe chart",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Interval",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Pengaturan",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Hapus semua gambar",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Cuplikan layar",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Jendela data",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Template indikator",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Pohon Objek",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tambahkan peringatan",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Kunci semua gambar",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Sembunyikan semua gambar",
+            "h": 48,
+            "minH": "48px"
+          }
+        ]
+      },
+      "lastFocus": null,
+      "escClosed": true,
+      "errs": []
+    },
+    "landscape-touch": {
+      "menu": {
+        "cls": "lt-fly",
+        "bbox": {
+          "x": 642,
+          "y": 168,
+          "w": 256.6,
+          "h": 403.2,
+          "right": 898.6,
+          "bottom": 571.2
+        },
+        "count": 18,
+        "pointerCoarse": true,
+        "scrollH": 885,
+        "clientH": 401,
+        "items": [
+          {
+            "t": "Reset tampilan grafik",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Salin harga",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tambah alert di harga ini",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Trade",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Rencana trade",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tambah Indikator",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Bandingkan",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tipe chart",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Interval",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Pengaturan",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Hapus semua gambar",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Cuplikan layar",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Jendela data",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Template indikator",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Pohon Objek",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tambahkan peringatan",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Kunci semua gambar",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Sembunyikan semua gambar",
+            "h": 48,
+            "minH": "48px"
+          }
+        ]
+      },
+      "lastFocus": null,
+      "escClosed": true,
+      "errs": []
+    },
+    "portrait-touch": {
+      "menu": {
+        "cls": "sheet",
+        "bbox": {
+          "x": 20.6,
+          "y": 228,
+          "w": 370.8,
+          "h": 687,
+          "right": 391.4,
+          "bottom": 915
+        },
+        "count": 14,
+        "pointerCoarse": true,
+        "scrollH": 686,
+        "clientH": 686,
+        "items": [
+          {
+            "t": "",
+            "h": 36,
+            "minH": "auto"
+          },
+          {
+            "t": "Tambah alert di harga ini",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Salin harga",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Trade",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Rencana trade",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tambah Indikator",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Bandingkan",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tipe chart",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Interval",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Jendela data",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Pengaturan chart",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Reset tampilan grafik",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Hapus semua gambar",
+            "h": 48,
+            "minH": "48px"
+          },
+          {
+            "t": "Tangkapan layar",
+            "h": 48,
+            "minH": "48px"
+          }
+        ]
+      },
+      "lastFocus": null,
+      "escClosed": true,
+      "errs": []
+    }
+  }
+}
