@@ -14,3 +14,6 @@ keystore.properties
 release.keystore
 apotheosis-release.keystore
 private/
+docs/render-*/work/
+*.zip
+*.apk
