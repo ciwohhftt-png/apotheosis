@@ -1,0 +1,209 @@
+{
+ "log": {
+  "stored": "log",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc on"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "A BTCUSDT.P · 1h",
+  "scale": "log"
+ },
+ "reloadLog": {
+  "stored": "log",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc on"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "A BTCUSDT.P · 1h",
+  "scale": "log"
+ },
+ "pct": {
+  "stored": "pct",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc on"
+   }
+  ],
+  "title": "A BTCUSDT.P · 1h",
+  "scale": "pct"
+ },
+ "auto": {
+  "stored": "auto",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc on"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "A BTCUSDT.P · 1h",
+  "scale": "auto"
+ },
+ "afterDrag": {
+  "stored": "auto",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc on"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "A BTCUSDT.P · 1h",
+  "scale": "auto"
+ },
+ "afterDragA": {
+  "stored": "auto",
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc on"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "A BTCUSDT.P · 1h",
+  "scale": "auto"
+ },
+ "errs": [],
+ "seed_idx": {
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "A BTCUSDT.P · 1h",
+  "errs": []
+ },
+ "seed_ngawur": {
+  "btns": [
+   {
+    "t": "A",
+    "cls": "sc on"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "title": "A BTCUSDT.P · 1h",
+  "errs": []
+ },
+ "compare": {
+  "before": "log",
+  "dlg": {
+   "sheet": "sheet tall sr-sheet",
+   "text": "Compare with\nAll\nCrypto\nFutures\nSpot\nAll exchanges\nBybit\nBitget\nBinance\nOKX\nB\nBTCUSDT.P\nBitcoin / TetherUS\nBYBIT\nB\nBTCUSDT.P\nBitcoin / TetherUS\nBITGET\nB\nBTCUSDT.P\nBitcoin / TetherUS\nBINANCE\nB\nBTCUSDT.P\nBitcoin / TetherUS\nOKX\nB\nBTCUSDT\nBitcoin / TetherUS\nBYBIT\nB\nBTCUSDT\nBitcoin / TetherUS\nBITGET\nB\nBTCUSDT\nBitcoin / TetherUS\nBINANCE\nB\nBTCUSDT\nBitcoin / TetherUS\nOKX\nB\nBTCFDUSD\nBitcoin / First Digital USD\nBINANCE\nE\nETHUSDT.P\nEthereum / TetherUS\nBYBIT\nE\nETHUSDT.P\nEthereum / TetherUS\nBITGET\nE\nETHUSDT.P\nEthereum / TetherUS\nBINANCE\nE\nETHUSDT.P\nEthereum / TetherUS\nOKX\nE\nETHUSDT\nEthereum / TetherUS\nBYBI"
+  },
+  "mid": {
+   "scale": "pct",
+   "btns": [
+    "A:sc",
+    "L:sc",
+    "%:sc on"
+   ],
+   "text": "\t\n\t\n\n\t\n\t\nBTCUSDT.P · 1h\n91509.2\n47:37\nETHUSDT.P ✕\nCompare %\nB\nBTCUSDT.P\n1h\n4h\n8h\n12h\nD\n2D\nIndicators\nAlert\nReplay\nMain\nChart\nTechnicals\nCalculator\nJournal\nWatchlist\nSymbol\nLast\nChg\nChg%\nVol 24h\nBTCUSDT.P\n92,004.3\n+1,117.9\n+1.23%\n1.11B\nETHUSDT.P\n3,169.04\n-75.93\n-2.34%\n38.27M\nSOLUSDT.P\n143.118\n+4.773\n+3.45%\n1.73M\nBTCUSDT.P\n92,004.3\n+1,010.0\n+1.11%\n4.89B\nETHUSDT.P\n3,169.04\n-68.31\n-2.11%\n168.40M\nBTCUSDT\n92,004.3\n+1,117.9\n+1.23%\n1.11B\n1D\n5D\n1M\n3M\n6M\nYTD\n1Y\n5Y\nAll\nJump to\n18:12:22 UTC+7"
+  },
+  "after": {
+   "scale": "log",
+   "btns": [
+    "A:sc",
+    "L:sc on",
+    "%:sc"
+   ]
+  },
+  "errs": []
+ },
+ "drag": {
+  "afterDrag": [
+   {
+    "t": "A",
+    "cls": "sc"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "afterA": [
+   {
+    "t": "A",
+    "cls": "sc on"
+   },
+   {
+    "t": "L",
+    "cls": "sc"
+   },
+   {
+    "t": "%",
+    "cls": "sc"
+   }
+  ],
+  "errs": []
+ }
+}
