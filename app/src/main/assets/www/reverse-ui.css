@@ -1,0 +1,10 @@
+/* Phase5 modular: spec docs/ui-spec-pravex.md + ui-spec-hp-acuan.md. Warna fleksibel user. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .tvmain::after{content:".P"}
+ html:not([data-layout=laptop]) .legend{top:46px!important;left:10px!important;right:auto!important;width:auto!important}
+ html:not([data-layout=laptop]) .lg-tg{display:inline-flex!important;position:static!important;width:34px!important;height:28px!important;border:1px solid #2a2a2a!important;border-radius:6px!important;background:#111!important;color:#d1d4dc!important;align-items:center!important;justify-content:center!important}
+ html:not([data-layout=laptop]) .legend .lg-ind{display:block!important;color:#9598a1!important;font-size:13px!important;line-height:26px!important}
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar{width:44px!important;right:68px!important;top:118px!important}
+}
+html[data-layout=laptop] .lt-top{height:40px!important;min-height:40px!important}
+html[data-layout=laptop] .legend{font-size:13px!important;line-height:19px!important}
