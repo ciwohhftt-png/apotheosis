@@ -1,0 +1,160 @@
+{
+ "menus": {
+  "desktop": {
+   "menu": {
+    "cls": "lt-fly",
+    "bbox": {
+     "x": 523,
+     "y": 264,
+     "w": 240,
+     "h": 630,
+     "bottom": 894
+    },
+    "count": 18,
+    "itemH": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "inner": [
+     1440,
+     900
+    ]
+   },
+   "focus": {
+    "t": "Hide all drawings",
+    "bottom": 893,
+    "outline": "solid 2px",
+    "idx": 17
+   },
+   "esc": true,
+   "errs": []
+  },
+  "desktopCoarse": {
+   "menu": {
+    "cls": "lt-fly",
+    "bbox": {
+     "x": 443,
+     "y": 234,
+     "w": 240,
+     "h": 560,
+     "bottom": 794
+    },
+    "count": 18,
+    "itemH": [
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48
+    ],
+    "inner": [
+     1280,
+     800
+    ]
+   },
+   "focus": null,
+   "esc": true,
+   "errs": []
+  },
+  "landscape": {
+   "menu": {
+    "cls": "lt-fly",
+    "bbox": {
+     "x": 463,
+     "y": 168,
+     "w": 240,
+     "h": 403.1875,
+     "bottom": 571.1875
+    },
+    "count": 18,
+    "itemH": [
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48
+    ],
+    "inner": [
+     1280,
+     577
+    ]
+   },
+   "focus": null,
+   "esc": true,
+   "errs": []
+  },
+  "portrait": {
+   "menu": {
+    "cls": "sheet",
+    "count": 13,
+    "itemH": [
+     36,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48
+    ],
+    "bottom": 915,
+    "text": "Chart\nAdd alert at price\nCopy price\nTrade\nTrade plans\nAdd indicator\nCompare\nChart type\nTimeframe\nData window\nChart settings\nReset chart view\nScreenshot"
+   },
+   "focus": null,
+   "esc": true,
+   "errs": []
+  }
+ },
+ "chip": {
+  "before": 95,
+  "tren": 34,
+  "after": 95
+ }
+}
