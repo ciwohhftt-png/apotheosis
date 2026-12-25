@@ -12,3 +12,9 @@ TEST_ONLY=draw: pembuatan trend lewat, FAIL piksel/sentuh/selection/handle, time
 Runtime www; web/ tidak otomatis masuk APK.
 ## Risiko
 Perlu perbaiki geometri test ke pane top aktual + buka tray sebelum Undo, lalu rerun penuh. Mock bukan perangkat Android; adb/emulator tidak tersedia.
+
+## Mission 3 geometri aktual (Playwright 412x915)
+.chart 0,0,412,804; canvas 0,0,346,776; pane {w:346,h:776}. Koordinat drawing relatif canvas/pane, rumus pointer = rect canvas + (x,y pane). Offset header bukan penyebab: canvas mulai 0,0.
+Klik (124,466) tersimpan render (124.0,432.3); klik (288,233) render (288.0,216.2). Selisih Y magnet snap ke harga O/H/L/C bar terdekat (drawview snap, SNAP_PX), X snap pusat bar. Ekspektasi test <0.8px tidak valid saat magnet aktif.
+Undo setelah tray dibuka via tombol Drawing tools: rect 249,805,38x48 display flex, disabled saat kosong. Di suite D3 tray sudah tertutup sehingga tidak visible.
+Status: PASS geometri/trendline/tray terlihat; FAIL selection/handle/pan sentuh di suite; BLOCKED Android device/emulator.
