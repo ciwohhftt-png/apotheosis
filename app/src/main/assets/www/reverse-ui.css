@@ -8,3 +8,4 @@
 }
 html[data-layout=laptop] .lt-top{height:40px!important;min-height:40px!important}
 html[data-layout=laptop] .legend{font-size:13px!important;line-height:19px!important}
+@media (max-width:600px){html:not([data-layout=laptop]) .tvhead{padding-top:12px!important}html:not([data-layout=laptop]) .nav{height:58px!important}html:not([data-layout=laptop]) .nav[data-p=menu]>span:last-child{display:block!important;font-size:11px!important}}
