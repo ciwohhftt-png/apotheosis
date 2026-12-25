@@ -1,0 +1,14 @@
+const fs=require('fs'),path=require('path');
+const css=fs.readFileSync(path.join(__dirname,'..','www','style.css'),'utf8');
+const js=fs.readFileSync(path.join(__dirname,'..','www','app.js'),'utf8');
+let pass=0,fail=0;const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);c?pass++:fail++};
+ok('header landscape fixed 100vw overflow hidden',css.includes('.lt-top{position:fixed!important;top:0;left:0;'));
+ok('header landscape sekunder disembunyikan',css.includes('.lt-top>*:nth-child(n+5):not(:last-child){display:none!important}'));
+ok('sheet portrait fixed di atas dock',css.includes('bottom:calc(219px + env(safe-area-inset-bottom,0px))'));
+ok('sheet laptop fixed di bawah legend',css.includes('left:64px;top:152px;bottom:24px'));
+ok('dock desktop fixed tanpa tumpang',css.includes('#pg-chart>.ff-bar{position:fixed!important;left:0;top:38px;width:56px'));
+ok('selbar desktop fixed bawah',css.includes('#pg-chart>.selbar{position:fixed!important;left:0;bottom:42px;width:56px'));
+ok('label sumbu minimumWidth 288',js.includes('minimumWidth:288'));
+ok('duplikat sheet disembunyikan',css.includes('.backdrop:has(>.sheet.dock-sheet)~.backdrop:has(>.sheet.dock-sheet)'));
+ok('legend portrait satu baris',css.includes('html:not([data-layout=laptop]) .legend{display:flex;flex-wrap:nowrap'));
+console.log(`TOTAL pass=${pass} fail=${fail}`);process.exit(fail?1:0);

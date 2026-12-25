@@ -1,0 +1,20 @@
+const path=require('path');const {boot,sleep}=require('./harness');
+const www=path.join(__dirname,'..','www');let pass=0,fail=0;
+const ok=(n,c,e='')=>{console.log((c?'PASS ':'FAIL ')+n+(e?' :: '+e:''));c?pass++:fail++};
+(async()=>{const {w,d,log}=boot(www,{width:915,height:412});
+await sleep(700);
+ok('boot landscape 0 error',!log.evalError&&log.errors.length===0);
+const ff=d.querySelector('#pg-chart>.ff-bar');
+ok('ff dock ada di landscape',!!ff);
+const btns=ff?[...ff.querySelectorAll('.ff-scroll .ff-b')]:[];
+ok('alat favorit 8 tombol',btns.length===8,String(btns.length));
+for(const b of btns){const label=b.getAttribute('aria-label')||b.title||'?';
+ b.click();await sleep(120);
+ ok('klik alat '+label+' aktif',b.classList.contains('on')||d.querySelector('.ff-b.on')===b);}
+const open=ff&&ff.querySelector('.ff-open');
+ok('tombol Gambar/Lainnya ada',!!open);
+open&&open.click();await sleep(300);
+ok('Lainnya membuka sheet dock-sheet',!!d.querySelector('.sheet.dock-sheet'));
+const x=d.querySelector('.sheet.dock-sheet button.x');x&&x.click();await sleep(400);
+ok('sheet Lainnya tutup',!d.querySelector('.sheet.dock-sheet'));
+console.log(`TOTAL pass=${pass} fail=${fail}`);process.exit(fail?1:0)})();

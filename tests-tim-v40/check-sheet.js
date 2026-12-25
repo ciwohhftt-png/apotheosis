@@ -1,0 +1,14 @@
+const path=require('path');const {boot,sleep}=require('./harness');
+const www=path.join(__dirname,'..','www');let pass=0,fail=0;
+const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);c?pass++:fail++};
+(async()=>{const {w,d,log}=boot(www,{width:412,height:915});
+await sleep(600);
+ok('boot 0 error',!log.evalError&&log.errors.length===0);
+w.__apoFavTools.openSheet();await sleep(300);
+const sheet=d.querySelector('.sheet.dock-sheet');
+ok('sheet Gambar buka dengan kelas dock-sheet',!!sheet);
+ok('backdrop sheet ada',!!(sheet&&sheet.parentElement.classList.contains('backdrop')));
+const x=sheet&&sheet.querySelector('button.x');ok('tombol tutup sheet ada',!!x);
+x&&x.click();await sleep(400);
+ok('sheet Gambar tutup sesudah klik X',!d.querySelector('.sheet.dock-sheet'));
+console.log(`TOTAL pass=${pass} fail=${fail}`);process.exit(fail?1:0)})();
