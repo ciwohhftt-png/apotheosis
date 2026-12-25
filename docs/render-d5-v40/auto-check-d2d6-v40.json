@@ -1,0 +1,211 @@
+{
+ "pass": 41,
+ "total": 41,
+ "checks": [
+  {
+   "name": "D2 portrait-412x915 normal 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 portrait-412x915 normal baris min52",
+   "pass": true,
+   "detail": "52"
+  },
+  {
+   "name": "D2 portrait-412x915 font13 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 portrait-412x915 font13 baris min52",
+   "pass": true,
+   "detail": "52"
+  },
+  {
+   "name": "D2 portrait-412x915 chip kategori sticky tab>=44",
+   "pass": true,
+   "detail": "{'bbox': {'x': 34.6, 'y': 280, 'w': 342.8, 'h': 52, 'right': 377.4, 'bottom': 332}, 'position': 'sticky', 'catH': 48}"
+  },
+  {
+   "name": "D6 portrait-412x915 normal dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 20.6, 'y': 155, 'w': 370.8, 'h': 760, 'right': 391.4, 'bottom': 915}, 'maxW': '370.8px', 'maxH': '823.5px'}"
+  },
+  {
+   "name": "D6 portrait-412x915 normal footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'bbox': {'x': 34.6, 'y': 843, 'w': 342.8, 'h': 72, 'right': 377.4, 'bottom': 915}, 'position': 'sticky'}"
+  },
+  {
+   "name": "D6 portrait-412x915 font13 dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 20.6, 'y': 155, 'w': 370.8, 'h': 760, 'right': 391.4, 'bottom': 915}, 'maxW': '370.8px', 'maxH': '823.5px'}"
+  },
+  {
+   "name": "D6 portrait-412x915 font13 footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'bbox': {'x': 34.6, 'y': 838.7, 'w': 342.8, 'h': 76.3, 'right': 377.4, 'bottom': 915}, 'position': 'sticky'}"
+  },
+  {
+   "name": "D2 landscape-915x412 normal 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 landscape-915x412 normal baris min52",
+   "pass": true,
+   "detail": "52.7"
+  },
+  {
+   "name": "D2 landscape-915x412 font13 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 landscape-915x412 font13 baris min52",
+   "pass": true,
+   "detail": "64.9"
+  },
+  {
+   "name": "D2 landscape-915x412 chip kategori sticky tab>=44",
+   "pass": true,
+   "detail": "{'bbox': {'x': 295, 'y': 159.8, 'w': 690, 'h': 52, 'right': 985, 'bottom': 211.8}, 'position': 'sticky', 'catH': 48}"
+  },
+  {
+   "name": "D6 landscape-915x412 normal dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 280, 'y': 28.8, 'w': 720, 'h': 518.4, 'right': 1000, 'bottom': 547.2}, 'maxW': '720px', 'maxH': '518.4px'}"
+  },
+  {
+   "name": "D6 landscape-915x412 normal footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'bbox': {'x': 295, 'y': 474.2, 'w': 690, 'h': 72, 'right': 985, 'bottom': 546.2}, 'position': 'sticky'}"
+  },
+  {
+   "name": "D6 landscape-915x412 font13 dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 280, 'y': 28.8, 'w': 720, 'h': 518.4, 'right': 1000, 'bottom': 547.2}, 'maxW': '720px', 'maxH': '518.4px'}"
+  },
+  {
+   "name": "D6 landscape-915x412 font13 footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'bbox': {'x': 295, 'y': 469.9, 'w': 690, 'h': 76.3, 'right': 985, 'bottom': 546.2}, 'position': 'sticky'}"
+  },
+  {
+   "name": "D2 desktop-1440x900 normal 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 desktop-1440x900 normal baris min52",
+   "pass": true,
+   "detail": "52.7"
+  },
+  {
+   "name": "D2 desktop-1440x900 font13 95/95 nama penuh",
+   "pass": true,
+   "detail": "95"
+  },
+  {
+   "name": "D2 desktop-1440x900 font13 baris min52",
+   "pass": true,
+   "detail": "64.9"
+  },
+  {
+   "name": "D2 desktop-1440x900 chip kategori sticky tab>=44",
+   "pass": true,
+   "detail": "{'bbox': {'x': 375, 'y': 256, 'w': 690, 'h': 52, 'right': 1065, 'bottom': 308}, 'position': 'sticky', 'catH': 48}"
+  },
+  {
+   "name": "D6 desktop-1440x900 normal dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 360, 'y': 125, 'w': 720, 'h': 650, 'right': 1080, 'bottom': 775}, 'maxW': '720px', 'maxH': '810px'}"
+  },
+  {
+   "name": "D6 desktop-1440x900 normal footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'bbox': {'x': 375, 'y': 702, 'w': 690, 'h': 72, 'right': 1065, 'bottom': 774}, 'position': 'sticky'}"
+  },
+  {
+   "name": "D6 desktop-1440x900 font13 dialog indikator maks720/90vw 90dvh",
+   "pass": true,
+   "detail": "{'cls': 'sheet tall wide', 'bbox': {'x': 360, 'y': 125, 'w': 720, 'h': 650, 'right': 1080, 'bottom': 775}, 'maxW': '720px', 'maxH': '810px'}"
+  },
+  {
+   "name": "D6 desktop-1440x900 font13 footer sticky terakhir terjangkau",
+   "pass": true,
+   "detail": "{'bbox': {'x': 375, 'y': 697.7, 'w': 690, 'h': 76.3, 'right': 1065, 'bottom': 774}, 'position': 'sticky'}"
+  },
+  {
+   "name": "D6 landscape pengaturan MODIFIKASI/Presisi terjangkau",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D6 desktop pengaturan MODIFIKASI/Presisi terjangkau",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D6 portrait pengaturan MODIFIKASI/Presisi terlihat",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D6 desktop menu konteks 18 geometri item36 pointer",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D6 desktop fokus keyboard outline",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D6 desktop item terakhir menu terlihat",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D6 landscape menu konteks 18 item48 sentuh",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D6 portrait menu konteks long-press item48 terakhir terlihat",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "console0 D2D6",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D2 portrait chip h52 horizontal sticky cat48",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D2 portrait chip fungsi menyaring Tren lalu Semua",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D2 gear kosong tidak makan lebar",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D6 desktop Esc menutup menu",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "D6 desktop item terakhir fokus keyboard dalam menu",
+   "pass": true,
+   "detail": "probe v40"
+  }
+ ]
+}

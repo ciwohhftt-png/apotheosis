@@ -1,0 +1,232 @@
+{
+ "functions": {
+  "log": {
+   "stored": "log",
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc"
+    },
+    {
+     "t": "L",
+     "cls": "sc on"
+    },
+    {
+     "t": "%",
+     "cls": "sc"
+    }
+   ],
+   "title": "A BTCUSDT.P · 1h"
+  },
+  "reloadLog": {
+   "stored": "log",
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc"
+    },
+    {
+     "t": "L",
+     "cls": "sc on"
+    },
+    {
+     "t": "%",
+     "cls": "sc"
+    }
+   ],
+   "title": "A BTCUSDT.P · 1h"
+  },
+  "pct": {
+   "stored": "pct",
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc"
+    },
+    {
+     "t": "L",
+     "cls": "sc"
+    },
+    {
+     "t": "%",
+     "cls": "sc on"
+    }
+   ],
+   "title": "A BTCUSDT.P · 1h"
+  },
+  "auto": {
+   "stored": "auto",
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc on"
+    },
+    {
+     "t": "L",
+     "cls": "sc"
+    },
+    {
+     "t": "%",
+     "cls": "sc"
+    }
+   ],
+   "title": "A BTCUSDT.P · 1h"
+  },
+  "axisEl": {
+   "missing": [
+    "db-last has-cd|91996.418:38",
+    "db-last-p|91996.4",
+    "db-last-c|18:38",
+    "db-pills|"
+   ]
+  },
+  "afterDrag": {
+   "stored": "auto",
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc on"
+    },
+    {
+     "t": "L",
+     "cls": "sc"
+    },
+    {
+     "t": "%",
+     "cls": "sc"
+    }
+   ],
+   "title": "A BTCUSDT.P · 1h"
+  },
+  "afterDragA": {
+   "stored": "auto",
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc on"
+    },
+    {
+     "t": "L",
+     "cls": "sc"
+    },
+    {
+     "t": "%",
+     "cls": "sc"
+    }
+   ],
+   "title": "A BTCUSDT.P · 1h"
+  },
+  "seed_idx": {
+   "stored": "idx",
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc"
+    },
+    {
+     "t": "L",
+     "cls": "sc"
+    },
+    {
+     "t": "%",
+     "cls": "sc"
+    }
+   ],
+   "title": "A BTCUSDT.P · 1h"
+  },
+  "seed_ngawur": {
+   "stored": "ngawur",
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc on"
+    },
+    {
+     "t": "L",
+     "cls": "sc"
+    },
+    {
+     "t": "%",
+     "cls": "sc"
+    }
+   ],
+   "title": "A BTCUSDT.P · 1h"
+  },
+  "seed_log": {
+   "stored": "log",
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc"
+    },
+    {
+     "t": "L",
+     "cls": "sc on"
+    },
+    {
+     "t": "%",
+     "cls": "sc"
+    }
+   ],
+   "title": "A BTCUSDT.P · 1h"
+  },
+  "compare": {
+   "keys": [
+    "zoom",
+    "replay",
+    "feed",
+    "view",
+    "st",
+    "draw",
+    "markets",
+    "tickers",
+    "watch",
+    "lt",
+    "ranges",
+    "openMarket",
+    "setTf",
+    "setType",
+    "showPage",
+    "setRp",
+    "openIndicators",
+    "openIndSettings",
+    "openLayouts",
+    "openLink",
+    "openPaper",
+    "openScript",
+    "openBacktest",
+    "version",
+    "toggleFs",
+    "layoutMode",
+    "setLayout"
+   ],
+   "hasCompare": "undefined"
+  }
+ },
+ "drag": {
+  "axis": {
+   "x": 379.5,
+   "y": 482.6171875
+  },
+  "after": {
+   "btns": [
+    "A:sc",
+    "L:sc",
+    "%:sc"
+   ]
+  },
+  "afterA": {
+   "stored": "auto",
+   "btns": [
+    "A:sc on",
+    "L:sc",
+    "%:sc"
+   ]
+  }
+ },
+ "compare": {
+  "before": "log",
+  "during": "pct+Compare%+chip ETHUSDT.P",
+  "after": "log (chip diklik)"
+ }
+}

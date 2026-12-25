@@ -1,0 +1,1102 @@
+{
+ "geometry": {
+  "portrait-412x915": {
+   "normal": {
+    "inner": [
+     412,
+     915
+    ],
+    "strip": {
+     "cls": "scales open",
+     "bbox": {
+      "x": 176,
+      "y": 664,
+      "w": 162,
+      "h": 56,
+      "right": 338,
+      "bottom": 720
+     },
+     "scrollW": 162,
+     "clientW": 162,
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "display": "flex",
+      "bbox": {
+       "x": 176,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 216,
+       "bottom": 712
+      },
+      "fontSize": "14px"
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "display": "flex",
+      "bbox": {
+       "x": 220,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 260,
+       "bottom": 712
+      },
+      "fontSize": "14px"
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "display": "flex",
+      "bbox": {
+       "x": 264,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 304,
+       "bottom": 712
+      },
+      "fontSize": "14px"
+     }
+    ],
+    "axis": {
+     "cls": "db-last has-cd",
+     "bbox": {
+      "x": 348,
+      "y": 464,
+      "w": 63,
+      "h": 37.2,
+      "right": 411,
+      "bottom": 501.2
+     },
+     "t": "91996.418:08"
+    },
+    "gap": 10,
+    "interStripAxis": 0,
+    "interStripLegend": 0,
+    "title": {
+     "t": "A BTCUSDT.P · 1h",
+     "scrollW": 330,
+     "clientW": 330,
+     "scrollH": 28,
+     "clientH": 28,
+     "fontSize": "17px",
+     "fontWeight": "600",
+     "bbox": {
+      "x": 8,
+      "y": 74,
+      "w": 330,
+      "h": 28,
+      "right": 338,
+      "bottom": 102
+     }
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "scrollW": 330,
+     "clientW": 330,
+     "scrollH": 28,
+     "clientH": 28,
+     "bbox": {
+      "x": 8,
+      "y": 74,
+      "w": 330,
+      "h": 28,
+      "right": 338,
+      "bottom": 102
+     },
+     "display": "flex"
+    },
+    "pill": {
+     "bbox": {
+      "x": 56,
+      "y": 10,
+      "w": 171,
+      "h": 32,
+      "right": 227,
+      "bottom": 42
+     },
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P"
+    },
+    "logo": [
+     {
+      "display": "none",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      }
+     }
+    ],
+    "ava": {
+     "bbox": {
+      "x": 8,
+      "y": 6,
+      "w": 40,
+      "h": 40,
+      "right": 48,
+      "bottom": 46
+     },
+     "radius": "12px",
+     "bg": "rgba(41, 98, 255, 0.9)",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "usdt": [
+     {
+      "x": 308,
+      "y": 685.3,
+      "w": 30,
+      "h": 13.5,
+      "right": 338,
+      "bottom": 698.8
+     }
+    ]
+   },
+   "font13": {
+    "inner": [
+     412,
+     915
+    ],
+    "strip": {
+     "cls": "scales open",
+     "bbox": {
+      "x": 167.6,
+      "y": 664,
+      "w": 170.4,
+      "h": 56,
+      "right": 338,
+      "bottom": 720
+     },
+     "scrollW": 170,
+     "clientW": 170,
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "display": "flex",
+      "bbox": {
+       "x": 167.6,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 207.6,
+       "bottom": 712
+      },
+      "fontSize": "18.2px"
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "display": "flex",
+      "bbox": {
+       "x": 211.6,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 251.6,
+       "bottom": 712
+      },
+      "fontSize": "18.2px"
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "display": "flex",
+      "bbox": {
+       "x": 255.6,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 295.6,
+       "bottom": 712
+      },
+      "fontSize": "18.2px"
+     }
+    ],
+    "axis": {
+     "cls": "db-last has-cd",
+     "bbox": {
+      "x": 317.8,
+      "y": 464,
+      "w": 93.2,
+      "h": 52.1,
+      "right": 411,
+      "bottom": 516.1
+     },
+     "t": "91996.418:08"
+    },
+    "gap": -20.2,
+    "interStripAxis": 0,
+    "interStripLegend": 0,
+    "title": {
+     "t": "A BTCUSDT.P · 1h",
+     "scrollW": 330,
+     "clientW": 330,
+     "scrollH": 33,
+     "clientH": 28,
+     "fontSize": "22.1px",
+     "fontWeight": "600",
+     "bbox": {
+      "x": 8,
+      "y": 74,
+      "w": 330,
+      "h": 28,
+      "right": 338,
+      "bottom": 102
+     }
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "scrollW": 330,
+     "clientW": 330,
+     "scrollH": 28,
+     "clientH": 28,
+     "bbox": {
+      "x": 8,
+      "y": 74,
+      "w": 330,
+      "h": 28,
+      "right": 338,
+      "bottom": 102
+     },
+     "display": "flex"
+    },
+    "pill": {
+     "bbox": {
+      "x": 56,
+      "y": 10,
+      "w": 256.3,
+      "h": 32,
+      "right": 312.3,
+      "bottom": 42
+     },
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P"
+    },
+    "logo": [
+     {
+      "display": "none",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      }
+     }
+    ],
+    "ava": {
+     "bbox": {
+      "x": 8,
+      "y": 6,
+      "w": 40,
+      "h": 40,
+      "right": 48,
+      "bottom": 46
+     },
+     "radius": "12px",
+     "bg": "rgba(41, 98, 255, 0.9)",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "usdt": [
+     {
+      "x": 299.6,
+      "y": 683.2,
+      "w": 38.4,
+      "h": 17.5,
+      "right": 338,
+      "bottom": 700.8
+     }
+    ]
+   }
+  },
+  "landscape-915x412": {
+   "normal": {
+    "inner": [
+     1280,
+     577
+    ],
+    "strip": {
+     "cls": "scales open",
+     "bbox": {
+      "x": 1012,
+      "y": 513,
+      "w": 146,
+      "h": 56,
+      "right": 1158,
+      "bottom": 569
+     },
+     "scrollW": 155,
+     "clientW": 146,
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "display": "block",
+      "bbox": {
+       "x": 1012,
+       "y": 521,
+       "w": 40,
+       "h": 40,
+       "right": 1052,
+       "bottom": 561
+      },
+      "fontSize": "14px"
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "display": "block",
+      "bbox": {
+       "x": 1052,
+       "y": 521,
+       "w": 40,
+       "h": 40,
+       "right": 1092,
+       "bottom": 561
+      },
+      "fontSize": "14px"
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "display": "block",
+      "bbox": {
+       "x": 1092,
+       "y": 521,
+       "w": 40,
+       "h": 40,
+       "right": 1132,
+       "bottom": 561
+      },
+      "fontSize": "14px"
+     }
+    ],
+    "axis": {
+     "cls": "db-last has-cd",
+     "bbox": {
+      "x": 868,
+      "y": 331,
+      "w": 63,
+      "h": 35.9,
+      "right": 931,
+      "bottom": 366.9
+     },
+     "t": "91996.418:06"
+    },
+    "gap": -290,
+    "interStripAxis": 0,
+    "interStripLegend": 0,
+    "title": {
+     "t": "A BTCUSDT.P · 1h",
+     "scrollW": 161,
+     "clientW": 160,
+     "scrollH": 30,
+     "clientH": 28,
+     "fontSize": "17px",
+     "fontWeight": "600",
+     "bbox": {
+      "x": 70,
+      "y": 47,
+      "w": 159.7,
+      "h": 28,
+      "right": 229.7,
+      "bottom": 75
+     }
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "scrollW": 700,
+     "clientW": 700,
+     "scrollH": 35,
+     "clientH": 28,
+     "bbox": {
+      "x": 70,
+      "y": 54,
+      "w": 700,
+      "h": 28,
+      "right": 770,
+      "bottom": 82
+     },
+     "display": "flex"
+    },
+    "pill": {
+     "bbox": {
+      "x": 57,
+      "y": 3,
+      "w": 125.6,
+      "h": 38,
+      "right": 182.6,
+      "bottom": 41
+     },
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P"
+    },
+    "logo": [
+     {
+      "display": "none",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      }
+     }
+    ],
+    "ava": {
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "radius": "50%",
+     "bg": "rgba(0, 0, 0, 0)",
+     "backdrop": "none"
+    },
+    "usdt": [
+     {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     }
+    ]
+   },
+   "font13": {
+    "inner": [
+     1280,
+     577
+    ],
+    "strip": {
+     "cls": "scales open",
+     "bbox": {
+      "x": 1012,
+      "y": 513,
+      "w": 146,
+      "h": 56,
+      "right": 1158,
+      "bottom": 569
+     },
+     "scrollW": 155,
+     "clientW": 146,
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "display": "block",
+      "bbox": {
+       "x": 1012,
+       "y": 521,
+       "w": 40,
+       "h": 40,
+       "right": 1052,
+       "bottom": 561
+      },
+      "fontSize": "18.2px"
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "display": "block",
+      "bbox": {
+       "x": 1052,
+       "y": 521,
+       "w": 40,
+       "h": 40,
+       "right": 1092,
+       "bottom": 561
+      },
+      "fontSize": "18.2px"
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "display": "block",
+      "bbox": {
+       "x": 1092,
+       "y": 521,
+       "w": 40,
+       "h": 40,
+       "right": 1132,
+       "bottom": 561
+      },
+      "fontSize": "18.2px"
+     }
+    ],
+    "axis": {
+     "cls": "db-last has-cd",
+     "bbox": {
+      "x": 842,
+      "y": 331,
+      "w": 89,
+      "h": 50.9,
+      "right": 931,
+      "bottom": 381.9
+     },
+     "t": "91996.418:06"
+    },
+    "gap": -316,
+    "interStripAxis": 0,
+    "interStripLegend": 0,
+    "title": {
+     "t": "A BTCUSDT.P · 1h",
+     "scrollW": 246,
+     "clientW": 245,
+     "scrollH": 30,
+     "clientH": 28,
+     "fontSize": "22.1px",
+     "fontWeight": "600",
+     "bbox": {
+      "x": 70,
+      "y": 47,
+      "w": 244.9,
+      "h": 28,
+      "right": 314.9,
+      "bottom": 75
+     }
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "scrollW": 700,
+     "clientW": 700,
+     "scrollH": 35,
+     "clientH": 28,
+     "bbox": {
+      "x": 70,
+      "y": 54,
+      "w": 700,
+      "h": 28,
+      "right": 770,
+      "bottom": 82
+     },
+     "display": "flex"
+    },
+    "pill": {
+     "bbox": {
+      "x": 57,
+      "y": 3,
+      "w": 176.4,
+      "h": 38,
+      "right": 233.4,
+      "bottom": 41
+     },
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P"
+    },
+    "logo": [
+     {
+      "display": "none",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      }
+     }
+    ],
+    "ava": {
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "radius": "50%",
+     "bg": "rgba(0, 0, 0, 0)",
+     "backdrop": "none"
+    },
+    "usdt": [
+     {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     }
+    ]
+   }
+  },
+  "desktop-1440x900": {
+   "normal": {
+    "inner": [
+     1440,
+     900
+    ],
+    "strip": {
+     "cls": "scales open",
+     "bbox": {
+      "x": 1172,
+      "y": 836,
+      "w": 146,
+      "h": 56,
+      "right": 1318,
+      "bottom": 892
+     },
+     "scrollW": 155,
+     "clientW": 146,
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "display": "block",
+      "bbox": {
+       "x": 1172,
+       "y": 844,
+       "w": 40,
+       "h": 40,
+       "right": 1212,
+       "bottom": 884
+      },
+      "fontSize": "14px"
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "display": "block",
+      "bbox": {
+       "x": 1212,
+       "y": 844,
+       "w": 40,
+       "h": 40,
+       "right": 1252,
+       "bottom": 884
+      },
+      "fontSize": "14px"
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "display": "block",
+      "bbox": {
+       "x": 1252,
+       "y": 844,
+       "w": 40,
+       "h": 40,
+       "right": 1292,
+       "bottom": 884
+      },
+      "fontSize": "14px"
+     }
+    ],
+    "axis": {
+     "cls": "db-last has-cd",
+     "bbox": {
+      "x": 988,
+      "y": 494,
+      "w": 63,
+      "h": 35.9,
+      "right": 1051,
+      "bottom": 529.9
+     },
+     "t": "91996.418:04"
+    },
+    "gap": -330,
+    "interStripAxis": 0,
+    "interStripLegend": 0,
+    "title": {
+     "t": "A BTCUSDT.P · 1h",
+     "scrollW": 161,
+     "clientW": 160,
+     "scrollH": 30,
+     "clientH": 28,
+     "fontSize": "17px",
+     "fontWeight": "600",
+     "bbox": {
+      "x": 70,
+      "y": 47,
+      "w": 159.7,
+      "h": 28,
+      "right": 229.7,
+      "bottom": 75
+     }
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "scrollW": 820,
+     "clientW": 820,
+     "scrollH": 35,
+     "clientH": 28,
+     "bbox": {
+      "x": 70,
+      "y": 54,
+      "w": 820,
+      "h": 28,
+      "right": 890,
+      "bottom": 82
+     },
+     "display": "flex"
+    },
+    "pill": {
+     "bbox": {
+      "x": 41,
+      "y": 3,
+      "w": 125.6,
+      "h": 38,
+      "right": 166.6,
+      "bottom": 41
+     },
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P"
+    },
+    "logo": [
+     {
+      "display": "none",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      }
+     }
+    ],
+    "ava": {
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "radius": "50%",
+     "bg": "rgba(0, 0, 0, 0)",
+     "backdrop": "none"
+    },
+    "usdt": [
+     {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     }
+    ]
+   },
+   "font13": {
+    "inner": [
+     1440,
+     900
+    ],
+    "strip": {
+     "cls": "scales open",
+     "bbox": {
+      "x": 1172,
+      "y": 836,
+      "w": 146,
+      "h": 56,
+      "right": 1318,
+      "bottom": 892
+     },
+     "scrollW": 155,
+     "clientW": 146,
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "display": "block",
+      "bbox": {
+       "x": 1172,
+       "y": 844,
+       "w": 40,
+       "h": 40,
+       "right": 1212,
+       "bottom": 884
+      },
+      "fontSize": "18.2px"
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "display": "block",
+      "bbox": {
+       "x": 1212,
+       "y": 844,
+       "w": 40,
+       "h": 40,
+       "right": 1252,
+       "bottom": 884
+      },
+      "fontSize": "18.2px"
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "display": "block",
+      "bbox": {
+       "x": 1252,
+       "y": 844,
+       "w": 40,
+       "h": 40,
+       "right": 1292,
+       "bottom": 884
+      },
+      "fontSize": "18.2px"
+     }
+    ],
+    "axis": {
+     "cls": "db-last has-cd",
+     "bbox": {
+      "x": 962,
+      "y": 494,
+      "w": 89,
+      "h": 50.9,
+      "right": 1051,
+      "bottom": 544.9
+     },
+     "t": "91996.418:04"
+    },
+    "gap": -356,
+    "interStripAxis": 0,
+    "interStripLegend": 0,
+    "title": {
+     "t": "A BTCUSDT.P · 1h",
+     "scrollW": 246,
+     "clientW": 245,
+     "scrollH": 30,
+     "clientH": 28,
+     "fontSize": "22.1px",
+     "fontWeight": "600",
+     "bbox": {
+      "x": 70,
+      "y": 47,
+      "w": 244.9,
+      "h": 28,
+      "right": 314.9,
+      "bottom": 75
+     }
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "scrollW": 820,
+     "clientW": 820,
+     "scrollH": 35,
+     "clientH": 28,
+     "bbox": {
+      "x": 70,
+      "y": 54,
+      "w": 820,
+      "h": 28,
+      "right": 890,
+      "bottom": 82
+     },
+     "display": "flex"
+    },
+    "pill": {
+     "bbox": {
+      "x": 41,
+      "y": 3,
+      "w": 176.4,
+      "h": 38,
+      "right": 217.4,
+      "bottom": 41
+     },
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P"
+    },
+    "logo": [
+     {
+      "display": "none",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      }
+     }
+    ],
+    "ava": {
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "radius": "50%",
+     "bg": "rgba(0, 0, 0, 0)",
+     "backdrop": "none"
+    },
+    "usdt": [
+     {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     }
+    ]
+   }
+  }
+ },
+ "menus": {
+  "desktop": {
+   "menu": {
+    "cls": "lt-fly",
+    "bbox": {
+     "x": 556,
+     "y": 264,
+     "w": 240,
+     "h": 630,
+     "bottom": 894
+    },
+    "count": 18,
+    "itemH": [
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36,
+     36
+    ],
+    "inner": [
+     1440,
+     900
+    ]
+   },
+   "focus": {
+    "t": "",
+    "bottom": 97,
+    "outline": "solid 2px"
+   },
+   "esc": true,
+   "errs": []
+  },
+  "desktopCoarse": {
+   "menu": {
+    "cls": "lt-fly",
+    "bbox": {
+     "x": 556,
+     "y": 264,
+     "w": 240,
+     "h": 630,
+     "bottom": 894
+    },
+    "count": 18,
+    "itemH": [
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48
+    ],
+    "inner": [
+     1440,
+     900
+    ]
+   },
+   "focus": null,
+   "esc": true,
+   "errs": []
+  },
+  "landscape": {
+   "menu": {
+    "cls": "lt-fly",
+    "bbox": {
+     "x": 496,
+     "y": 168,
+     "w": 240,
+     "h": 403.1875,
+     "bottom": 571.1875
+    },
+    "count": 18,
+    "itemH": [
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48,
+     48
+    ],
+    "inner": [
+     1280,
+     577
+    ]
+   },
+   "focus": null,
+   "esc": true,
+   "errs": []
+  },
+  "portrait": {
+   "menu": null,
+   "focus": null,
+   "esc": true,
+   "errs": []
+  }
+ }
+}

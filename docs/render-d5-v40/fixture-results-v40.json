@@ -1,0 +1,2982 @@
+{
+ "probe": {
+  "portrait-412x915": {
+   "normal": {
+    "inner": [
+     412,
+     915
+    ],
+    "layout": "phone",
+    "title": {
+     "cls": "lg-title",
+     "t": "A BTCUSDT.P · 1h",
+     "bbox": {
+      "x": 8,
+      "y": 74,
+      "w": 330,
+      "h": 28,
+      "right": 338,
+      "bottom": 102
+     },
+     "display": "block",
+     "fontSize": "17px",
+     "fontWeight": "600",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 330,
+     "clientW": 330,
+     "scrollH": 28,
+     "clientH": 28,
+     "position": "static"
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "t": "A BTCUSDT.P · 1hVol35.74",
+     "bbox": {
+      "x": 8,
+      "y": 74,
+      "w": 330,
+      "h": 28,
+      "right": 338,
+      "bottom": 102
+     },
+     "display": "flex",
+     "fontSize": "11.5px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 330,
+     "clientW": 330,
+     "scrollH": 28,
+     "clientH": 28,
+     "position": "absolute"
+    },
+    "legendText": "A BTCUSDT.P · 1hVol35.74",
+    "strip": {
+     "cls": "scales",
+     "t": "AL%USDT",
+     "bbox": {
+      "x": 176,
+      "y": 664,
+      "w": 162,
+      "h": 56,
+      "right": 338,
+      "bottom": 720
+     },
+     "display": "flex",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "28px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 162,
+     "clientW": 162,
+     "scrollH": 56,
+     "clientH": 56,
+     "position": "absolute",
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "bbox": {
+       "x": 176,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 216,
+       "bottom": 712
+      },
+      "fontSize": "14px",
+      "targetW": 48,
+      "targetH": 48
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "bbox": {
+       "x": 220,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 260,
+       "bottom": 712
+      },
+      "fontSize": "14px",
+      "targetW": 48,
+      "targetH": 48
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "bbox": {
+       "x": 264,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 304,
+       "bottom": 712
+      },
+      "fontSize": "14px",
+      "targetW": 48,
+      "targetH": 48
+     }
+    ],
+    "axis": null,
+    "gapAxis": null,
+    "inter": {
+     "strip_axis": null,
+     "strip_legend": 0,
+     "strip_ff": 0,
+     "strip_sel": 0,
+     "strip_sheet": null,
+     "btns_db": [
+      [],
+      [],
+      []
+     ]
+    },
+    "pill": {
+     "cls": "sym",
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P",
+     "bbox": {
+      "x": 56,
+      "y": 10,
+      "w": 171,
+      "h": 32,
+      "right": 227,
+      "bottom": 42
+     },
+     "display": "flex",
+     "fontSize": "16px",
+     "fontWeight": "400",
+     "borderRadius": "999px",
+     "background": "rgb(28, 28, 28)",
+     "backdropFilter": "none",
+     "scrollW": 169,
+     "clientW": 169,
+     "scrollH": 30,
+     "clientH": 30,
+     "position": "static"
+    },
+    "logos": [
+     {
+      "cls": "lg-logo",
+      "t": "A",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "none",
+      "fontSize": "11px",
+      "fontWeight": "700",
+      "borderRadius": "12px",
+      "background": "rgb(41, 98, 255)",
+      "backdropFilter": "blur(22px) saturate(1.6)",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "ava": {
+     "cls": "pt-ava",
+     "t": "A",
+     "bbox": {
+      "x": 8,
+      "y": 6,
+      "w": 40,
+      "h": 40,
+      "right": 48,
+      "bottom": 46
+     },
+     "display": "flex",
+     "fontSize": "17px",
+     "fontWeight": "800",
+     "borderRadius": "12px",
+     "background": "rgba(41, 98, 255, 0.9)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 40,
+     "clientW": 40,
+     "scrollH": 40,
+     "clientH": 40,
+     "position": "static"
+    },
+    "header": {
+     "cls": "wbar",
+     "t": "Done",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "ff": {
+     "cls": "ff-bar",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 756,
+      "w": 412,
+      "h": 56,
+      "right": 412,
+      "bottom": 812
+     },
+     "display": "flex",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 412,
+     "clientW": 412,
+     "scrollH": 55,
+     "clientH": 55,
+     "position": "relative"
+    },
+    "sel": {
+     "cls": "selbar hide",
+     "t": "Fill",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "relative"
+    },
+    "sheet": null,
+    "headerChildren": [
+     {
+      "cls": "wbtn",
+      "t": "",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "inline-flex",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "borderRadius": "14px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     },
+     {
+      "cls": "grow",
+      "t": "",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "block",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "borderRadius": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     },
+     {
+      "cls": "wdone hide",
+      "t": "Done",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "none",
+      "fontSize": "15px",
+      "fontWeight": "600",
+      "borderRadius": "17px",
+      "background": "rgba(255, 255, 255, 0.14)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     },
+     {
+      "cls": "grow",
+      "t": "",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "block",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "borderRadius": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     },
+     {
+      "cls": "wbtn",
+      "t": "",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "inline-flex",
+      "fontSize": "14px",
+      "fontWeight": "400",
+      "borderRadius": "14px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "dbpills": [],
+    "rail": null,
+    "ffTop": 756,
+    "headerH": 0,
+    "overlaps": 0,
+    "tfText": [],
+    "attrLogo": 0,
+    "blur": {
+     "ff": "blur(22px) saturate(1.6)",
+     "sel": "blur(22px) saturate(1.6)",
+     "sheet": null
+    },
+    "radius": {
+     "ff": "20px",
+     "sel": "20px"
+    }
+   },
+   "font13": {
+    "inner": [
+     412,
+     915
+    ],
+    "layout": "phone",
+    "title": {
+     "cls": "lg-title",
+     "t": "A BTCUSDT.P · 1h",
+     "bbox": {
+      "x": 8,
+      "y": 74,
+      "w": 330,
+      "h": 28,
+      "right": 338,
+      "bottom": 102
+     },
+     "display": "block",
+     "fontSize": "22.1px",
+     "fontWeight": "600",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 330,
+     "clientW": 330,
+     "scrollH": 33,
+     "clientH": 28,
+     "position": "static"
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "t": "A BTCUSDT.P · 1hVol35.74",
+     "bbox": {
+      "x": 8,
+      "y": 74,
+      "w": 330,
+      "h": 28,
+      "right": 338,
+      "bottom": 102
+     },
+     "display": "flex",
+     "fontSize": "14.95px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 330,
+     "clientW": 330,
+     "scrollH": 28,
+     "clientH": 28,
+     "position": "absolute"
+    },
+    "legendText": "A BTCUSDT.P · 1hVol35.74",
+    "strip": {
+     "cls": "scales",
+     "t": "AL%USDT",
+     "bbox": {
+      "x": 167.6,
+      "y": 664,
+      "w": 170.4,
+      "h": 56,
+      "right": 338,
+      "bottom": 720
+     },
+     "display": "flex",
+     "fontSize": "51.981px",
+     "fontWeight": "400",
+     "borderRadius": "28px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 170,
+     "clientW": 170,
+     "scrollH": 56,
+     "clientH": 56,
+     "position": "absolute",
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "bbox": {
+       "x": 167.6,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 207.6,
+       "bottom": 712
+      },
+      "fontSize": "18.2px",
+      "targetW": 48,
+      "targetH": 48
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "bbox": {
+       "x": 211.6,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 251.6,
+       "bottom": 712
+      },
+      "fontSize": "18.2px",
+      "targetW": 48,
+      "targetH": 48
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "bbox": {
+       "x": 255.6,
+       "y": 672,
+       "w": 40,
+       "h": 40,
+       "right": 295.6,
+       "bottom": 712
+      },
+      "fontSize": "18.2px",
+      "targetW": 48,
+      "targetH": 48
+     }
+    ],
+    "axis": null,
+    "gapAxis": null,
+    "inter": {
+     "strip_axis": null,
+     "strip_legend": 0,
+     "strip_ff": 0,
+     "strip_sel": 0,
+     "strip_sheet": null,
+     "btns_db": [
+      [],
+      [],
+      []
+     ]
+    },
+    "pill": {
+     "cls": "sym",
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P",
+     "bbox": {
+      "x": 56,
+      "y": 10,
+      "w": 256.3,
+      "h": 32,
+      "right": 312.3,
+      "bottom": 42
+     },
+     "display": "flex",
+     "fontSize": "20.8px",
+     "fontWeight": "400",
+     "borderRadius": "999px",
+     "background": "rgb(28, 28, 28)",
+     "backdropFilter": "none",
+     "scrollW": 254,
+     "clientW": 254,
+     "scrollH": 36,
+     "clientH": 30,
+     "position": "static"
+    },
+    "logos": [
+     {
+      "cls": "lg-logo",
+      "t": "A",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "none",
+      "fontSize": "14.3px",
+      "fontWeight": "700",
+      "borderRadius": "12px",
+      "background": "rgb(41, 98, 255)",
+      "backdropFilter": "blur(22px) saturate(1.6)",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "ava": {
+     "cls": "pt-ava",
+     "t": "A",
+     "bbox": {
+      "x": 8,
+      "y": 6,
+      "w": 40,
+      "h": 40,
+      "right": 48,
+      "bottom": 46
+     },
+     "display": "flex",
+     "fontSize": "22.1px",
+     "fontWeight": "800",
+     "borderRadius": "12px",
+     "background": "rgba(41, 98, 255, 0.9)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 40,
+     "clientW": 40,
+     "scrollH": 40,
+     "clientH": 40,
+     "position": "static"
+    },
+    "header": {
+     "cls": "wbar",
+     "t": "Done",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "39.9854px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "ff": {
+     "cls": "ff-bar",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 756,
+      "w": 412,
+      "h": 56,
+      "right": 412,
+      "bottom": 812
+     },
+     "display": "flex",
+     "fontSize": "39.9854px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 412,
+     "clientW": 412,
+     "scrollH": 55,
+     "clientH": 55,
+     "position": "relative"
+    },
+    "sel": {
+     "cls": "selbar hide",
+     "t": "Fill",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "39.9854px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "relative"
+    },
+    "sheet": null,
+    "headerChildren": [
+     {
+      "cls": "wbtn",
+      "t": "",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "inline-flex",
+      "fontSize": "51.981px",
+      "fontWeight": "400",
+      "borderRadius": "14px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     },
+     {
+      "cls": "grow",
+      "t": "",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "block",
+      "fontSize": "51.981px",
+      "fontWeight": "400",
+      "borderRadius": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     },
+     {
+      "cls": "wdone hide",
+      "t": "Done",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "none",
+      "fontSize": "19.5px",
+      "fontWeight": "600",
+      "borderRadius": "17px",
+      "background": "rgba(255, 255, 255, 0.14)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     },
+     {
+      "cls": "grow",
+      "t": "",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "block",
+      "fontSize": "51.981px",
+      "fontWeight": "400",
+      "borderRadius": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     },
+     {
+      "cls": "wbtn",
+      "t": "",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "inline-flex",
+      "fontSize": "51.981px",
+      "fontWeight": "400",
+      "borderRadius": "14px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "dbpills": [],
+    "rail": null,
+    "ffTop": 756,
+    "headerH": 0,
+    "overlaps": 0,
+    "tfText": [],
+    "attrLogo": 0,
+    "blur": {
+     "ff": "blur(22px) saturate(1.6)",
+     "sel": "blur(22px) saturate(1.6)",
+     "sheet": null
+    },
+    "radius": {
+     "ff": "20px",
+     "sel": "20px"
+    }
+   }
+  },
+  "landscape-915x412": {
+   "normal": {
+    "inner": [
+     1280,
+     577
+    ],
+    "layout": "laptop",
+    "title": {
+     "cls": "lg-title",
+     "t": "A BTCUSDT.P · 1h",
+     "bbox": {
+      "x": 70,
+      "y": 47,
+      "w": 159.7,
+      "h": 28,
+      "right": 229.7,
+      "bottom": 75
+     },
+     "display": "flex",
+     "fontSize": "17px",
+     "fontWeight": "600",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 161,
+     "clientW": 160,
+     "scrollH": 30,
+     "clientH": 28,
+     "position": "static"
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "t": "A BTCUSDT.P · 1hVol60.30",
+     "bbox": {
+      "x": 70,
+      "y": 54,
+      "w": 700,
+      "h": 28,
+      "right": 770,
+      "bottom": 82
+     },
+     "display": "flex",
+     "fontSize": "12px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 700,
+     "clientW": 700,
+     "scrollH": 35,
+     "clientH": 28,
+     "position": "absolute"
+    },
+    "legendText": "A BTCUSDT.P · 1hVol60.30",
+    "strip": {
+     "cls": "scales",
+     "t": "AL%USDT",
+     "bbox": {
+      "x": 1132,
+      "y": 513,
+      "w": 26,
+      "h": 56,
+      "right": 1158,
+      "bottom": 569
+     },
+     "display": "flex",
+     "fontSize": "12px",
+     "fontWeight": "400",
+     "borderRadius": "28px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 35,
+     "clientW": 26,
+     "scrollH": 56,
+     "clientH": 56,
+     "position": "fixed",
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "14px",
+      "targetW": 8,
+      "targetH": 8
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "14px",
+      "targetW": 8,
+      "targetH": 8
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "14px",
+      "targetW": 8,
+      "targetH": 8
+     }
+    ],
+    "axis": null,
+    "gapAxis": null,
+    "inter": {
+     "strip_axis": null,
+     "strip_legend": 0,
+     "strip_ff": 0,
+     "strip_sel": 0,
+     "strip_sheet": null,
+     "btns_db": [
+      [],
+      [],
+      []
+     ]
+    },
+    "pill": {
+     "cls": "sym",
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P",
+     "bbox": {
+      "x": 57,
+      "y": 3,
+      "w": 125.6,
+      "h": 38,
+      "right": 182.6,
+      "bottom": 41
+     },
+     "display": "flex",
+     "fontSize": "14px",
+     "fontWeight": "600",
+     "borderRadius": "999px",
+     "background": "rgb(28, 28, 28)",
+     "backdropFilter": "none",
+     "scrollW": 126,
+     "clientW": 126,
+     "scrollH": 38,
+     "clientH": 38,
+     "position": "static"
+    },
+    "logos": [
+     {
+      "cls": "lg-logo",
+      "t": "A",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "none",
+      "fontSize": "11px",
+      "fontWeight": "700",
+      "borderRadius": "12px",
+      "background": "rgb(41, 98, 255)",
+      "backdropFilter": "blur(22px) saturate(1.6)",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "ava": {
+     "cls": "pt-ava",
+     "t": "A",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "inline-flex",
+     "fontSize": "17px",
+     "fontWeight": "800",
+     "borderRadius": "50%",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "header": {
+     "cls": "top",
+     "t": "Explore",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "flex",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "ff": {
+     "cls": "ff-bar",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 44,
+      "w": 52,
+      "h": 248,
+      "right": 52,
+      "bottom": 292
+     },
+     "display": "flex",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 52,
+     "clientW": 51,
+     "scrollH": 448,
+     "clientH": 247,
+     "position": "fixed"
+    },
+    "sel": {
+     "cls": "selbar hide",
+     "t": "Fill",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "fixed"
+    },
+    "sheet": null,
+    "headerChildren": [
+     {
+      "cls": "title",
+      "t": "Explore",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "block",
+      "fontSize": "18px",
+      "fontWeight": "700",
+      "borderRadius": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "dbpills": [],
+    "rail": null,
+    "ffTop": 44,
+    "headerH": 0,
+    "overlaps": 0,
+    "tfText": [
+     "1h",
+     "4h",
+     "1D"
+    ],
+    "attrLogo": 0,
+    "blur": {
+     "ff": "blur(22px) saturate(1.6)",
+     "sel": "blur(22px) saturate(1.6)",
+     "sheet": null
+    },
+    "radius": {
+     "ff": "20px",
+     "sel": "20px"
+    }
+   },
+   "font13": {
+    "inner": [
+     1280,
+     577
+    ],
+    "layout": "laptop",
+    "title": {
+     "cls": "lg-title",
+     "t": "A BTCUSDT.P · 1h",
+     "bbox": {
+      "x": 70,
+      "y": 47,
+      "w": 244.9,
+      "h": 28,
+      "right": 314.9,
+      "bottom": 75
+     },
+     "display": "flex",
+     "fontSize": "22.1px",
+     "fontWeight": "600",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 246,
+     "clientW": 245,
+     "scrollH": 30,
+     "clientH": 28,
+     "position": "static"
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "t": "A BTCUSDT.P · 1hVol60.30",
+     "bbox": {
+      "x": 70,
+      "y": 54,
+      "w": 700,
+      "h": 28,
+      "right": 770,
+      "bottom": 82
+     },
+     "display": "flex",
+     "fontSize": "15.6px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 700,
+     "clientW": 700,
+     "scrollH": 35,
+     "clientH": 28,
+     "position": "absolute"
+    },
+    "legendText": "A BTCUSDT.P · 1hVol60.30",
+    "strip": {
+     "cls": "scales",
+     "t": "AL%USDT",
+     "bbox": {
+      "x": 1132,
+      "y": 513,
+      "w": 26,
+      "h": 56,
+      "right": 1158,
+      "bottom": 569
+     },
+     "display": "flex",
+     "fontSize": "20.28px",
+     "fontWeight": "400",
+     "borderRadius": "28px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 35,
+     "clientW": 26,
+     "scrollH": 56,
+     "clientH": 56,
+     "position": "fixed",
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "18.2px",
+      "targetW": 8,
+      "targetH": 8
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "18.2px",
+      "targetW": 8,
+      "targetH": 8
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "18.2px",
+      "targetW": 8,
+      "targetH": 8
+     }
+    ],
+    "axis": null,
+    "gapAxis": null,
+    "inter": {
+     "strip_axis": null,
+     "strip_legend": 0,
+     "strip_ff": 0,
+     "strip_sel": 0,
+     "strip_sheet": null,
+     "btns_db": [
+      [],
+      [],
+      []
+     ]
+    },
+    "pill": {
+     "cls": "sym",
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P",
+     "bbox": {
+      "x": 57,
+      "y": 3,
+      "w": 176.4,
+      "h": 38,
+      "right": 233.4,
+      "bottom": 41
+     },
+     "display": "flex",
+     "fontSize": "18.2px",
+     "fontWeight": "600",
+     "borderRadius": "999px",
+     "background": "rgb(28, 28, 28)",
+     "backdropFilter": "none",
+     "scrollW": 176,
+     "clientW": 176,
+     "scrollH": 38,
+     "clientH": 38,
+     "position": "static"
+    },
+    "logos": [
+     {
+      "cls": "lg-logo",
+      "t": "A",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "none",
+      "fontSize": "14.3px",
+      "fontWeight": "700",
+      "borderRadius": "12px",
+      "background": "rgb(41, 98, 255)",
+      "backdropFilter": "blur(22px) saturate(1.6)",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "ava": {
+     "cls": "pt-ava",
+     "t": "A",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "inline-flex",
+     "fontSize": "22.1px",
+     "fontWeight": "800",
+     "borderRadius": "50%",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "header": {
+     "cls": "top",
+     "t": "Explore",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "flex",
+     "fontSize": "39.9854px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "ff": {
+     "cls": "ff-bar",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 44,
+      "w": 52,
+      "h": 248,
+      "right": 52,
+      "bottom": 292
+     },
+     "display": "flex",
+     "fontSize": "39.9854px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 52,
+     "clientW": 51,
+     "scrollH": 448,
+     "clientH": 247,
+     "position": "fixed"
+    },
+    "sel": {
+     "cls": "selbar hide",
+     "t": "Fill",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "39.9854px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "fixed"
+    },
+    "sheet": null,
+    "headerChildren": [
+     {
+      "cls": "title",
+      "t": "Explore",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "block",
+      "fontSize": "23.4px",
+      "fontWeight": "700",
+      "borderRadius": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "dbpills": [],
+    "rail": null,
+    "ffTop": 44,
+    "headerH": 0,
+    "overlaps": 0,
+    "tfText": [
+     "1h",
+     "4h",
+     "1D"
+    ],
+    "attrLogo": 0,
+    "blur": {
+     "ff": "blur(22px) saturate(1.6)",
+     "sel": "blur(22px) saturate(1.6)",
+     "sheet": null
+    },
+    "radius": {
+     "ff": "20px",
+     "sel": "20px"
+    }
+   }
+  },
+  "desktop-1440x900": {
+   "normal": {
+    "inner": [
+     1440,
+     900
+    ],
+    "layout": "laptop",
+    "title": {
+     "cls": "lg-title",
+     "t": "A BTCUSDT.P · 1h",
+     "bbox": {
+      "x": 70,
+      "y": 47,
+      "w": 159.7,
+      "h": 28,
+      "right": 229.7,
+      "bottom": 75
+     },
+     "display": "flex",
+     "fontSize": "17px",
+     "fontWeight": "600",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 161,
+     "clientW": 160,
+     "scrollH": 30,
+     "clientH": 28,
+     "position": "static"
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "t": "A BTCUSDT.P · 1hVol60.30",
+     "bbox": {
+      "x": 70,
+      "y": 54,
+      "w": 820,
+      "h": 28,
+      "right": 890,
+      "bottom": 82
+     },
+     "display": "flex",
+     "fontSize": "12px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 820,
+     "clientW": 820,
+     "scrollH": 35,
+     "clientH": 28,
+     "position": "absolute"
+    },
+    "legendText": "A BTCUSDT.P · 1hVol60.30",
+    "strip": {
+     "cls": "scales",
+     "t": "AL%USDT",
+     "bbox": {
+      "x": 1292,
+      "y": 836,
+      "w": 26,
+      "h": 56,
+      "right": 1318,
+      "bottom": 892
+     },
+     "display": "flex",
+     "fontSize": "12px",
+     "fontWeight": "400",
+     "borderRadius": "28px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 35,
+     "clientW": 26,
+     "scrollH": 56,
+     "clientH": 56,
+     "position": "fixed",
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "14px",
+      "targetW": 8,
+      "targetH": 8
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "14px",
+      "targetW": 8,
+      "targetH": 8
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "14px",
+      "targetW": 8,
+      "targetH": 8
+     }
+    ],
+    "axis": null,
+    "gapAxis": null,
+    "inter": {
+     "strip_axis": null,
+     "strip_legend": 0,
+     "strip_ff": 0,
+     "strip_sel": 0,
+     "strip_sheet": null,
+     "btns_db": [
+      [],
+      [],
+      []
+     ]
+    },
+    "pill": {
+     "cls": "sym",
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P",
+     "bbox": {
+      "x": 41,
+      "y": 3,
+      "w": 125.6,
+      "h": 38,
+      "right": 166.6,
+      "bottom": 41
+     },
+     "display": "flex",
+     "fontSize": "14px",
+     "fontWeight": "600",
+     "borderRadius": "999px",
+     "background": "rgb(28, 28, 28)",
+     "backdropFilter": "none",
+     "scrollW": 126,
+     "clientW": 126,
+     "scrollH": 38,
+     "clientH": 38,
+     "position": "static"
+    },
+    "logos": [
+     {
+      "cls": "lg-logo",
+      "t": "A",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "none",
+      "fontSize": "11px",
+      "fontWeight": "700",
+      "borderRadius": "12px",
+      "background": "rgb(41, 98, 255)",
+      "backdropFilter": "blur(22px) saturate(1.6)",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "ava": {
+     "cls": "pt-ava",
+     "t": "A",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "inline-flex",
+     "fontSize": "17px",
+     "fontWeight": "800",
+     "borderRadius": "50%",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "header": {
+     "cls": "top",
+     "t": "Explore",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "flex",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "ff": {
+     "cls": "ff-bar",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 44,
+      "w": 56,
+      "h": 410,
+      "right": 56,
+      "bottom": 454
+     },
+     "display": "flex",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 55,
+     "clientW": 55,
+     "scrollH": 448,
+     "clientH": 409,
+     "position": "fixed"
+    },
+    "sel": {
+     "cls": "selbar hide",
+     "t": "Fill",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "fixed"
+    },
+    "sheet": null,
+    "headerChildren": [
+     {
+      "cls": "title",
+      "t": "Explore",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "block",
+      "fontSize": "18px",
+      "fontWeight": "700",
+      "borderRadius": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "dbpills": [],
+    "rail": null,
+    "ffTop": 44,
+    "headerH": 0,
+    "overlaps": 0,
+    "tfText": [
+     "1h",
+     "4h",
+     "1D"
+    ],
+    "attrLogo": 0,
+    "blur": {
+     "ff": "blur(22px) saturate(1.6)",
+     "sel": "blur(22px) saturate(1.6)",
+     "sheet": null
+    },
+    "radius": {
+     "ff": "20px",
+     "sel": "20px"
+    }
+   },
+   "font13": {
+    "inner": [
+     1440,
+     900
+    ],
+    "layout": "laptop",
+    "title": {
+     "cls": "lg-title",
+     "t": "A BTCUSDT.P · 1h",
+     "bbox": {
+      "x": 70,
+      "y": 47,
+      "w": 244.9,
+      "h": 28,
+      "right": 314.9,
+      "bottom": 75
+     },
+     "display": "flex",
+     "fontSize": "22.1px",
+     "fontWeight": "600",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 246,
+     "clientW": 245,
+     "scrollH": 30,
+     "clientH": 28,
+     "position": "static"
+    },
+    "legend": {
+     "cls": "legend lg-off",
+     "t": "A BTCUSDT.P · 1hVol60.30",
+     "bbox": {
+      "x": 70,
+      "y": 54,
+      "w": 820,
+      "h": 28,
+      "right": 890,
+      "bottom": 82
+     },
+     "display": "flex",
+     "fontSize": "15.6px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 820,
+     "clientW": 820,
+     "scrollH": 35,
+     "clientH": 28,
+     "position": "absolute"
+    },
+    "legendText": "A BTCUSDT.P · 1hVol60.30",
+    "strip": {
+     "cls": "scales",
+     "t": "AL%USDT",
+     "bbox": {
+      "x": 1292,
+      "y": 836,
+      "w": 26,
+      "h": 56,
+      "right": 1318,
+      "bottom": 892
+     },
+     "display": "flex",
+     "fontSize": "20.28px",
+     "fontWeight": "400",
+     "borderRadius": "28px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 35,
+     "clientW": 26,
+     "scrollH": 56,
+     "clientH": 56,
+     "position": "fixed",
+     "radius": "28px",
+     "backdrop": "blur(22px) saturate(1.6)"
+    },
+    "btns": [
+     {
+      "t": "A",
+      "cls": "sc on",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "18.2px",
+      "targetW": 8,
+      "targetH": 8
+     },
+     {
+      "t": "L",
+      "cls": "sc",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "18.2px",
+      "targetW": 8,
+      "targetH": 8
+     },
+     {
+      "t": "%",
+      "cls": "sc",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "fontSize": "18.2px",
+      "targetW": 8,
+      "targetH": 8
+     }
+    ],
+    "axis": null,
+    "gapAxis": null,
+    "inter": {
+     "strip_axis": null,
+     "strip_legend": 0,
+     "strip_ff": 0,
+     "strip_sel": 0,
+     "strip_sheet": null,
+     "btns_db": [
+      [],
+      [],
+      []
+     ]
+    },
+    "pill": {
+     "cls": "sym",
+     "t": "BBTCUSDTPerpetual Contract · BYBITBTCUSDT.P",
+     "bbox": {
+      "x": 41,
+      "y": 3,
+      "w": 176.4,
+      "h": 38,
+      "right": 217.4,
+      "bottom": 41
+     },
+     "display": "flex",
+     "fontSize": "18.2px",
+     "fontWeight": "600",
+     "borderRadius": "999px",
+     "background": "rgb(28, 28, 28)",
+     "backdropFilter": "none",
+     "scrollW": 176,
+     "clientW": 176,
+     "scrollH": 38,
+     "clientH": 38,
+     "position": "static"
+    },
+    "logos": [
+     {
+      "cls": "lg-logo",
+      "t": "A",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "none",
+      "fontSize": "14.3px",
+      "fontWeight": "700",
+      "borderRadius": "12px",
+      "background": "rgb(41, 98, 255)",
+      "backdropFilter": "blur(22px) saturate(1.6)",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "ava": {
+     "cls": "pt-ava",
+     "t": "A",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "inline-flex",
+     "fontSize": "22.1px",
+     "fontWeight": "800",
+     "borderRadius": "50%",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "header": {
+     "cls": "top",
+     "t": "Explore",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "flex",
+     "fontSize": "39.9854px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    "ff": {
+     "cls": "ff-bar",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 44,
+      "w": 56,
+      "h": 410,
+      "right": 56,
+      "bottom": 454
+     },
+     "display": "flex",
+     "fontSize": "39.9854px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 55,
+     "clientW": 55,
+     "scrollH": 448,
+     "clientH": 409,
+     "position": "fixed"
+    },
+    "sel": {
+     "cls": "selbar hide",
+     "t": "Fill",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "39.9854px",
+     "fontWeight": "400",
+     "borderRadius": "20px",
+     "background": "color(srgb 0 0 0 / 0.78)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "fixed"
+    },
+    "sheet": null,
+    "headerChildren": [
+     {
+      "cls": "title",
+      "t": "Explore",
+      "bbox": {
+       "x": 0,
+       "y": 0,
+       "w": 0,
+       "h": 0,
+       "right": 0,
+       "bottom": 0
+      },
+      "display": "block",
+      "fontSize": "23.4px",
+      "fontWeight": "700",
+      "borderRadius": "0px",
+      "background": "rgba(0, 0, 0, 0)",
+      "backdropFilter": "none",
+      "scrollW": 0,
+      "clientW": 0,
+      "scrollH": 0,
+      "clientH": 0,
+      "position": "static"
+     }
+    ],
+    "dbpills": [],
+    "rail": null,
+    "ffTop": 44,
+    "headerH": 0,
+    "overlaps": 0,
+    "tfText": [
+     "1h",
+     "4h",
+     "1D"
+    ],
+    "attrLogo": 0,
+    "blur": {
+     "ff": "blur(22px) saturate(1.6)",
+     "sel": "blur(22px) saturate(1.6)",
+     "sheet": null
+    },
+    "radius": {
+     "ff": "20px",
+     "sel": "20px"
+    }
+   }
+  }
+ },
+ "long": {
+  "normal": {
+   "inner": [
+    412,
+    915
+   ],
+   "layout": "phone",
+   "title": {
+    "cls": "lg-title",
+    "t": "A 1000000PEPEUSDT.P · 1h",
+    "bbox": {
+     "x": 8,
+     "y": 74,
+     "w": 330,
+     "h": 28,
+     "right": 338,
+     "bottom": 102
+    },
+    "display": "block",
+    "fontSize": "17px",
+    "fontWeight": "600",
+    "borderRadius": "0px",
+    "background": "rgba(0, 0, 0, 0)",
+    "backdropFilter": "none",
+    "scrollW": 330,
+    "clientW": 330,
+    "scrollH": 28,
+    "clientH": 28,
+    "position": "static"
+   },
+   "legend": {
+    "cls": "legend lg-off",
+    "t": "A 1000000PEPEUSDT.P · 1h",
+    "bbox": {
+     "x": 8,
+     "y": 74,
+     "w": 330,
+     "h": 28,
+     "right": 338,
+     "bottom": 102
+    },
+    "display": "flex",
+    "fontSize": "11.5px",
+    "fontWeight": "400",
+    "borderRadius": "0px",
+    "background": "rgba(0, 0, 0, 0)",
+    "backdropFilter": "none",
+    "scrollW": 330,
+    "clientW": 330,
+    "scrollH": 28,
+    "clientH": 28,
+    "position": "absolute"
+   },
+   "legendText": "A 1000000PEPEUSDT.P · 1h",
+   "strip": {
+    "cls": "scales",
+    "t": "AL%USDT",
+    "bbox": {
+     "x": 176,
+     "y": 664,
+     "w": 162,
+     "h": 56,
+     "right": 338,
+     "bottom": 720
+    },
+    "display": "flex",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "borderRadius": "28px",
+    "background": "rgba(0, 0, 0, 0)",
+    "backdropFilter": "blur(22px) saturate(1.6)",
+    "scrollW": 162,
+    "clientW": 162,
+    "scrollH": 56,
+    "clientH": 56,
+    "position": "absolute",
+    "radius": "28px",
+    "backdrop": "blur(22px) saturate(1.6)"
+   },
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc on",
+     "bbox": {
+      "x": 176,
+      "y": 672,
+      "w": 40,
+      "h": 40,
+      "right": 216,
+      "bottom": 712
+     },
+     "fontSize": "14px",
+     "targetW": 48,
+     "targetH": 48
+    },
+    {
+     "t": "L",
+     "cls": "sc",
+     "bbox": {
+      "x": 220,
+      "y": 672,
+      "w": 40,
+      "h": 40,
+      "right": 260,
+      "bottom": 712
+     },
+     "fontSize": "14px",
+     "targetW": 48,
+     "targetH": 48
+    },
+    {
+     "t": "%",
+     "cls": "sc",
+     "bbox": {
+      "x": 264,
+      "y": 672,
+      "w": 40,
+      "h": 40,
+      "right": 304,
+      "bottom": 712
+     },
+     "fontSize": "14px",
+     "targetW": 48,
+     "targetH": 48
+    }
+   ],
+   "axis": null,
+   "gapAxis": null,
+   "inter": {
+    "strip_axis": null,
+    "strip_legend": 0,
+    "strip_ff": 0,
+    "strip_sel": 0,
+    "strip_sheet": null,
+    "btns_db": [
+     [],
+     [],
+     []
+    ]
+   },
+   "pill": {
+    "cls": "sym",
+    "t": "11000000PEPEUSDTPerpetual Contract · BYBIT1000000PEPEUSDT.P",
+    "bbox": {
+     "x": 56,
+     "y": 10,
+     "w": 181.5,
+     "h": 32,
+     "right": 237.5,
+     "bottom": 42
+    },
+    "display": "flex",
+    "fontSize": "16px",
+    "fontWeight": "400",
+    "borderRadius": "999px",
+    "background": "rgb(28, 28, 28)",
+    "backdropFilter": "none",
+    "scrollW": 180,
+    "clientW": 180,
+    "scrollH": 30,
+    "clientH": 30,
+    "position": "static"
+   },
+   "logos": [
+    {
+     "cls": "lg-logo",
+     "t": "A",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "11px",
+     "fontWeight": "700",
+     "borderRadius": "12px",
+     "background": "rgb(41, 98, 255)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    }
+   ],
+   "ava": {
+    "cls": "pt-ava",
+    "t": "A",
+    "bbox": {
+     "x": 8,
+     "y": 6,
+     "w": 40,
+     "h": 40,
+     "right": 48,
+     "bottom": 46
+    },
+    "display": "flex",
+    "fontSize": "17px",
+    "fontWeight": "800",
+    "borderRadius": "12px",
+    "background": "rgba(41, 98, 255, 0.9)",
+    "backdropFilter": "blur(22px) saturate(1.6)",
+    "scrollW": 40,
+    "clientW": 40,
+    "scrollH": 40,
+    "clientH": 40,
+    "position": "static"
+   },
+   "header": {
+    "cls": "wbar",
+    "t": "Done",
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "right": 0,
+     "bottom": 0
+    },
+    "display": "none",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "borderRadius": "0px",
+    "background": "rgba(0, 0, 0, 0)",
+    "backdropFilter": "none",
+    "scrollW": 0,
+    "clientW": 0,
+    "scrollH": 0,
+    "clientH": 0,
+    "position": "static"
+   },
+   "ff": {
+    "cls": "ff-bar",
+    "t": "",
+    "bbox": {
+     "x": 0,
+     "y": 756,
+     "w": 412,
+     "h": 56,
+     "right": 412,
+     "bottom": 812
+    },
+    "display": "flex",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "borderRadius": "20px",
+    "background": "color(srgb 0 0 0 / 0.78)",
+    "backdropFilter": "blur(22px) saturate(1.6)",
+    "scrollW": 412,
+    "clientW": 412,
+    "scrollH": 55,
+    "clientH": 55,
+    "position": "relative"
+   },
+   "sel": {
+    "cls": "selbar hide",
+    "t": "Fill",
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "right": 0,
+     "bottom": 0
+    },
+    "display": "none",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "borderRadius": "20px",
+    "background": "color(srgb 0 0 0 / 0.78)",
+    "backdropFilter": "blur(22px) saturate(1.6)",
+    "scrollW": 0,
+    "clientW": 0,
+    "scrollH": 0,
+    "clientH": 0,
+    "position": "relative"
+   },
+   "sheet": null,
+   "headerChildren": [
+    {
+     "cls": "wbtn",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "inline-flex",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "14px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    {
+     "cls": "grow",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "block",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    {
+     "cls": "wdone hide",
+     "t": "Done",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "15px",
+     "fontWeight": "600",
+     "borderRadius": "17px",
+     "background": "rgba(255, 255, 255, 0.14)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    {
+     "cls": "grow",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "block",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    {
+     "cls": "wbtn",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "inline-flex",
+     "fontSize": "14px",
+     "fontWeight": "400",
+     "borderRadius": "14px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    }
+   ],
+   "dbpills": [],
+   "rail": null,
+   "ffTop": 756,
+   "headerH": 0,
+   "overlaps": 0,
+   "tfText": [],
+   "attrLogo": 0,
+   "blur": {
+    "ff": "blur(22px) saturate(1.6)",
+    "sel": "blur(22px) saturate(1.6)",
+    "sheet": null
+   },
+   "radius": {
+    "ff": "20px",
+    "sel": "20px"
+   }
+  },
+  "font13": {
+   "inner": [
+    412,
+    915
+   ],
+   "layout": "phone",
+   "title": {
+    "cls": "lg-title",
+    "t": "A 1000000PEPEUSDT.P · 1h",
+    "bbox": {
+     "x": 8,
+     "y": 74,
+     "w": 330,
+     "h": 28,
+     "right": 338,
+     "bottom": 102
+    },
+    "display": "block",
+    "fontSize": "22.1px",
+    "fontWeight": "600",
+    "borderRadius": "0px",
+    "background": "rgba(0, 0, 0, 0)",
+    "backdropFilter": "none",
+    "scrollW": 363,
+    "clientW": 330,
+    "scrollH": 33,
+    "clientH": 28,
+    "position": "static"
+   },
+   "legend": {
+    "cls": "legend lg-off",
+    "t": "A 1000000PEPEUSDT.P · 1h",
+    "bbox": {
+     "x": 8,
+     "y": 74,
+     "w": 330,
+     "h": 28,
+     "right": 338,
+     "bottom": 102
+    },
+    "display": "flex",
+    "fontSize": "14.95px",
+    "fontWeight": "400",
+    "borderRadius": "0px",
+    "background": "rgba(0, 0, 0, 0)",
+    "backdropFilter": "none",
+    "scrollW": 330,
+    "clientW": 330,
+    "scrollH": 28,
+    "clientH": 28,
+    "position": "absolute"
+   },
+   "legendText": "A 1000000PEPEUSDT.P · 1h",
+   "strip": {
+    "cls": "scales",
+    "t": "AL%USDT",
+    "bbox": {
+     "x": 167.6,
+     "y": 664,
+     "w": 170.4,
+     "h": 56,
+     "right": 338,
+     "bottom": 720
+    },
+    "display": "flex",
+    "fontSize": "51.981px",
+    "fontWeight": "400",
+    "borderRadius": "28px",
+    "background": "rgba(0, 0, 0, 0)",
+    "backdropFilter": "blur(22px) saturate(1.6)",
+    "scrollW": 170,
+    "clientW": 170,
+    "scrollH": 56,
+    "clientH": 56,
+    "position": "absolute",
+    "radius": "28px",
+    "backdrop": "blur(22px) saturate(1.6)"
+   },
+   "btns": [
+    {
+     "t": "A",
+     "cls": "sc on",
+     "bbox": {
+      "x": 167.6,
+      "y": 672,
+      "w": 40,
+      "h": 40,
+      "right": 207.6,
+      "bottom": 712
+     },
+     "fontSize": "18.2px",
+     "targetW": 48,
+     "targetH": 48
+    },
+    {
+     "t": "L",
+     "cls": "sc",
+     "bbox": {
+      "x": 211.6,
+      "y": 672,
+      "w": 40,
+      "h": 40,
+      "right": 251.6,
+      "bottom": 712
+     },
+     "fontSize": "18.2px",
+     "targetW": 48,
+     "targetH": 48
+    },
+    {
+     "t": "%",
+     "cls": "sc",
+     "bbox": {
+      "x": 255.6,
+      "y": 672,
+      "w": 40,
+      "h": 40,
+      "right": 295.6,
+      "bottom": 712
+     },
+     "fontSize": "18.2px",
+     "targetW": 48,
+     "targetH": 48
+    }
+   ],
+   "axis": null,
+   "gapAxis": null,
+   "inter": {
+    "strip_axis": null,
+    "strip_legend": 0,
+    "strip_ff": 0,
+    "strip_sel": 0,
+    "strip_sheet": null,
+    "btns_db": [
+     [],
+     [],
+     []
+    ]
+   },
+   "pill": {
+    "cls": "sym",
+    "t": "11000000PEPEUSDTPerpetual Contract · BYBIT1000000PEPEUSDT.P",
+    "bbox": {
+     "x": 56,
+     "y": 10,
+     "w": 256.3,
+     "h": 32,
+     "right": 312.3,
+     "bottom": 42
+    },
+    "display": "flex",
+    "fontSize": "20.8px",
+    "fontWeight": "400",
+    "borderRadius": "999px",
+    "background": "rgb(28, 28, 28)",
+    "backdropFilter": "none",
+    "scrollW": 254,
+    "clientW": 254,
+    "scrollH": 36,
+    "clientH": 30,
+    "position": "static"
+   },
+   "logos": [
+    {
+     "cls": "lg-logo",
+     "t": "A",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "14.3px",
+     "fontWeight": "700",
+     "borderRadius": "12px",
+     "background": "rgb(41, 98, 255)",
+     "backdropFilter": "blur(22px) saturate(1.6)",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    }
+   ],
+   "ava": {
+    "cls": "pt-ava",
+    "t": "A",
+    "bbox": {
+     "x": 8,
+     "y": 6,
+     "w": 40,
+     "h": 40,
+     "right": 48,
+     "bottom": 46
+    },
+    "display": "flex",
+    "fontSize": "22.1px",
+    "fontWeight": "800",
+    "borderRadius": "12px",
+    "background": "rgba(41, 98, 255, 0.9)",
+    "backdropFilter": "blur(22px) saturate(1.6)",
+    "scrollW": 40,
+    "clientW": 40,
+    "scrollH": 40,
+    "clientH": 40,
+    "position": "static"
+   },
+   "header": {
+    "cls": "wbar",
+    "t": "Done",
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "right": 0,
+     "bottom": 0
+    },
+    "display": "none",
+    "fontSize": "39.9854px",
+    "fontWeight": "400",
+    "borderRadius": "0px",
+    "background": "rgba(0, 0, 0, 0)",
+    "backdropFilter": "none",
+    "scrollW": 0,
+    "clientW": 0,
+    "scrollH": 0,
+    "clientH": 0,
+    "position": "static"
+   },
+   "ff": {
+    "cls": "ff-bar",
+    "t": "",
+    "bbox": {
+     "x": 0,
+     "y": 756,
+     "w": 412,
+     "h": 56,
+     "right": 412,
+     "bottom": 812
+    },
+    "display": "flex",
+    "fontSize": "39.9854px",
+    "fontWeight": "400",
+    "borderRadius": "20px",
+    "background": "color(srgb 0 0 0 / 0.78)",
+    "backdropFilter": "blur(22px) saturate(1.6)",
+    "scrollW": 412,
+    "clientW": 412,
+    "scrollH": 55,
+    "clientH": 55,
+    "position": "relative"
+   },
+   "sel": {
+    "cls": "selbar hide",
+    "t": "Fill",
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "right": 0,
+     "bottom": 0
+    },
+    "display": "none",
+    "fontSize": "39.9854px",
+    "fontWeight": "400",
+    "borderRadius": "20px",
+    "background": "color(srgb 0 0 0 / 0.78)",
+    "backdropFilter": "blur(22px) saturate(1.6)",
+    "scrollW": 0,
+    "clientW": 0,
+    "scrollH": 0,
+    "clientH": 0,
+    "position": "relative"
+   },
+   "sheet": null,
+   "headerChildren": [
+    {
+     "cls": "wbtn",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "inline-flex",
+     "fontSize": "51.981px",
+     "fontWeight": "400",
+     "borderRadius": "14px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    {
+     "cls": "grow",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "block",
+     "fontSize": "51.981px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    {
+     "cls": "wdone hide",
+     "t": "Done",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "none",
+     "fontSize": "19.5px",
+     "fontWeight": "600",
+     "borderRadius": "17px",
+     "background": "rgba(255, 255, 255, 0.14)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    {
+     "cls": "grow",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "block",
+     "fontSize": "51.981px",
+     "fontWeight": "400",
+     "borderRadius": "0px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    },
+    {
+     "cls": "wbtn",
+     "t": "",
+     "bbox": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "right": 0,
+      "bottom": 0
+     },
+     "display": "inline-flex",
+     "fontSize": "51.981px",
+     "fontWeight": "400",
+     "borderRadius": "14px",
+     "background": "rgba(0, 0, 0, 0)",
+     "backdropFilter": "none",
+     "scrollW": 0,
+     "clientW": 0,
+     "scrollH": 0,
+     "clientH": 0,
+     "position": "static"
+    }
+   ],
+   "dbpills": [],
+   "rail": null,
+   "ffTop": 756,
+   "headerH": 0,
+   "overlaps": 0,
+   "tfText": [],
+   "attrLogo": 0,
+   "blur": {
+    "ff": "blur(22px) saturate(1.6)",
+    "sel": "blur(22px) saturate(1.6)",
+    "sheet": null
+   },
+   "radius": {
+    "ff": "20px",
+    "sel": "20px"
+   }
+  }
+ },
+ "errs": {
+  "portrait-412x915": [],
+  "portrait-412x915-2": [],
+  "landscape-915x412": [],
+  "landscape-915x412-2": [],
+  "desktop-1440x900": [],
+  "desktop-1440x900-2": [],
+  "long": [],
+  "functions": []
+ }
+}

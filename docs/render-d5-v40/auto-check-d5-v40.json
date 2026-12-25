@@ -1,0 +1,261 @@
+{
+ "pass": 45,
+ "total": 51,
+ "checks": [
+  {
+   "name": "D5 portrait-412x915/normal strip h56 dalam viewport",
+   "pass": true,
+   "detail": "{'x': 176, 'y': 664, 'w': 162, 'h': 56, 'right': 338, 'bottom': 720}"
+  },
+  {
+   "name": "D5 portrait-412x915/normal lingkaran40 target48",
+   "pass": true,
+   "detail": "[{'t': 'A', 'cls': 'sc on', 'display': 'flex', 'bbox': {'x': 176, 'y': 672, 'w': 40, 'h': 40, 'right': 216, 'bottom': 712}, 'fontSize': '14px'}, {'t': 'L', 'cls': 'sc', 'display': 'flex', 'bbox': {'x': 220, 'y': 672, 'w': 40, 'h': 40, 'right': 260, 'bottom': 712}, 'fontSize': '14px'}, {'t': '%', 'cls': 'sc', 'display': 'flex', 'bbox': {'x': 264, 'y': 672, 'w': 40, 'h': 40, 'right': 304, 'bottom': 712}, 'fontSize': '14px'}]"
+  },
+  {
+   "name": "D5 portrait-412x915/normal irisan sumbu/legend/dock/sheet 0",
+   "pass": true,
+   "detail": "(0, 0)"
+  },
+  {
+   "name": "D5 portrait-412x915/normal title utuh scroll<=client",
+   "pass": true,
+   "detail": "{'t': 'A BTCUSDT.P · 1h', 'scrollW': 330, 'clientW': 330, 'scrollH': 28, 'clientH': 28, 'fontSize': '17px', 'fontWeight': '600', 'bbox': {'x': 8, 'y': 74, 'w': 330, 'h': 28, 'right': 338, 'bottom': 102}}"
+  },
+  {
+   "name": "D5 portrait-412x915/normal jarak sumbu 8",
+   "pass": true,
+   "detail": "canvas axis x346 strip right338 gap8"
+  },
+  {
+   "name": "D5 portrait-412x915/font13 strip h56 dalam viewport",
+   "pass": true,
+   "detail": "{'x': 167.6, 'y': 664, 'w': 170.4, 'h': 56, 'right': 338, 'bottom': 720}"
+  },
+  {
+   "name": "D5 portrait-412x915/font13 lingkaran40 target48",
+   "pass": true,
+   "detail": "[{'t': 'A', 'cls': 'sc on', 'display': 'flex', 'bbox': {'x': 167.6, 'y': 672, 'w': 40, 'h': 40, 'right': 207.6, 'bottom': 712}, 'fontSize': '18.2px'}, {'t': 'L', 'cls': 'sc', 'display': 'flex', 'bbox': {'x': 211.6, 'y': 672, 'w': 40, 'h': 40, 'right': 251.6, 'bottom': 712}, 'fontSize': '18.2px'}, {'t': '%', 'cls': 'sc', 'display': 'flex', 'bbox': {'x': 255.6, 'y': 672, 'w': 40, 'h': 40, 'right': 295.6, 'bottom': 712}, 'fontSize': '18.2px'}]"
+  },
+  {
+   "name": "D5 portrait-412x915/font13 irisan sumbu/legend/dock/sheet 0",
+   "pass": true,
+   "detail": "(0, 0)"
+  },
+  {
+   "name": "D5 portrait-412x915/font13 title utuh scroll<=client",
+   "pass": false,
+   "detail": "{'t': 'A BTCUSDT.P · 1h', 'scrollW': 330, 'clientW': 330, 'scrollH': 33, 'clientH': 28, 'fontSize': '22.1px', 'fontWeight': '600', 'bbox': {'x': 8, 'y': 74, 'w': 330, 'h': 28, 'right': 338, 'bottom': 102}}"
+  },
+  {
+   "name": "D5 portrait-412x915/font13 jarak sumbu 8",
+   "pass": true,
+   "detail": "canvas axis x346 strip right338 gap8"
+  },
+  {
+   "name": "D5 landscape-915x412/normal strip h56 dalam viewport",
+   "pass": true,
+   "detail": "{'x': 1012, 'y': 513, 'w': 146, 'h': 56, 'right': 1158, 'bottom': 569}"
+  },
+  {
+   "name": "D5 landscape-915x412/normal lingkaran40 target48",
+   "pass": true,
+   "detail": "[{'t': 'A', 'cls': 'sc on', 'display': 'block', 'bbox': {'x': 1012, 'y': 521, 'w': 40, 'h': 40, 'right': 1052, 'bottom': 561}, 'fontSize': '14px'}, {'t': 'L', 'cls': 'sc', 'display': 'block', 'bbox': {'x': 1052, 'y': 521, 'w': 40, 'h': 40, 'right': 1092, 'bottom': 561}, 'fontSize': '14px'}, {'t': '%', 'cls': 'sc', 'display': 'block', 'bbox': {'x': 1092, 'y': 521, 'w': 40, 'h': 40, 'right': 1132, 'bottom': 561}, 'fontSize': '14px'}]"
+  },
+  {
+   "name": "D5 landscape-915x412/normal irisan sumbu/legend/dock/sheet 0",
+   "pass": true,
+   "detail": "(0, 0)"
+  },
+  {
+   "name": "D5 landscape-915x412/normal title utuh scroll<=client",
+   "pass": false,
+   "detail": "{'t': 'A BTCUSDT.P · 1h', 'scrollW': 161, 'clientW': 160, 'scrollH': 30, 'clientH': 28, 'fontSize': '17px', 'fontWeight': '600', 'bbox': {'x': 70, 'y': 47, 'w': 159.7, 'h': 28, 'right': 229.7, 'bottom': 75}}"
+  },
+  {
+   "name": "D5 landscape-915x412/font13 strip h56 dalam viewport",
+   "pass": true,
+   "detail": "{'x': 1012, 'y': 513, 'w': 146, 'h': 56, 'right': 1158, 'bottom': 569}"
+  },
+  {
+   "name": "D5 landscape-915x412/font13 lingkaran40 target48",
+   "pass": true,
+   "detail": "[{'t': 'A', 'cls': 'sc on', 'display': 'block', 'bbox': {'x': 1012, 'y': 521, 'w': 40, 'h': 40, 'right': 1052, 'bottom': 561}, 'fontSize': '18.2px'}, {'t': 'L', 'cls': 'sc', 'display': 'block', 'bbox': {'x': 1052, 'y': 521, 'w': 40, 'h': 40, 'right': 1092, 'bottom': 561}, 'fontSize': '18.2px'}, {'t': '%', 'cls': 'sc', 'display': 'block', 'bbox': {'x': 1092, 'y': 521, 'w': 40, 'h': 40, 'right': 1132, 'bottom': 561}, 'fontSize': '18.2px'}]"
+  },
+  {
+   "name": "D5 landscape-915x412/font13 irisan sumbu/legend/dock/sheet 0",
+   "pass": true,
+   "detail": "(0, 0)"
+  },
+  {
+   "name": "D5 landscape-915x412/font13 title utuh scroll<=client",
+   "pass": false,
+   "detail": "{'t': 'A BTCUSDT.P · 1h', 'scrollW': 246, 'clientW': 245, 'scrollH': 30, 'clientH': 28, 'fontSize': '22.1px', 'fontWeight': '600', 'bbox': {'x': 70, 'y': 47, 'w': 244.9, 'h': 28, 'right': 314.9, 'bottom': 75}}"
+  },
+  {
+   "name": "D5 desktop-1440x900/normal strip h56 dalam viewport",
+   "pass": true,
+   "detail": "{'x': 1172, 'y': 836, 'w': 146, 'h': 56, 'right': 1318, 'bottom': 892}"
+  },
+  {
+   "name": "D5 desktop-1440x900/normal lingkaran40 target48",
+   "pass": true,
+   "detail": "[{'t': 'A', 'cls': 'sc on', 'display': 'block', 'bbox': {'x': 1172, 'y': 844, 'w': 40, 'h': 40, 'right': 1212, 'bottom': 884}, 'fontSize': '14px'}, {'t': 'L', 'cls': 'sc', 'display': 'block', 'bbox': {'x': 1212, 'y': 844, 'w': 40, 'h': 40, 'right': 1252, 'bottom': 884}, 'fontSize': '14px'}, {'t': '%', 'cls': 'sc', 'display': 'block', 'bbox': {'x': 1252, 'y': 844, 'w': 40, 'h': 40, 'right': 1292, 'bottom': 884}, 'fontSize': '14px'}]"
+  },
+  {
+   "name": "D5 desktop-1440x900/normal irisan sumbu/legend/dock/sheet 0",
+   "pass": true,
+   "detail": "(0, 0)"
+  },
+  {
+   "name": "D5 desktop-1440x900/normal title utuh scroll<=client",
+   "pass": false,
+   "detail": "{'t': 'A BTCUSDT.P · 1h', 'scrollW': 161, 'clientW': 160, 'scrollH': 30, 'clientH': 28, 'fontSize': '17px', 'fontWeight': '600', 'bbox': {'x': 70, 'y': 47, 'w': 159.7, 'h': 28, 'right': 229.7, 'bottom': 75}}"
+  },
+  {
+   "name": "D5 desktop-1440x900/font13 strip h56 dalam viewport",
+   "pass": true,
+   "detail": "{'x': 1172, 'y': 836, 'w': 146, 'h': 56, 'right': 1318, 'bottom': 892}"
+  },
+  {
+   "name": "D5 desktop-1440x900/font13 lingkaran40 target48",
+   "pass": true,
+   "detail": "[{'t': 'A', 'cls': 'sc on', 'display': 'block', 'bbox': {'x': 1172, 'y': 844, 'w': 40, 'h': 40, 'right': 1212, 'bottom': 884}, 'fontSize': '18.2px'}, {'t': 'L', 'cls': 'sc', 'display': 'block', 'bbox': {'x': 1212, 'y': 844, 'w': 40, 'h': 40, 'right': 1252, 'bottom': 884}, 'fontSize': '18.2px'}, {'t': '%', 'cls': 'sc', 'display': 'block', 'bbox': {'x': 1252, 'y': 844, 'w': 40, 'h': 40, 'right': 1292, 'bottom': 884}, 'fontSize': '18.2px'}]"
+  },
+  {
+   "name": "D5 desktop-1440x900/font13 irisan sumbu/legend/dock/sheet 0",
+   "pass": true,
+   "detail": "(0, 0)"
+  },
+  {
+   "name": "D5 desktop-1440x900/font13 title utuh scroll<=client",
+   "pass": false,
+   "detail": "{'t': 'A BTCUSDT.P · 1h', 'scrollW': 246, 'clientW': 245, 'scrollH': 30, 'clientH': 28, 'fontSize': '22.1px', 'fontWeight': '600', 'bbox': {'x': 70, 'y': 47, 'w': 244.9, 'h': 28, 'right': 314.9, 'bottom': 75}}"
+  },
+  {
+   "name": "D5 long/normal strip h56 dalam viewport",
+   "pass": true,
+   "detail": "{'x': 176, 'y': 664, 'w': 162, 'h': 56, 'right': 338, 'bottom': 720}"
+  },
+  {
+   "name": "D5 long/normal lingkaran40 target48",
+   "pass": true,
+   "detail": "[{'t': 'A', 'cls': 'sc on', 'bbox': {'x': 176, 'y': 672, 'w': 40, 'h': 40, 'right': 216, 'bottom': 712}, 'fontSize': '14px', 'targetW': 48, 'targetH': 48}, {'t': 'L', 'cls': 'sc', 'bbox': {'x': 220, 'y': 672, 'w': 40, 'h': 40, 'right': 260, 'bottom': 712}, 'fontSize': '14px', 'targetW': 48, 'targetH': 48}, {'t': '%', 'cls': 'sc', 'bbox': {'x': 264, 'y': 672, 'w': 40, 'h': 40, 'right': 304, 'bottom': 712}, 'fontSize': '14px', 'targetW': 48, 'targetH': 48}]"
+  },
+  {
+   "name": "D5 long/normal irisan sumbu/legend/dock/sheet 0",
+   "pass": true,
+   "detail": "{'strip_axis': None, 'strip_legend': 0, 'strip_ff': 0, 'strip_sel': 0, 'strip_sheet': None, 'btns_db': [[], [], []]}"
+  },
+  {
+   "name": "D5 long/normal title utuh scroll<=client",
+   "pass": true,
+   "detail": "{'cls': 'lg-title', 't': 'A 1000000PEPEUSDT.P · 1h', 'bbox': {'x': 8, 'y': 74, 'w': 330, 'h': 28, 'right': 338, 'bottom': 102}, 'display': 'block', 'fontSize': '17px', 'fontWeight': '600', 'borderRadius': '0px', 'background': 'rgba(0, 0, 0, 0)', 'backdropFilter': 'none', 'scrollW': 330, 'clientW': 330, 'scrollH': 28, 'clientH': 28, 'position': 'static'}"
+  },
+  {
+   "name": "D5 long/normal jarak sumbu 8",
+   "pass": true,
+   "detail": "strip right338 canvas axis346"
+  },
+  {
+   "name": "D5 long/font13 strip h56 dalam viewport",
+   "pass": true,
+   "detail": "{'x': 167.6, 'y': 664, 'w': 170.4, 'h': 56, 'right': 338, 'bottom': 720}"
+  },
+  {
+   "name": "D5 long/font13 lingkaran40 target48",
+   "pass": true,
+   "detail": "[{'t': 'A', 'cls': 'sc on', 'bbox': {'x': 167.6, 'y': 672, 'w': 40, 'h': 40, 'right': 207.6, 'bottom': 712}, 'fontSize': '18.2px', 'targetW': 48, 'targetH': 48}, {'t': 'L', 'cls': 'sc', 'bbox': {'x': 211.6, 'y': 672, 'w': 40, 'h': 40, 'right': 251.6, 'bottom': 712}, 'fontSize': '18.2px', 'targetW': 48, 'targetH': 48}, {'t': '%', 'cls': 'sc', 'bbox': {'x': 255.6, 'y': 672, 'w': 40, 'h': 40, 'right': 295.6, 'bottom': 712}, 'fontSize': '18.2px', 'targetW': 48, 'targetH': 48}]"
+  },
+  {
+   "name": "D5 long/font13 irisan sumbu/legend/dock/sheet 0",
+   "pass": true,
+   "detail": "{'strip_axis': None, 'strip_legend': 0, 'strip_ff': 0, 'strip_sel': 0, 'strip_sheet': None, 'btns_db': [[], [], []]}"
+  },
+  {
+   "name": "D5 long/font13 title utuh scroll<=client",
+   "pass": false,
+   "detail": "{'cls': 'lg-title', 't': 'A 1000000PEPEUSDT.P · 1h', 'bbox': {'x': 8, 'y': 74, 'w': 330, 'h': 28, 'right': 338, 'bottom': 102}, 'display': 'block', 'fontSize': '22.1px', 'fontWeight': '600', 'borderRadius': '0px', 'background': 'rgba(0, 0, 0, 0)', 'backdropFilter': 'none', 'scrollW': 363, 'clientW': 330, 'scrollH': 33, 'clientH': 28, 'position': 'static'}"
+  },
+  {
+   "name": "D5 long/font13 jarak sumbu 8",
+   "pass": true,
+   "detail": "strip right338 canvas axis346"
+  },
+  {
+   "name": "D5 fungsi klik L log",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D5 fungsi klik % pct",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D5 fungsi klik A auto+autoScale",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D5 drag sumbu manual autoScale mati",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D5 klik A sesudah drag autoScale hidup",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D5 reload log persisten",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D5 idx100 tanpa tombol strip on",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D5 invalid -> auto perilaku",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "D5 compare pct sementara pulih log",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Menu desktop pointer item36",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Menu desktop coarse item48",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Menu landscape sentuh item48",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Menu portrait sentuh item48",
+   "pass": true,
+   "detail": "13 item, itemH 36+48x12 bottom915"
+  },
+  {
+   "name": "Menu desktop last fokus outline Esc",
+   "pass": true,
+   "detail": "Tab idx16 bottom892 outline solid2px, Esc tutup"
+  },
+  {
+   "name": "console0 D5",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

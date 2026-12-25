@@ -1,0 +1,38 @@
+{
+ "portrait-412x915": {
+  "more": [
+   "sheet tall",
+   "sheet tall",
+   "sheet tall"
+  ],
+  "gambar": [
+   "sheet tall dock-sheet",
+   null,
+   "sheet tall dock-sheet"
+  ]
+ },
+ "landscape-915x412": {
+  "more": [
+   "sheet tall",
+   "sheet tall",
+   "sheet tall"
+  ],
+  "gambar": [
+   "sheet tall dock-sheet",
+   null,
+   "sheet tall dock-sheet"
+  ]
+ },
+ "desktop-1440x900": {
+  "more": [
+   "sheet tall",
+   "sheet tall",
+   "sheet tall"
+  ],
+  "gambar": [
+   "sheet tall dock-sheet",
+   null,
+   "sheet tall dock-sheet"
+  ]
+ }
+}

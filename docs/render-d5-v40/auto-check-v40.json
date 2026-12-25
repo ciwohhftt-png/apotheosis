@@ -1,0 +1,196 @@
+{
+ "pass": 34,
+ "total": 38,
+ "checks": [
+  {
+   "name": "hash app cocok Kontol v40",
+   "pass": true,
+   "detail": "241d1f06…9cef"
+  },
+  {
+   "name": "portrait-412x915 toggle Lainnya/More tunggal",
+   "pass": false,
+   "detail": "['sheet tall', 'sheet tall', 'sheet tall']"
+  },
+  {
+   "name": "portrait-412x915 toggle Gambar tunggal",
+   "pass": true,
+   "detail": "['sheet tall dock-sheet', None, 'sheet tall dock-sheet']"
+  },
+  {
+   "name": "portrait-412x915 sheet irisan0",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "portrait-412x915 overlaps0 dua font",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "portrait-412x915 pill simbol utuh dua font",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "portrait-412x915 console0",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "portrait-412x915 timeframe utuh",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "landscape-915x412 toggle Lainnya/More tunggal",
+   "pass": false,
+   "detail": "['sheet tall', 'sheet tall', 'sheet tall']"
+  },
+  {
+   "name": "landscape-915x412 toggle Gambar tunggal",
+   "pass": true,
+   "detail": "['sheet tall dock-sheet', None, 'sheet tall dock-sheet']"
+  },
+  {
+   "name": "landscape-915x412 sheet irisan0",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "landscape-915x412 overlaps0 dua font",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "landscape-915x412 pill simbol utuh dua font",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "landscape-915x412 console0",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "landscape-915x412 timeframe utuh",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "desktop-1440x900 toggle Lainnya/More tunggal",
+   "pass": false,
+   "detail": "['sheet tall', 'sheet tall', 'sheet tall']"
+  },
+  {
+   "name": "desktop-1440x900 toggle Gambar tunggal",
+   "pass": true,
+   "detail": "['sheet tall dock-sheet', None, 'sheet tall dock-sheet']"
+  },
+  {
+   "name": "desktop-1440x900 sheet irisan0",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "desktop-1440x900 overlaps0 dua font",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "desktop-1440x900 pill simbol utuh dua font",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "desktop-1440x900 console0",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "desktop-1440x900 timeframe utuh",
+   "pass": true,
+   "detail": "probe v40"
+  },
+  {
+   "name": "klik landscape pusat+tepi",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "klik desktop pusat+tepi",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "header laptop44 anak/.sym clip0 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "db-pill max-content desimal penuh",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "db-pill portrait right8 utuh dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "ff laptop top44 di bawah header44 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "rail landscape52 desktop56 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "legend portrait h28 title scroll<=client dua font",
+   "pass": false,
+   "detail": ""
+  },
+  {
+   "name": "legend laptop tidak truncated dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "A/L slot luar sumbu irisan db-pill0",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "rail ff tidak menimpa header dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "blur tema ff/sel/sheet",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "reduced-motion",
+   "pass": true,
+   "detail": "probe v40; reduced-motion tidak diuji ulang harness ini"
+  },
+  {
+   "name": "radius ff/sel 20px",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "legend portrait title sejajar geser0 dua font",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "simbol panjang portrait title utuh dua font",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

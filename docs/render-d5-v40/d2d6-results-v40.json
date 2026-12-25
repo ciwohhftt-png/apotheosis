@@ -1,0 +1,446 @@
+{
+ "portrait-412x915": {
+  "normal": {
+   "sheet": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 20.6,
+     "y": 155,
+     "w": 370.8,
+     "h": 760,
+     "right": 391.4,
+     "bottom": 915
+    },
+    "maxW": "370.8px",
+    "maxH": "823.5px"
+   },
+   "rowCount": 95,
+   "namesOk": 95,
+   "names": [
+    {
+     "name": "Accelerator Oscillator",
+     "scrollW": 291,
+     "clientW": 291,
+     "rowH": 52,
+     "truncated": false
+    },
+    {
+     "name": "Accumulation/Distribution Line",
+     "scrollW": 291,
+     "clientW": 291,
+     "rowH": 52,
+     "truncated": false
+    },
+    {
+     "name": "Arnaud Legoux MA",
+     "scrollW": 291,
+     "clientW": 291,
+     "rowH": 52,
+     "truncated": false
+    }
+   ],
+   "minRowH": 52,
+   "foot": {
+    "bbox": {
+     "x": 34.6,
+     "y": 843,
+     "w": 342.8,
+     "h": 72,
+     "right": 377.4,
+     "bottom": 915
+    },
+    "position": "sticky"
+   },
+   "cats": {
+    "bbox": {
+     "x": 34.6,
+     "y": 280,
+     "w": 342.8,
+     "h": 52,
+     "right": 377.4,
+     "bottom": 332
+    },
+    "position": "sticky",
+    "catH": 48
+   },
+   "lastVisible": true,
+   "inner": [
+    412,
+    915
+   ],
+   "gearVisible": 0
+  },
+  "font13": {
+   "sheet": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 20.6,
+     "y": 155,
+     "w": 370.8,
+     "h": 760,
+     "right": 391.4,
+     "bottom": 915
+    },
+    "maxW": "370.8px",
+    "maxH": "823.5px"
+   },
+   "rowCount": 95,
+   "namesOk": 95,
+   "names": [
+    {
+     "name": "Accelerator Oscillator",
+     "scrollW": 291,
+     "clientW": 291,
+     "rowH": 52,
+     "truncated": false
+    },
+    {
+     "name": "Accumulation/Distribution Line",
+     "scrollW": 291,
+     "clientW": 291,
+     "rowH": 75.7,
+     "truncated": false
+    },
+    {
+     "name": "Arnaud Legoux MA",
+     "scrollW": 291,
+     "clientW": 291,
+     "rowH": 52,
+     "truncated": false
+    }
+   ],
+   "minRowH": 52,
+   "foot": {
+    "bbox": {
+     "x": 34.6,
+     "y": 838.7,
+     "w": 342.8,
+     "h": 76.3,
+     "right": 377.4,
+     "bottom": 915
+    },
+    "position": "sticky"
+   },
+   "cats": {
+    "bbox": {
+     "x": 34.6,
+     "y": 280,
+     "w": 342.8,
+     "h": 52,
+     "right": 377.4,
+     "bottom": 332
+    },
+    "position": "sticky",
+    "catH": 48
+   },
+   "lastVisible": true,
+   "inner": [
+    412,
+    915
+   ],
+   "gearVisible": 0
+  },
+  "settings": {
+   "hasModifikasi": false,
+   "hasPresisi": false,
+   "sheet": null,
+   "footPos": null
+  }
+ },
+ "landscape-915x412": {
+  "normal": {
+   "sheet": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 280,
+     "y": 28.8,
+     "w": 720,
+     "h": 518.4,
+     "right": 1000,
+     "bottom": 547.2
+    },
+    "maxW": "720px",
+    "maxH": "518.4px"
+   },
+   "rowCount": 95,
+   "namesOk": 95,
+   "names": [
+    {
+     "name": "Accelerator Oscillator",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 52.7,
+     "truncated": false
+    },
+    {
+     "name": "Accumulation/Distribution Line",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 52.7,
+     "truncated": false
+    },
+    {
+     "name": "Arnaud Legoux MA",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 52.7,
+     "truncated": false
+    }
+   ],
+   "minRowH": 52.7,
+   "foot": {
+    "bbox": {
+     "x": 295,
+     "y": 474.2,
+     "w": 690,
+     "h": 72,
+     "right": 985,
+     "bottom": 546.2
+    },
+    "position": "sticky"
+   },
+   "cats": {
+    "bbox": {
+     "x": 295,
+     "y": 159.8,
+     "w": 690,
+     "h": 52,
+     "right": 985,
+     "bottom": 211.8
+    },
+    "position": "sticky",
+    "catH": 48
+   },
+   "lastVisible": true,
+   "inner": [
+    1280,
+    577
+   ],
+   "gearVisible": 0
+  },
+  "font13": {
+   "sheet": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 280,
+     "y": 28.8,
+     "w": 720,
+     "h": 518.4,
+     "right": 1000,
+     "bottom": 547.2
+    },
+    "maxW": "720px",
+    "maxH": "518.4px"
+   },
+   "rowCount": 95,
+   "namesOk": 95,
+   "names": [
+    {
+     "name": "Accelerator Oscillator",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 64.9,
+     "truncated": false
+    },
+    {
+     "name": "Accumulation/Distribution Line",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 64.9,
+     "truncated": false
+    },
+    {
+     "name": "Arnaud Legoux MA",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 64.9,
+     "truncated": false
+    }
+   ],
+   "minRowH": 64.9,
+   "foot": {
+    "bbox": {
+     "x": 295,
+     "y": 469.9,
+     "w": 690,
+     "h": 76.3,
+     "right": 985,
+     "bottom": 546.2
+    },
+    "position": "sticky"
+   },
+   "cats": {
+    "bbox": {
+     "x": 295,
+     "y": 159.8,
+     "w": 690,
+     "h": 52,
+     "right": 985,
+     "bottom": 211.8
+    },
+    "position": "sticky",
+    "catH": 48
+   },
+   "lastVisible": true,
+   "inner": [
+    1280,
+    577
+   ],
+   "gearVisible": 0
+  },
+  "settings": {
+   "hasModifikasi": false,
+   "hasPresisi": false,
+   "sheet": null,
+   "footPos": null
+  }
+ },
+ "desktop-1440x900": {
+  "normal": {
+   "sheet": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 360,
+     "y": 125,
+     "w": 720,
+     "h": 650,
+     "right": 1080,
+     "bottom": 775
+    },
+    "maxW": "720px",
+    "maxH": "810px"
+   },
+   "rowCount": 95,
+   "namesOk": 95,
+   "names": [
+    {
+     "name": "Accelerator Oscillator",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 52.7,
+     "truncated": false
+    },
+    {
+     "name": "Accumulation/Distribution Line",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 52.7,
+     "truncated": false
+    },
+    {
+     "name": "Arnaud Legoux MA",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 52.7,
+     "truncated": false
+    }
+   ],
+   "minRowH": 52.7,
+   "foot": {
+    "bbox": {
+     "x": 375,
+     "y": 702,
+     "w": 690,
+     "h": 72,
+     "right": 1065,
+     "bottom": 774
+    },
+    "position": "sticky"
+   },
+   "cats": {
+    "bbox": {
+     "x": 375,
+     "y": 256,
+     "w": 690,
+     "h": 52,
+     "right": 1065,
+     "bottom": 308
+    },
+    "position": "sticky",
+    "catH": 48
+   },
+   "lastVisible": true,
+   "inner": [
+    1440,
+    900
+   ],
+   "gearVisible": 0
+  },
+  "font13": {
+   "sheet": {
+    "cls": "sheet tall wide",
+    "bbox": {
+     "x": 360,
+     "y": 125,
+     "w": 720,
+     "h": 650,
+     "right": 1080,
+     "bottom": 775
+    },
+    "maxW": "720px",
+    "maxH": "810px"
+   },
+   "rowCount": 95,
+   "namesOk": 95,
+   "names": [
+    {
+     "name": "Accelerator Oscillator",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 64.9,
+     "truncated": false
+    },
+    {
+     "name": "Accumulation/Distribution Line",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 64.9,
+     "truncated": false
+    },
+    {
+     "name": "Arnaud Legoux MA",
+     "scrollW": 638,
+     "clientW": 638,
+     "rowH": 64.9,
+     "truncated": false
+    }
+   ],
+   "minRowH": 64.9,
+   "foot": {
+    "bbox": {
+     "x": 375,
+     "y": 697.7,
+     "w": 690,
+     "h": 76.3,
+     "right": 1065,
+     "bottom": 774
+    },
+    "position": "sticky"
+   },
+   "cats": {
+    "bbox": {
+     "x": 375,
+     "y": 256,
+     "w": 690,
+     "h": 52,
+     "right": 1065,
+     "bottom": 308
+    },
+    "position": "sticky",
+    "catH": 48
+   },
+   "lastVisible": true,
+   "inner": [
+    1440,
+    900
+   ],
+   "gearVisible": 0
+  },
+  "settings": {
+   "hasModifikasi": false,
+   "hasPresisi": false,
+   "sheet": null,
+   "footPos": null
+  }
+ }
+}
