@@ -1,0 +1,38 @@
+{
+  "portrait-412x915": {
+    "lainnya": [
+      "sheet dock-more",
+      "sheet dock-more",
+      "sheet dock-more"
+    ],
+    "gambar": [
+      "sheet dock-more",
+      "sheet dock-more",
+      "sheet dock-more"
+    ]
+  },
+  "landscape-915x412": {
+    "lainnya": [
+      "sheet dock-more",
+      "sheet dock-more",
+      "sheet dock-more"
+    ],
+    "gambar": [
+      "sheet dock-more",
+      "sheet dock-more",
+      "sheet dock-more"
+    ]
+  },
+  "desktop-1440x900": {
+    "lainnya": [
+      "sheet dock-more",
+      "sheet dock-more",
+      "sheet dock-more"
+    ],
+    "gambar": [
+      "sheet dock-more",
+      "sheet dock-more",
+      "sheet dock-more"
+    ]
+  }
+}
