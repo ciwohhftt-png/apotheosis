@@ -563,3 +563,23 @@ html:not([data-layout=laptop]) .scales{min-width:162px!important}
 html[data-layout=laptop] .legend .lg-logo{display:inline-flex!important}
 html .legend{padding-left:8px!important;box-sizing:border-box!important}
 html .legend .lg-logo{min-width:24px!important;min-height:24px!important;max-height:24px!important}
+
+/* v51 Verllya solo: HP portrait seperti acuan Leo 2026-12-25. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) body{background:#000!important}
+ html:not([data-layout=laptop]) .pt-ava{display:none!important}
+ html:not([data-layout=laptop]) .tvl{left:8px!important;right:92px!important;width:auto!important;background:transparent!important}
+ html:not([data-layout=laptop]) .legend{left:64px!important;top:56px!important}
+ html:not([data-layout=laptop]) .ff-bar{position:fixed!important;left:6px!important;top:92px!important;bottom:auto!important;width:48px!important;height:auto!important;max-height:62vh!important;display:flex!important;flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;background:rgba(18,18,18,.92)!important;border-radius:12px!important;padding:4px 0!important;z-index:40!important;scrollbar-width:none!important}
+ html:not([data-layout=laptop]) .ff-bar .ff-b{flex:none!important;width:48px!important;height:48px!important}
+ html:not([data-layout=laptop]) .scales{display:none!important}
+ html:not([data-layout=laptop]) .db-last{background:#2962ff!important;color:#fff!important;border-radius:4px!important}
+ html:not([data-layout=laptop]) .db-last *{color:#fff!important}
+}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar{height:62vh!important}
+ html:not([data-layout=laptop]) .ff-scroll{display:flex!important;flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important;width:48px!important}
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-scroll>.ff-b:nth-child(n+8){display:flex!important}
+ html:not([data-layout=laptop]) .ff-open{flex:none!important;width:48px!important;height:48px!important;border-left:0!important;border-top:1px solid rgba(255,255,255,.14)!important}
+}
+@media (max-width:600px){html:not([data-layout=laptop]) .legend{right:auto!important;width:max-content!important;max-width:calc(100vw - 140px)!important}}
