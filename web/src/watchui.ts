@@ -1,11 +1,12 @@
-import { FLAG_TAB, MAX_LISTS, MAX_SYMS, NAME_MAX, activeList, activeSyms, addList, cleanSort, deleteList, groupKeys, nextSort, removeSym, renameList, sortKeys, tidy, toggleFlag, toggleSym } from './lists';
-import type { SortCol, SymGroup, WList } from './lists';
+import { openBackup } from './backupui';
+import { FLAG_TAB, MAX_LISTS, MAX_SYMS, NAME_MAX, activeList, activeSyms, addList, cleanSort, cleanWatchPrefs, deleteList, groupKeys, nextSort, removeSym, renameList, sortKeys, tidy, toggleFlag, toggleSym } from './lists';
+import type { SortCol, WList, WatchPrefs } from './lists';
 import type { Markets, TickerStore } from './market';
 import type { State } from './store';
 import { EX_NAME, keyOf, nameOf, parseKey } from './types';
 import type { Market } from './types';
 import { askConfirm, askText, ico, openSearch, openSheet, toast } from './ui';
-import { autoDecimals, avatar, decimalsOf, fmtNum, fmtPct, h } from './util';
+import { autoDecimals, avatar, decimalsOf, fmtCompact, fmtNum, fmtPct, h } from './util';
 
 export interface WatchCtx {
   st: State;
@@ -27,22 +28,19 @@ export interface WatchCtx {
   addAlert?: (key: string) => void;
 }
 
-/** Setelan tampilan watchlist (lokal, bukan State): kolom, avatar, grup lipat. */
-interface WatchPrefs { last: boolean; chg: boolean; avatar: boolean; group: boolean; collapsed: Partial<Record<SymGroup, boolean>> }
+/** Setelan tampilan watchlist (lokal, bukan State): kolom, avatar, grup lipat.
+ *  Bentuk + pembersihnya di lists.ts (dipakai juga import backup). */
 const PREF_KEY = 'apo.watchui.v1';
 function loadPrefs(): WatchPrefs {
-  let p: Partial<WatchPrefs> = {};
-  try { p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch { /* bawaan */ }
-  return {
-    last: p.last !== false,
-    chg: p.chg !== false,
-    avatar: p.avatar !== false,
-    group: !!p.group,
-    collapsed: p.collapsed && typeof p.collapsed === 'object' ? p.collapsed : {},
-  };
+  try { return cleanWatchPrefs(JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch { return cleanWatchPrefs(null); }
 }
 
+/** Kolom Vol laptop hanya tampil bila panel selebar ini atau lebih (panel 260 tetap 3 kolom). */
+export const VOL_MIN_PANEL = 300;
+
 type Sheet = { close: () => void };
+type Fresh = 'live' | 'stale' | 'loading' | 'failed' | 'nodata';
+const clock = (ms: number): string => new Date(ms).toTimeString().slice(0, 8);
 
 /**
  * Daftar pantau. Dua tampilan dari satu model: halaman Watchlist mode HP (F4: tab daftar, baris ala TV dengan avatar +
@@ -65,6 +63,8 @@ export class WatchPage {
   private tAdd: HTMLElement;
   private cols = {} as Record<SortCol, HTMLElement>;
   private prefs = loadPrefs();
+  /** Penanda jujur harga basi/gagal (di atas baris, kedua tampilan); tersembunyi bila semua segar. */
+  private staleBar = h('div', { class: 'wstale hide', role: 'status' });
 
   private savePrefs(): void {
     try { localStorage.setItem(PREF_KEY, JSON.stringify(this.prefs)); } catch { toast('Watchlist settings could not be saved'); }
@@ -86,13 +86,23 @@ export class WatchPage {
     const title = h('button', { class: 'wt-title', 'aria-label': 'Lists', title: 'Switch list', onClick: () => this.openLists() }, this.tName, ico('down', 14, 2.4));
     this.tAdd = h('button', { class: 'wt-b', 'aria-label': 'Add symbol', title: 'Add symbol', onClick: () => this.addSymbol() }, ico('plus', 18, 2));
     const tMenu = h('button', { class: 'wt-b', 'aria-label': 'List menu', title: 'List menu', onClick: () => this.openMenu() }, ico('more', 18, 2.2));
-    const col = (id: SortCol, text: string, right: boolean): HTMLElement =>
-      (this.cols[id] = h('button', { class: 'wt-col' + (right ? ' r' : ''), 'data-col': id, 'aria-label': 'Sort by ' + text, title: 'Sort by ' + text, onClick: () => this.sortBy(id) }, h('span', null, text), ico('down', 12, 2.4)));
+    const col = (id: SortCol, text: string, right: boolean, hint?: string): HTMLElement =>
+      (this.cols[id] = h('button', { class: 'wt-col' + (right ? ' r' : ''), 'data-col': id, 'aria-label': 'Sort by ' + text, title: hint || 'Sort by ' + text, onClick: () => this.sortBy(id) }, h('span', null, text), ico('down', 12, 2.4)));
     this.tHead = [
       h('div', { class: 'wt-head' }, title, h('div', { class: 'grow' }), this.tDone, this.tAdd, tMenu),
-      h('div', { class: 'wt-cols' }, col('sym', 'Symbol', false), col('last', 'Last', true), col('chg', 'Chg%', true)),
+      h('div', { class: 'wt-cols' }, col('sym', 'Symbol', false), col('last', 'Last', true), col('chg', 'Chg%', true), col('vol', 'Vol', true, 'Volume 24 jam, setara USDT (perkiraan)')),
     ];
-    this.el = h('section', { class: 'page', id: 'pg-watch' }, ...this.pHead, this.list);
+    this.el = h('section', { class: 'page', id: 'pg-watch' }, ...this.pHead, this.staleBar, this.list);
+    // Breakpoint kolom Vol mengikuti lebar panel (bukan jendela), termasuk saat splitter diseret.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.syncVolClass()).observe(this.el);
+  }
+
+  /** Vol tampil hanya di tabel laptop, toggle nyala, dan panel >= VOL_MIN_PANEL.
+   *  Lebar panel = .lt-right (st.rpw), bukan isi watchlist yang lebih sempit 4px. */
+  private syncVolClass(): void {
+    const panel = this.el.closest('.lt-right');
+    const w = panel ? panel.getBoundingClientRect().width : this.el.clientWidth;
+    this.el.classList.toggle('show-vol', this.table && this.prefs.vol && w >= VOL_MIN_PANEL);
   }
 
   /** Tampilan tabel (panel kanan laptop) atau halaman HP: menukar set header di DOM lalu menggambar ulang. */
@@ -101,13 +111,14 @@ export class WatchPage {
     this.table = on;
     this.editing = false;
     this.el.classList.toggle('tbl', on);
-    this.el.replaceChildren(...(on ? this.tHead : this.pHead), this.list);
+    this.el.replaceChildren(...(on ? this.tHead : this.pHead), this.staleBar, this.list);
     this.render();
   }
 
   render(): void {
     this.el.classList.toggle('hide-last', !this.prefs.last);
     this.el.classList.toggle('hide-chg', !this.prefs.chg);
+    this.syncVolClass();
     this.el.classList.toggle('no-avatar', !this.prefs.avatar);
     if (this.table) this.renderHead();
     else this.renderTabs();
@@ -190,6 +201,7 @@ export class WatchPage {
     const base = activeSyms(s);
     const syms = this.table ? sortKeys(base, s.rps, k => c.tickers.map.get(k)) : base;
     const mk = (k: string): HTMLElement => (this.table ? this.rowT(k, inFlag) : this.row(k, inFlag));
+    this.renderStale(syms);
     const kids: Node[] = [];
     if (this.prefs.group && syms.length) {
       for (const g of groupKeys(syms)) {
@@ -207,6 +219,23 @@ export class WatchPage {
     this.list.replaceChildren(...kids);
   }
 
+  /** Banner basi/gagal: harga lama tidak boleh tampil seolah live; belum-muat tidak ditandai basi. */
+  private renderStale(syms: string[]): void {
+    let oldest = Infinity;
+    let failed = false;
+    for (const k of syms) {
+      const i = this.info(k);
+      if (!i) continue;
+      if (i.fresh === 'stale' && i.upd !== undefined) oldest = Math.min(oldest, i.upd);
+      else if (i.fresh === 'failed') failed = true;
+    }
+    const parts: string[] = [];
+    if (isFinite(oldest)) parts.push('Harga basi · terakhir diperbarui ' + clock(oldest));
+    if (failed) parts.push('Sebagian harga gagal dimuat');
+    this.staleBar.textContent = parts.join(' · ');
+    this.staleBar.classList.toggle('hide', !parts.length);
+  }
+
   /** Data satu baris (dipakai kedua tampilan); null bila kunci rusak. */
   private info(k: string) {
     const c = this.c;
@@ -216,7 +245,15 @@ export class WatchPage {
     const t = c.tickers.map.get(k);
     const dec = c.markets.byKey.has(k) ? decimalsOf(m.tick) : t ? autoDecimals(t.last) : 2;
     const desc = `${EX_NAME[p.ex]} · ${m.base && m.quote ? `${m.base} / ${m.quote}` : m.id} ${p.type === 'perp' ? 'Perpetual' : 'Spot'}`;
-    return { p, m, t, dec, desc, flagged: c.st.flags.includes(k) };
+    // Kesegaran per kategori (bursa+jenis): live | stale (ada harga tapi refresh gagal/terlalu lama) |
+    // loading (belum pernah dimuat) | failed (gagal, tanpa harga) | nodata (kategori segar, simbol tak ada).
+    const cat = `${p.ex}:${p.type}`;
+    const upd = c.tickers.updatedAt.get(cat);
+    const fail = c.tickers.failedAt.get(cat);
+    const staleCat = upd !== undefined && (c.tickers.stale([cat]) || (fail !== undefined && fail > upd));
+    const fresh: Fresh = t ? (staleCat ? 'stale' : 'live') : upd === undefined ? (fail === undefined ? 'loading' : 'failed') : staleCat ? 'failed' : 'nodata';
+    const note = fresh === 'stale' && upd !== undefined ? ' · harga basi sejak ' + clock(upd) : fresh === 'loading' ? ' · memuat harga' : fresh === 'failed' ? ' · harga gagal dimuat' : fresh === 'nodata' ? ' · harga tidak tersedia' : '';
+    return { p, m, t, dec, desc, flagged: c.st.flags.includes(k), fresh, upd, note };
   }
 
   /** Tombol mode edit satu baris: bendera + hapus (hapus tidak ada di tab bendera). */
@@ -234,7 +271,7 @@ export class WatchPage {
   private row(k: string, inFlag: boolean): HTMLElement {
     const i = this.info(k);
     if (!i) return h('div');
-    const { p, m, t, dec, desc, flagged } = i;
+    const { p, m, t, dec, desc, flagged, fresh, note } = i;
     let right: HTMLElement;
     if (this.editing) {
       right = this.editBox(k, flagged, inFlag);
@@ -245,28 +282,33 @@ export class WatchPage {
       right = h(
         'div',
         { class: 'wl-r' },
-        h('div', { class: 'wl-p' }, t ? fmtNum(t.last, dec) : '–'),
-        h('div', { class: 'wl-c ' + (t ? (t.chg >= 0 ? 'up' : 'dn') : '') }, t ? `${abs >= 0 ? '+' : ''}${fmtNum(abs, dec)} ${fmtPct(t.chg)}` : ''),
+        h('div', { class: 'wl-p' }, t ? fmtNum(t.last, dec) : fresh === 'loading' ? '…' : '–'),
+        h('div', { class: 'wl-c ' + (t ? (t.chg >= 0 ? 'up' : 'dn') : fresh === 'failed' ? 'wt-err' : '') }, t ? `${abs >= 0 ? '+' : ''}${fmtNum(abs, dec)} ${fmtPct(t.chg)}${fresh === 'stale' ? ' · basi' : ''}` : fresh === 'failed' ? 'Gagal dimuat' : fresh === 'loading' ? 'Memuat…' : 'Tidak ada data'),
       );
     }
-    const row = h('div', { class: 'row', 'data-key': k }, flagged ? h('span', { class: 'wflag' }) : null, this.prefs.avatar ? avatar(m.base || m.id, 34) : null, h('div', { class: 'row-main' }, h('b', null, nameOf(p)), h('small', null, desc)), right);
+    const row = h('div', { class: 'row' + (fresh === 'stale' ? ' stale' : ''), 'data-key': k, title: desc + note, 'aria-label': k + note }, flagged ? h('span', { class: 'wflag' }) : null, this.prefs.avatar ? avatar(m.base || m.id, 34) : null, h('div', { class: 'row-main' }, h('b', null, nameOf(p)), h('small', null, desc)), right);
     this.wire(row, k, inFlag);
     return row;
   }
 
-  /** Baris tabel laptop (F6): [bendera] avatar + nama | harga terakhir | perubahan 24j %; tooltip = bursa + pasangan; baris simbol chart disorot. */
+  /** Baris tabel laptop (F6): [bendera] nama + sumber (.wt-x, membedakan BYBIT vs BITGET) | harga terakhir | perubahan 24j % | Vol ≈USDT (panel lebar); baris simbol chart disorot. */
   private rowT(k: string, inFlag: boolean): HTMLElement {
     const i = this.info(k);
     if (!i) return h('div');
-    const { p, m, t, dec, desc, flagged } = i;
+    const { p, t, dec, desc, flagged, fresh, note } = i;
     const cells: HTMLElement[] = this.editing
       ? [this.editBox(k, flagged, inFlag)]
-      : [h('div', { class: 'wt-l' }, t ? fmtNum(t.last, dec) : '–'), h('div', { class: 'wt-c ' + (t ? (t.chg >= 0 ? 'up' : 'dn') : '') }, t ? fmtPct(t.chg) : '')];
+      : [
+          h('div', { class: 'wt-l' }, t ? fmtNum(t.last, dec) : fresh === 'loading' ? '…' : '–'),
+          h('div', { class: 'wt-c ' + (t ? (t.chg >= 0 ? 'up' : 'dn') : fresh === 'failed' ? 'wt-err' : '') }, t ? fmtPct(t.chg) : fresh === 'failed' ? 'gagal' : fresh === 'nodata' ? '–' : ''),
+          // Vol tidak diketahui (NaN/gagal/tidak ada data) tampil "–", tidak pernah seolah live; basi ikut redup baris.
+          h('div', { class: 'wt-v', title: 'Volume 24 jam, setara USDT (perkiraan)' }, t && isFinite(t.vol) ? fmtCompact(t.vol) : fresh === 'loading' ? '…' : '–'),
+        ];
     // Tombol hapus muncul saat hover/fokus baris (laptop); di tab bendera tidak ada (bukan anggota daftar).
     const del = !this.editing && !inFlag
-      ? h('button', { class: 'wt-del', 'aria-label': 'Remove ' + nameOf(p) + ' from list', title: 'Remove from list', onClick: (e: Event) => (e.stopPropagation(), this.remove(k)) }, ico('close', 14, 2.2))
+      ? h('button', { class: 'wt-del', 'aria-label': 'Remove ' + k + ' from list', title: 'Remove from list', onClick: (e: Event) => (e.stopPropagation(), this.remove(k)) }, ico('close', 14, 2.2))
       : null;
-    const row = h('div', { class: 'row' + (k === this.c.st.symbol ? ' sel' : ''), 'data-key': k, title: desc }, flagged ? h('span', { class: 'wflag' }) : null, h('div', { class: 'wt-s' }, h('b', null, nameOf(p))), ...cells, del);
+    const row = h('div', { class: 'row' + (k === this.c.st.symbol ? ' sel' : '') + (fresh === 'stale' ? ' stale' : ''), 'data-key': k, title: desc + note, 'aria-label': k + note }, flagged ? h('span', { class: 'wflag' }) : null, h('div', { class: 'wt-s' }, h('b', null, nameOf(p)), h('span', { class: 'wt-x' }, EX_NAME[p.ex])), ...cells, del);
     this.wire(row, k, inFlag);
     return row;
   }
@@ -420,6 +462,7 @@ export class WatchPage {
     const kids: HTMLElement[] = [
       r(this.editing ? 'Done editing' : 'Edit symbols', 'edit', () => this.setEdit(!this.editing)),
       r('Watchlist settings', 'gear', () => this.openSettings()),
+      r('Backup & restore', 'download', () => openBackup({ priceOf: k => this.c.tickers.map.get(k)?.last })),
     ];
     if (l) {
       kids.push(r('Rename list', 'pen', () => this.rename(l)));
@@ -433,6 +476,7 @@ export class WatchPage {
     const rows: Array<[keyof Omit<WatchPrefs, 'collapsed'>, string, string]> = [
       ['last', 'Last column', 'Show the last price'],
       ['chg', 'Chg% column', 'Show the 24h change'],
+      ['vol', 'Vol column', '24h volume ≈ USDT · laptop panel 300px or wider only (hidden below 300px)'],
       ['avatar', 'Coin avatar', 'Show the letter avatar next to each symbol'],
       ['group', 'Group by type', 'Perpetual and Spot sections, tap a section to collapse it'],
     ];

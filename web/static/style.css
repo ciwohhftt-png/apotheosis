@@ -213,11 +213,6 @@ nav.bottom{height:52px}
 .nav{justify-content:flex-start;gap:7.4px;padding:4.5px 0 0;color:var(--fg);font-size:9.2px;letter-spacing:-.2px;font-weight:600;line-height:12px}
 .nav.on{color:var(--fg)}
 .nav .ico{width:24px;height:24px}
-.nav .ico .r{fill:none}
-.nav.on .ico .r{fill:var(--fg);stroke:var(--fg)}
-.nav.on .ico .w{stroke:var(--bg)}
-/* logo TV (atribusi LWC): ukuran ~30x15 seperti TV */
-.chart a#tv-attr-logo{transform:translateX(1.5px) scale(.87);transform-origin:left bottom}
 @media (max-width:359px){.sym{font-size:15px}.btm .tool{min-width:28px}.nav{font-size:9px}}
 .scales{right:calc(var(--axw,60px) + 4px)}
 .jump{right:calc(var(--axw,60px) + 6px)}
@@ -345,7 +340,7 @@ html.lt-dragging,html.lt-dragging *{cursor:col-resize!important;-webkit-user-sel
 .wt-b{flex:none;width:var(--ctl);height:var(--ctl);border-radius:var(--r2);display:inline-flex;align-items:center;justify-content:center;color:var(--fg)}
 .wt-b.hide{display:none}
 #pg-watch.tbl .wdone{height:24px;padding:0 10px;border-radius:12px;font-size:12px;margin-right:4px}
-.wt-cols,#pg-watch.tbl .row{display:grid;grid-template-columns:minmax(0,1fr) 76px 62px;column-gap:4px;align-items:center;padding:0 10px}
+.wt-cols,#pg-watch.tbl .row{display:grid;grid-template-columns:minmax(0,1fr) 70px 60px;column-gap:4px;align-items:center;padding:0 10px}
 .wt-cols{flex:none;height:26px;border-bottom:1px solid var(--bd)}
 .wt-col{display:inline-flex;align-items:center;gap:2px;min-width:0;height:100%;font-size:11.5px;font-weight:500;color:var(--mut);white-space:nowrap}
 .wt-col.r{justify-content:flex-end}
@@ -661,7 +656,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 /* roda simbol/TF bar bawah: baris tetangga memudar habis di tepi (tidak bertumpuk teks toolbar/nav) */
 .btm{overflow:hidden}
 .wheel{-webkit-mask-image:linear-gradient(transparent 26%,#000 40%,#000 60%,transparent 74%);mask-image:linear-gradient(transparent 26%,#000 40%,#000 60%,transparent 74%)}
-.chart a#tv-attr-logo{transform:translate(2px,-3px) scale(.9);transform-origin:left bottom}
 /* ===== S61 rasa Pravex/TV: kepadatan tinggi, hierarki abu, dialog tengah, animasi subtil ===== */
 :root{--bg:#131722;--panel:#1e222d;--bd:#2a2e39;--fg:#d1d4dc;--mut:#787b86;--sel:#2a2e39;--hover:rgba(255,255,255,.06);--scrim:rgba(0,0,0,.55);--shadow-1:0 2px 8px rgba(0,0,0,.35);--shadow-2:0 8px 28px rgba(0,0,0,.45);--r5:12px}
 :root[data-theme=light]{--bg:#fff;--panel:#fff;--bd:#e0e3eb;--fg:#131722;--mut:#6a6d78;--sel:#f0f3fa;--hover:#f0f3fa;--scrim:rgba(19,23,34,.4);--shadow-1:0 2px 8px rgba(19,23,34,.12);--shadow-2:0 8px 28px rgba(19,23,34,.18)}
@@ -760,9 +754,9 @@ header.top{border-bottom-color:#1c1c1c}
 .tf-sheet{flex:1;min-height:0;overflow-y:auto}
 /* ===== multi-chart grid 1-16 + sync, watchlist grup/kolom (blok akhir) ===== */
 .mc-layout,.mc-sync{display:inline-flex;align-items:center;gap:5px}
-.mc-sync.on{border-color:var(--acc,#2962ff);color:var(--acc,#2962ff)}
-.mc-dot{width:7px;height:7px;border-radius:50%;background:var(--acc,#2962ff)}
-.mc-cell.act{box-shadow:inset 0 0 0 1px var(--acc,#2962ff)}
+.mc-sync.on{border-color:var(--acc);color:var(--acc,#2962ff)}
+.mc-dot{width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.mc-cell.act{box-shadow:inset 0 0 0 1px var(--acc)}
 .mc-grid.dense .mc-h{padding:2px 4px;gap:4px}
 .mc-grid.dense .mc-b{padding:2px 5px;min-height:24px;font-size:11.5px}
 .mc-grid.dense .mc-px{font-size:11.5px}
@@ -770,20 +764,24 @@ header.top{border-bottom-color:#1c1c1c}
 .mc-grid.n12 .mc-sym,.mc-grid.n16 .mc-sym{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mc-lays{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px}
 .mc-lay{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 6px;border:1px solid var(--bd);border-radius:var(--r3,10px);color:var(--fg);font:inherit;font-size:13px;background:var(--panel)}
-.mc-lay.on{border-color:var(--acc,#2962ff);color:var(--acc,#2962ff)}
+.mc-lay.on{border-color:var(--acc);color:var(--acc,#2962ff)}
 .mc-prev{display:grid;gap:2px;width:44px;height:32px}
 .mc-prev i{background:var(--mut);opacity:.55;border-radius:1px}
-.mc-lay.on .mc-prev i{background:var(--acc,#2962ff);opacity:.9}
+.mc-lay.on .mc-prev i{background:var(--acc);opacity:.9}
 .mc-sync-row{cursor:pointer;gap:12px}
 .mc-sync-tx{display:flex;flex-direction:column;gap:1px;min-width:0}
 .mc-sync-tx small{color:var(--mut);font-size:12px}
-.mc-chk{flex:none;width:22px;height:22px;accent-color:var(--acc,#2962ff)}
+.mc-chk{flex:none;width:22px;height:22px;accent-color:var(--acc)}
 /* watchlist: sembunyi kolom, grup lipat, tombol hapus hover */
 #pg-watch.hide-last .wt-col[data-col=last],#pg-watch.hide-last .wt-l,#pg-watch.hide-last .wl-p{display:none}
 #pg-watch.hide-chg .wt-col[data-col=chg],#pg-watch.hide-chg .wt-c,#pg-watch.hide-chg .wl-c{display:none}
-#pg-watch.tbl.hide-last .wt-cols,#pg-watch.tbl.hide-last .row{grid-template-columns:minmax(0,1fr) 62px}
-#pg-watch.tbl.hide-chg .wt-cols,#pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(0,1fr) 76px}
+#pg-watch.tbl.hide-last .wt-cols,#pg-watch.tbl.hide-last .row{grid-template-columns:minmax(0,1fr) 60px}
+#pg-watch.tbl.hide-chg .wt-cols,#pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(0,1fr) 70px}
 #pg-watch.tbl.hide-last.hide-chg .wt-cols,#pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(0,1fr)}
+.wstale{flex:none;padding:6px 12px;font-size:11.5px;font-weight:600;color:var(--warn,#f5a623);border-bottom:1px solid var(--bd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wstale.hide{display:none}
+#pg-watch .row.stale .wt-l,#pg-watch .row.stale .wt-c,#pg-watch .row.stale .wl-p,#pg-watch .row.stale .wl-c{opacity:.55}
+.wt-err{color:var(--dn)}
 .wgroup{display:flex;align-items:center;gap:5px;width:100%;padding:7px 12px 4px;color:var(--mut);font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:left}
 .wgroup .ico{transition:transform .15s var(--ease,ease)}
 .wgroup.shut .ico{transform:rotate(-90deg)}
@@ -821,7 +819,7 @@ header.top{border-bottom-color:#1c1c1c}
 .ind2-list{overflow:auto;margin-top:8px}
 .ind2-row{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 6px;border-radius:8px;transition:background .12s ease}
 .ind2-row:hover{background:rgba(127,127,127,.12)}
-.ind2-row.on .ind2-main b{color:var(--acc,#2962ff)}
+.ind2-row.on .ind2-main b{color:var(--acc)}
 .ind2-main{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;padding:2px 0}
 .ind2-main b{font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ind2-main small{opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -940,3 +938,2417 @@ html[data-layout=laptop] .sb{min-width:32px;height:32px}
 :root[data-chart=light] .cs-btn.ok{background:#131722;color:#fff;border-color:#131722}
 
 .lic-txt{white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.45;opacity:.85;max-height:40vh;overflow:auto}
+
+/* ===== S66 (v0.7.2) perbaikan UI: safe-area, tema terang, target sentuh, keterbacaan.
+   Blok penimpa di akhir berkas: aturan lama tidak dihapus, yang di bawah menang. ===== */
+
+/* --- dasar: skema warna native (scrollbar/kontrol form), teks tidak membesar sendiri --- */
+:root{color-scheme:dark;--mut:#949494}
+:root[data-theme=light]{color-scheme:light;--up:#067a66;--dn:#d92d3c}
+:root[data-theme=ref]{color-scheme:dark}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{height:100dvh}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:rgba(41,98,255,.35)}
+::placeholder{color:var(--mut);opacity:1}
+.ico{flex:none}
+button:disabled{cursor:default}
+.lt-fly{max-height:calc(100dvh - 8px)}
+.ind2{min-height:min(640px,72dvh);max-height:72dvh}
+
+/* --- safe-area: notch / punch-hole / gesture bar tidak menimpa UI (env=0 bila native sudah memad) --- */
+header.top{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px))}
+.tvhead{top:calc(3.5px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));right:calc(var(--axw,60px) + 6px + env(safe-area-inset-right,0px))}
+html:not(.fs):not([data-layout=laptop]) .legend{top:calc(74px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px))}
+html.fs .legend{top:calc(6px + env(safe-area-inset-top,0px))}
+.legend{right:calc(var(--axw,60px) + 8px)}
+nav.bottom{height:calc(52px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.btm{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.backdrop{padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px))}
+.toast{top:calc(70px + env(safe-area-inset-top,0px));max-width:min(88vw,480px);line-height:1.4;overflow-wrap:anywhere}
+.mc{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.selbar{top:calc(44px + env(safe-area-inset-top,0px))}
+.cmp-chip{top:calc(44px + env(safe-area-inset-top,0px))}
+.apo-panebtns{top:calc(64px + env(safe-area-inset-top,0px))}
+
+/* --- nav bawah: label tidak terpotong (dulu ikon+gap+label+padding > tinggi 52) --- */
+.nav{gap:3px;padding:5px 2px 4px}
+.nav span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:359px){.nav{font-size:10px}}
+
+/* --- toolbar bawah chart: tombol setinggi bar lagi (dulu menyusut 34px) --- */
+.btm .tool{height:48px}
+.btm .tool:active{background:var(--hover)}
+
+/* --- target sentuh: area ketuk diperluas tanpa mengubah tampilan rapat ala TV --- */
+.boxbtn,.lg-tg,.sc-gear,.ind-fav,.tf-star,.tf-del,.lg-act,.x{position:relative}
+.boxbtn::after{content:"";position:absolute;inset:-9px -5px}
+.lg-tg::after{content:"";position:absolute;inset:-8px -4px}
+.sc-gear::after{content:"";position:absolute;inset:-8px}
+.ind-fav::after{content:"";position:absolute;inset:-6px}
+.tf-star::after{content:"";position:absolute;inset:-7px}
+.tf-del::after{content:"";position:absolute;inset:-9px}
+.lg-act::after{content:"";position:absolute;inset:-7px}
+.x{width:40px;height:40px}
+.x::after{content:"";position:absolute;inset:-3px}
+.chip{padding:8px 13px}
+.seg button{padding:8px 15px}
+.sc{padding:6px 9px}
+.wedit button{width:44px;height:44px}
+.del{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+.pal-b{width:32px;height:32px}
+.cc{width:34px;height:34px}
+.cs-sw{width:32px;height:32px}
+.dset-sw{width:34px;height:34px}
+.dset-pal{grid-template-columns:repeat(8,34px)}
+.btn{min-height:44px}
+.cs-btn{min-height:40px}
+.dset-tab-b{padding:9px 15px}
+.search-box{min-height:46px}
+.mc-b{min-height:36px}
+.mc-grid.dense .mc-b{min-height:28px}
+.rp-b{min-width:40px;height:40px}
+.rp-menu-b,.rp-paper-b{min-height:40px}
+.sb{min-width:38px;height:38px}
+html[data-layout=laptop] .sb{min-width:34px;height:34px}
+@media (hover:none){.lg-act{opacity:.65}}
+
+/* --- input di layar sentuh: 16px supaya WebView tidak zoom otomatis saat fokus --- */
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:16px}
+}
+.num,.cs-num,.dset-num,.tf-num,.rp-qty{font-variant-numeric:tabular-nums}
+.num:focus,.cs-in:focus,.cs-hex:focus,.cs-num:focus,.dset-text:focus,.dset-num:focus,.tf-num:focus,.journal-in:focus,.rp-qty:focus,.rp-date-in:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--sel);outline:0}
+
+/* --- teks panjang tidak meluber: judul baris, sheet, setelan --- */
+.row-main b,.row-main small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet{overflow:hidden}
+.sheet-h{gap:10px}
+.sheet-h b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-row{gap:12px}
+.set-row>*:first-child{min-width:0}
+.empty{line-height:1.55}
+.chart-msg{line-height:1.55}
+.mc-px,.rp-paper-info{font-variant-numeric:tabular-nums}
+
+/* --- gulir: rantai overscroll berhenti di panel, scrollbar tipis selaras tema --- */
+.list,.settings,.tf-sheet,.ind2-list,.ind2-nav,.cs-main,.cs-nav,.otree,.al-body,.dset,.search .list,.guide{overscroll-behavior:contain}
+.list,.settings,.tf-sheet,.ind2-list,.cs-main,.otree,.al-body,.dset{scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
+.list::-webkit-scrollbar,.settings::-webkit-scrollbar,.tf-sheet::-webkit-scrollbar,.ind2-list::-webkit-scrollbar,.cs-main::-webkit-scrollbar,.otree::-webkit-scrollbar,.al-body::-webkit-scrollbar,.dset::-webkit-scrollbar{width:6px;height:6px}
+.list::-webkit-scrollbar-thumb,.settings::-webkit-scrollbar-thumb,.tf-sheet::-webkit-scrollbar-thumb,.ind2-list::-webkit-scrollbar-thumb,.cs-main::-webkit-scrollbar-thumb,.otree::-webkit-scrollbar-thumb,.al-body::-webkit-scrollbar-thumb,.dset::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+
+/* --- umpan balik sentuh: baris lebar penuh tidak ikut menyusut (scale) --- */
+.row:active,.nav:active,.wtab:active,.wchip:active,.ind2-main:active,.ot-name:active,.al-main:active,.dmenu-b:active,.more-row:active,.wgroup:active,.lt-split:active{transform:none}
+.wtab:active,.wall:active,.wbtn:active{background:var(--hover)}
+@keyframes apo-fade{from{opacity:0}to{opacity:1}}
+.page.on{animation:apo-fade .16s var(--ease) both}
+.dot.loading,.pdot.loading{animation:apo-pulse 1.1s ease-in-out infinite}
+@keyframes apo-pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.page.on,.dot.loading,.pdot.loading{animation:none}}
+
+/* --- tema terang: permukaan yang dulu dipaksa hitam/putih kini ikut tema --- */
+:root[data-theme=light] .sheet{background:#fff;color:var(--fg);border-color:var(--bd)}
+:root[data-theme=light] .btm,:root[data-theme=light] nav.bottom{background:var(--bg);border-top-color:var(--bd)}
+:root[data-theme=light] .nav{color:var(--mut)}
+:root[data-theme=light] .nav.on{color:var(--fg)}
+:root[data-theme=light] header.top,:root[data-theme=light] .toolbar{border-bottom-color:var(--bd)}
+:root[data-theme=light] .lt-top .sym{background:var(--hover);color:var(--fg)}
+:root[data-theme=light] .lt-tfs button{color:var(--mut)}
+:root[data-theme=light] .lt-tfs button.on,:root[data-theme=light] .lt-tfs button[aria-pressed=true]{background:var(--sel);color:var(--fg)}
+:root[data-theme=light] .lb,:root[data-theme=light] .rb{color:var(--fg)}
+:root[data-theme=light] .lb:hover,:root[data-theme=light] .rb:hover{background:var(--hover)}
+:root[data-theme=light] .lt-bottom .rg{color:var(--mut)}
+:root[data-theme=light] .lt-bottom .rg.on{background:var(--sel);color:var(--fg)}
+:root[data-theme=light] .lt-clock{color:var(--fg)}
+:root[data-theme=light] .wt-title,:root[data-theme=light] .wt-s b,:root[data-theme=light] .wt-l{color:var(--fg)}
+:root[data-theme=light] .wt-col,:root[data-theme=light] .wgroup{color:var(--mut)}
+:root[data-theme=light] .wt-cols{border-bottom-color:var(--bd)}
+:root[data-theme=light] .selrow,:root[data-theme=light] .selpal{background:#fff;border-color:var(--bd)}
+:root[data-theme=light] .sb{color:var(--fg)}
+:root[data-theme=light] .sb:hover{background:var(--hover)}
+:root[data-theme=light] .sb.on{background:var(--sel);color:var(--fg)}
+:root[data-theme=light] .sb .sw{border-color:rgba(19,23,34,.35)}
+:root[data-theme=light] .cs-nav button.on{background:var(--sel);color:var(--fg)}
+:root[data-theme=light] .cs-in{background:#fff;border-color:#d6dbe6;color:var(--fg)}
+:root[data-theme=light] .cs-foot{background:#fff;border-top:1px solid var(--bd)}
+:root[data-theme=light] .cs-btn{color:var(--fg);border:1px solid #d6dbe6;background:#fff}
+:root[data-theme=light] .cs-btn.ok{background:#131722;color:#fff;border-color:#131722}
+:root[data-theme=light] .cs-row input[type=checkbox]{accent-color:var(--acc)}
+:root[data-theme=light] .ind2-cat.on{background:var(--sel)}
+:root[data-theme=light] .ind-foot{background:#fff}
+:root[data-theme=light] .search-box{background:#f0f3fa;color:var(--fg)}
+:root[data-theme=light] .apo-navbtns button,:root[data-theme=light] .apo-panebtns button{background:rgba(255,255,255,.88);color:var(--fg)}
+:root[data-theme=light] .legend .lg-ohlc,:root[data-theme=light] .legend .lg-vol,:root[data-theme=light] .legend .lg-ind{color:#6a6d78}
+
+/* --- temuan audit: class dipakai JS tapi dulu tanpa gaya --- */
+.dset-tab{display:flex;flex-direction:column}
+.rp-pnl,.rp-upnl,.rp-rpnl,.rp-pos-val{font-variant-numeric:tabular-nums;font-weight:600}
+.al-honest{font-size:12px}
+.tf-units{padding-bottom:4px}
+.cmp-mode{top:calc(80px + env(safe-area-inset-top,0px))} /* dulu menimpa persis .cmp-chip */
+.al-seg,.al-price,.al-expiry{flex-wrap:wrap}
+.al-list{display:flex;flex-direction:column}
+.settings.tech,.settings.ind-set{display:flex;flex-direction:column}
+.tag.ex{text-transform:uppercase;letter-spacing:.03em}
+.tool.fx{font-weight:700}
+.more-row.lrow{min-height:48px}
+.zoom-val{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+
+/* --- kontras & status --- */
+:root:not([data-theme=light]) .dt.on,:root:not([data-theme=light]) .tf-add,:root:not([data-theme=light]) .ind2-row.on .ind2-main b{color:#5b8cff}
+.btn.pri.dng{background:#d92d3c;border-color:#d92d3c}
+.rp-sell{background:#d92d3c}
+:root[data-theme=light] .pill-a{color:#c2186b}
+:root[data-theme=light] .cmp-chip{color:#b25e00}
+.lg-row.dim{opacity:.72}
+.ind2-cat-h{opacity:.78}
+.chart-msg{text-shadow:0 0 6px var(--bg),0 0 2px var(--bg)}
+.legend{max-height:58%;overflow:hidden}
+.lg-vol{text-overflow:ellipsis}
+body{font-variant-numeric:tabular-nums}
+
+/* --- sheet/dialog & landscape pendek --- */
+.backdrop{height:100dvh}
+.sheet{max-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+@media (max-height:500px){
+  .ind2{min-height:0;max-height:calc(100dvh - 110px)}
+  .drawbar.float{top:calc(64px + env(safe-area-inset-top,0px))}
+  .legend{max-height:46%}
+}
+.lt-fly{z-index:28}
+.zoom-ask{z-index:70}
+
+/* --- hover lengket di sentuh & transform tombol posisi --- */
+@media (hover:none){
+  .lb:hover,.rb:hover,.sb:hover,.ind2-cat:hover,.ind2-row:hover,.ind2-gear:hover,.sc-gear:hover{background:transparent}
+  .lb.on:hover,.rb.on:hover{background:var(--sel)}
+  .sb.on:hover{background:var(--sel)}
+}
+.wt-del:active{transform:translateY(-50%) scale(.94)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+textarea,select{-webkit-user-select:text;user-select:text}
+body{-webkit-touch-callout:none}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{-webkit-appearance:none;appearance:none}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+
+/* --- kepadatan: jangan terjepit, petunjuk masih bisa digeser --- */
+.btm .tool{min-width:32px}
+.chips,.wscroll{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+.set-row{flex-wrap:wrap}
+.dset-row{flex-wrap:wrap}
+.lt-right{width:min(325px,42vw)}
+.wtab,.wchip{height:38px}
+.wdone{height:38px}
+.wall{height:44px}
+.tf{min-height:36px;display:inline-flex;align-items:center}
+.tool{width:40px;height:40px}
+.jump{position:relative}
+.jump::after{content:"";position:absolute;inset:-6px}
+.dgrip{width:30px}
+.ind2-gear{width:36px;height:36px;flex-basis:36px}
+.cs-row input[type=checkbox]{width:20px;height:20px}
+.apo-navbtns button,.apo-panebtns button{min-width:36px;min-height:32px}
+.sheet{will-change:auto}
+.backdrop.on .sheet{will-change:transform,opacity}
+.tag{font-size:10.5px}
+.tvsub{font-size:11px}
+.cs-nav button span{font-size:10.5px}
+
+/* reduced-motion menang atas semua aturan di atasnya */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}
+  button:active,.seg button:active,.chip:active,.wt-del:active{transform:none}
+  .wt-del:active{transform:translateY(-50%)}
+  .page.on,.dot.loading,.pdot.loading{animation:none}
+}
+
+/* ===== S67 (v0.7.3) patch CSS: tema chart-terang, kontras, target sentuh, safe-area, overflow.
+   Blok penimpa terarah di akhir berkas (pola strata lama dibekukan: tidak ada konsolidasi buta).
+   Setiap selector di bawah dicek kemunculan + spesifisitasnya; cek otomatis: css/checks/check-css.js.
+   Pengecualian fisik yang disengaja didokumentasikan di patch-notes.md (chip-s roda, lebar tf-star/tf-del,
+   .mc-b dense, .wt-del tabel laptop). ===== */
+
+/* --- 1a. token aksen turunan: --acc dipasang inline oleh JS (pilihan pengguna), CSS tidak bisa
+   menghapus pilihan itu, tetapi teks aksen & teks di atas aksen bisa dibuat lolos kontras untuk
+   semua warna palet: --acc-ink = aksen dicampur ke arah --fg (terang di tema gelap, gelap di tema
+   terang), --acc-deep = aksen digelapkan agar teks putih di atasnya lolos. --- */
+:root{--acc-ink:color-mix(in srgb,var(--acc) 58%,var(--fg));--acc-deep:color-mix(in srgb,var(--acc) 65%,#000)}
+:root[data-theme=ref]{--mut:#949494} /* dulu #8a8a8a: mut di latar terpilih 4,38 -> 4,99 */
+:root[data-theme=light]{--warn:#b25e00} /* bintang favorit di putih 2,03 -> 4,67; titik polling ikut terbaca */
+.btn.pri{background:var(--acc-deep);border-color:var(--acc-deep)}
+.drawfinish{background:var(--acc-deep)}
+.dset-seg-b.on{background:var(--acc-deep);color:#fff}
+.chk,.fi.on,.rg.on,.ot-b.on,.rp-speed-opt.on,.tool.on,.btm .tool.on{color:var(--acc-ink)}
+/* selector sekuat rule #5b8cff lama (:root:not(...) ...) agar tidak mati spesifisitas */
+:root:not([data-theme=light]) .dt.on,:root[data-theme=light] .dt.on,
+:root:not([data-theme=light]) .tf-add,:root[data-theme=light] .tf-add,
+:root:not([data-theme=light]) .ind2-row.on .ind2-main b,:root[data-theme=light] .ind2-row.on .ind2-main b{color:var(--acc-ink)}
+.cs-btn.on{color:var(--acc-ink);border-color:var(--acc-ink)}
+.mc-sync.on,.mc-lay.on{color:var(--acc-ink);border-color:var(--acc-ink)}
+.cc.on,.cs-pop .on,.cs-c.on{outline-color:var(--acc-ink)}
+:focus-visible{outline-color:var(--acc-ink)}
+.cs-row input[type=checkbox]{accent-color:var(--acc-ink)} /* dulu #fff: tak terlihat di sheet putih */
+input[type=range]{accent-color:var(--acc-ink)}
+
+/* --- 1b. tema chart-terang: token terang dipasang DI DALAM permukaan yang memang putih,
+   bukan enumerasi selector per komponen. Semua var(--fg/--mut/--bg/--sel/--bd/--up/--dn/--warn)
+   di dalam sheet/toast/flyout/replay/drawbar/chip-compare/dialog-zoom ikut terang: tidak ada lagi
+   teks putih-di-putih atau input kotak hitam di sheet putih (ref landscape = jalur bawaan).
+   .selbar/.selpal sengaja tetap pil hitam (desain S65, terbaca di chart terang), .mc/#pg-menu tetap
+   gelap konsisten dengan bar. --- */
+:root[data-chart=light] .sheet,:root[data-chart=light] .toast,:root[data-chart=light] .lt-fly,
+:root[data-chart=light] .rp,:root[data-chart=light] .drawbar.float,:root[data-chart=light] .cmp-chip,
+:root[data-chart=light] .zoom-ask{
+  --bg:#fff;--panel:#fff;--bd:#e0e3eb;--fg:#131722;--mut:#6a6d78;--sel:#f0f3fa;--hover:#f0f3fa;
+  --chip:rgba(0,0,0,.07);--up:#067a66;--dn:#d92d3c;--warn:#b25e00;--gutter:#ebecef;
+  --shadow-1:0 2px 8px rgba(19,23,34,.12);--shadow-2:0 8px 28px rgba(19,23,34,.18);
+  --acc-ink:color-mix(in srgb,var(--acc) 58%,#131722);
+  color-scheme:light;background:#fff;color:#131722;border-color:#e0e3eb}
+:root[data-chart=light] .cmp-chip{color:#b25e00} /* oranye #ff9800 di putih hanya 2,16 */
+/* sisa hardcoded gelap di dalam sheet, dinyatakan ulang berbasis token */
+:root[data-chart=light] .cs-btn.ok{background:#131722;color:#fff;border-color:#131722}
+:root[data-chart=light] .cs-in{background:var(--bg);border-color:#d6dbe6;color:var(--fg)}
+:root[data-chart=light] .cs-nav button.on{background:var(--sel);color:var(--fg)}
+:root[data-chart=light] .cs-foot{background:var(--panel);border-top:1px solid var(--bd)}
+:root[data-chart=light] .search-box{background:#f0f3fa;color:var(--fg)}
+:root[data-chart=light] .ind-foot{background:var(--bg)}
+
+/* --- 1c. kontras sisa --- */
+.ind-fav.on{color:var(--warn)}
+.ind-fav.on svg{fill:var(--warn)}
+.tf-star.on{color:var(--warn)}
+.rp-up{color:var(--up)}
+.rp-down{color:var(--dn)}
+.rp-b.on{color:var(--acc-ink)}
+.rp-b.rec{color:var(--dn)}
+.row.sel .up{color:color-mix(in srgb,var(--up) 82%,var(--fg))} /* up di latar terpilih gelap 4,24 -> 5,15 */
+.row.sel .dn{color:color-mix(in srgb,var(--dn) 82%,var(--fg))} /* dn di latar terpilih 3,88/4,31 -> 4,53/5,40 */
+.ind2-nav{border-right:1px solid var(--bd)} /* dulu var(--border) yang tak pernah didefinisikan */
+.lg-ind .lg-row.dim{opacity:.92} /* selector sekuat rule .55 lama; patch .72 lama sebenarnya mati spesifisitas */
+@media (hover:none){.lg-act{opacity:.85}} /* ikon legend sentuh: di terang 2,61 -> 3,79 */
+/* legend & teks di atas chart terang */
+:root[data-chart=light] .lg-vol{color:#6a6d78}
+:root[data-chart=light] .lg-ohlc i,:root[data-chart=light] .lg-vol i{color:#6a6d78}
+:root[data-chart=light] .lg-ind i,:root[data-theme=light] .lg-ind i{opacity:1} /* label i: 3,79 -> 5,16 */
+:root[data-chart=light] .lg-act{color:#6a6d78}
+:root[data-chart=light] .chart-msg{color:#6a6d78;text-shadow:0 0 6px #fff,0 0 2px #fff}
+:root[data-chart=light] .tvhead .sym{color:#131722;text-shadow:0 0 4px #fff}
+:root[data-chart=light] .tvsub{color:#6a6d78}
+
+/* --- 2. target sentuh efektif >=44px: pelebar ::after + gap tetangga >= jumlah pelebar,
+   visual rapat dipertahankan sejauh fisik memungkinkan (pitch tetangga minimal 44px). --- */
+.boxbtn{width:30px;height:30px}
+.tvr{gap:14px}
+.boxbtn::after{inset:-7px} /* efektif 44x44, pitch 44: tidak tumpang tindih */
+.lg-act{width:28px;height:28px;margin-left:16px}
+.lg-act::after{inset:-8px} /* efektif 44x44, pitch 44 (hapus tidak lagi menimpa gear) */
+.lg-tg{height:32px}
+.lg-tg::after{inset:-6px -1px} /* efektif 45x44 */
+.scales{gap:10px}
+.sc-gear::after{inset:-9px} /* efektif 44x44, pelebar 9 < gap 10 */
+.ind-fav::after{inset:-7px} /* efektif 44x44, pelebar 7 < gap baris 10 */
+/* .sc: selector sekuat .scales .sc agar patch tidak mati seperti patch S66 */
+.scales .sc{min-height:44px;min-width:44px;padding:6px 10px}
+html[data-layout=laptop] .lt-bottom .sc{min-height:32px;min-width:44px;padding:6px 10px}
+/* tf-star/tf-del: tinggi efektif 44; lebar dibatasi sel grid 4 kolom (lihat patch-notes) */
+.tf-star::after{inset:-9px -2px}
+.tf-del::after{inset:-11px -2px}
+.chip{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+.seg button{min-height:44px;min-width:44px}
+.tool{width:44px;height:44px}
+.drawbar.float .dt,.drawbar.float .dfix .dt{width:44px;height:44px}
+.tf{min-height:44px;min-width:44px;justify-content:center}
+.wtabs{height:auto;min-height:52px}
+.wtab,.wchip{height:44px;min-width:44px}
+.wdone{height:44px;min-width:44px}
+.wbtn2{height:44px;min-width:44px}
+.sb{min-width:44px;height:44px} /* laptop mouse tetap 34 (rule laptop lebih spesifik), coarse di bawah */
+.rp-b{min-width:44px;height:44px}
+.rp-menu-b,.rp-paper-b{min-height:44px;min-width:44px}
+.rp-speed-opt{min-width:44px;min-height:44px}
+.rp-qty,.rp-date-in{height:44px}
+.mc-b{min-height:44px;min-width:44px}
+.mc-grid.dense .mc-b{min-height:36px;min-width:36px} /* grid 16 panel: kompromi terdokumentasi */
+.cmp-chip{min-height:44px;min-width:44px;padding:8px 14px;display:inline-flex;align-items:center}
+.cmp-mode{top:calc(96px + env(safe-area-inset-top,0px))} /* chip pertama kini 44px tinggi */
+.del{min-width:44px;min-height:44px}
+.ind2-gear{width:44px;height:44px;flex-basis:44px}
+.cs-btn{min-height:44px;min-width:44px}
+.dset-tab-b{min-height:44px;min-width:44px}
+.emoji-tab{min-height:44px;min-width:44px}
+.zoom-ask button{min-height:44px;min-width:44px}
+.apo-navbtns button,.apo-panebtns button{min-width:44px;min-height:44px}
+.lt-fsx{width:44px;height:44px}
+.dgrip{width:36px;position:relative}
+.dgrip::after{content:"";position:absolute;inset:0 -4px} /* efektif lebar 44 */
+/* swatch: pelebar ::after + gap 12 = pitch 44, tanpa tumpang tindih */
+.pal{gap:12px}
+.pal-b{position:relative}
+.pal-b::after{content:"";position:absolute;inset:-6px} /* 32+12=44 */
+.cc-sw{gap:12px}
+.cc{position:relative}
+.cc::after{content:"";position:absolute;inset:-5px} /* 34+10=44 */
+.cs-pop{gap:12px}
+.cs-sw{position:relative}
+.cs-sw::after{content:"";position:absolute;inset:-6px} /* 32+12=44 */
+/* toolbar bawah: tombol tidak menyusut di bawah 44; di layar sempit bar bisa digeser,
+   roda symbol/TF tetap menempel di kiri (sticky) */
+.btm .tool{min-width:44px}
+@media (max-width:560px){
+  .btm{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .btm::-webkit-scrollbar{display:none}
+  .btm .tool{flex:0 0 44px}
+  .btm .strip{flex:0 0 calc(var(--sw) + 17px);position:sticky;left:0;z-index:3;background:var(--bg)}
+  .btm .tfw{flex:0 0 38px;position:sticky;left:calc(var(--sw) + 17px);z-index:3;background:var(--bg)}
+}
+/* mode laptop di tablet sentuh */
+@media (pointer:coarse){
+  html[data-layout=laptop]{--ctl:36px}
+  .rb{width:44px;height:44px}
+  .fi{height:44px}
+  .rg{min-height:36px;min-width:44px}
+  html[data-layout=laptop] .sb{min-width:44px;height:44px}
+  html[data-layout=laptop] .lt-bottom .sc{min-height:36px}
+  .lb.lb-s{width:28px;min-width:28px} /* tombol belah dropdown: pengecualian terdokumentasi */
+  .wt-del{width:32px;height:32px;opacity:1;pointer-events:auto} /* dulu 22px hover-only: tak terjangkau sentuh */
+  .lt-top{height:auto;min-height:44px}
+  .wt-head{height:auto;min-height:48px}
+}
+
+/* --- 3. safe-area: celah yang tersisa (env=0 bila native sudah memad WebView) --- */
+.wbar{height:calc(52px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);
+  padding-left:calc(6px + env(safe-area-inset-left,0px));padding-right:calc(6px + env(safe-area-inset-right,0px))}
+html.fs .btm{height:calc(53px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+.drawbar.float{left:calc(8px + env(safe-area-inset-left,0px));
+  max-width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+.rp{left:calc(6px + env(safe-area-inset-left,0px));
+  max-width:min(calc(96vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),560px)}
+.legend{right:calc(var(--axw,60px) + 8px + env(safe-area-inset-right,0px))}
+html.fs .legend{left:calc(8px + env(safe-area-inset-left,0px))}
+html:not([data-layout=laptop]) .chart-wrap>.scales{right:calc(6px + env(safe-area-inset-right,0px))}
+.jump{right:calc(var(--axw,60px) + 6px + env(safe-area-inset-right,0px))}
+.cmp-chip{right:calc(90px + env(safe-area-inset-right,0px))}
+.apo-panebtns{right:calc(70px + env(safe-area-inset-right,0px))}
+.drawfinish{right:calc(var(--axw,60px) + 10px + env(safe-area-inset-right,0px))}
+.lt-top{height:calc(38px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);
+  padding-left:calc(6px + env(safe-area-inset-left,0px));padding-right:calc(6px + env(safe-area-inset-right,0px))}
+.lt-left{width:calc(52px + env(safe-area-inset-left,0px));padding-left:env(safe-area-inset-left,0px)}
+.lt-rail{width:calc(45px + env(safe-area-inset-right,0px));padding-right:env(safe-area-inset-right,0px)}
+.lt-bottom{height:calc(38px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);
+  padding-left:calc(8px + env(safe-area-inset-left,0px));padding-right:calc(8px + env(safe-area-inset-right,0px))}
+.lt-fsx{top:calc(8px + env(safe-area-inset-top,0px));right:calc(var(--axw,60px) + 10px + env(safe-area-inset-right,0px))}
+
+/* --- 4. overflow layar 320-360px --- */
+.dset-pal{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;flex:1 1 300px;max-width:388px;min-width:min(300px,100%)}
+.dset-sw{width:100%;height:auto;aspect-ratio:1;max-width:38px;justify-self:center;position:relative}
+.dset-sw::after{content:"";position:absolute;inset:-6px} /* sel 32px -> efektif 44, pitch 44 */
+@media (max-width:520px){
+  .dset-pal{grid-template-columns:repeat(4,minmax(0,1fr));flex-basis:100%} /* 8 sebaris di 320px: pitch maks 34px, mustahil 44 */
+}
+.selbar{max-width:calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+.selrow{flex-wrap:wrap;justify-content:center;max-width:100%;border-radius:26px}
+/* legend terpotong max-height kini memudar di bawah = tanda masih ada indikator;
+   padding-bottom menahan fade agar baris terakhir tidak ikut pudar saat tidak overflow */
+.legend{padding-bottom:14px;-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),transparent);
+  mask-image:linear-gradient(#000 calc(100% - 14px),transparent)}
+
+/* --- 5. hover lengket tema terang (spesifisitas sekuat override terang) + teks boleh disalin --- */
+@media (hover:none){
+  :root[data-theme=light] .lb:hover,:root[data-theme=light] .rb:hover,:root[data-theme=light] .sb:hover{background:transparent}
+  :root[data-theme=light] .lb.on:hover,:root[data-theme=light] .rb.on:hover,:root[data-theme=light] .sb.on:hover{background:var(--sel)}
+  .sc-gear:hover{color:var(--mut)}
+  .ind2-cat:hover,.ind2-row:hover,.ind2-gear:hover{background:transparent}
+  .wt-del:hover{color:var(--mut)}
+}
+.guide,.lic-txt,.empty,.chart-msg{-webkit-user-select:text;user-select:text}
+
+/* media judul sheet kecil yang dulu mati ditimpa rule sesudahnya: hidup lagi di akhir file */
+@media (max-width:480px){.sheet-h b{font-size:17px;line-height:1.25}}
+
+/* reduced-motion tetap menang atas blok patch ini */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}
+  button:active,.seg button:active,.chip:active{transform:none}
+  .wt-del:active{transform:translateY(-50%)}
+  .page.on,.dot.loading,.pdot.loading{animation:none}
+}
+
+/* S68 Trade plans + screener/backup (v0.8.0): token saja, tanpa warna hardcode,
+   target sentuh >=44px, lebar aman 320px. Blok terakhir file. */
+.tp-host{padding:0 0 calc(16px + env(safe-area-inset-bottom,0px))}
+.tp-view{display:flex;flex-direction:column;gap:10px;padding:12px 14px;min-width:0}
+.tp-h{font-size:19px;line-height:1.25;margin:2px 0;outline:0;overflow-wrap:anywhere}
+.tp-sec{border:1px solid var(--bd);border-radius:var(--r3,12px);padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tp-sec-h{font-weight:700;font-size:14px;color:var(--fg)}
+.tp-kv{padding:8px 0;min-height:36px}
+.tp-kv b{text-align:right;overflow-wrap:anywhere}
+.tp-num{font-variant-numeric:tabular-nums}
+.tp-muted{color:var(--mut);font-size:13px}
+.tp-text{margin:0;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+.tp-warn{color:var(--warn)}
+.tp-chips{display:flex;flex-wrap:wrap;gap:8px}
+.tp-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px solid var(--bd);border-radius:999px;color:var(--mut);font-size:13px}
+.tp-chip b{color:var(--fg)}
+.tp-st-review,.tp-st-checking{color:var(--warn);border-color:var(--warn)}
+.tp-st-approved,.tp-st-active{color:var(--acc-ink);border-color:var(--acc-ink)}
+.tp-pipeline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}
+.tp-pipe{padding:4px 8px;border:1px solid var(--bd);border-radius:999px}
+.tp-pipe.on{color:var(--acc-ink);border-color:var(--acc-ink);font-weight:700}
+.tp-arrow{color:var(--mut)}
+.tp-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tp-actions .btn{flex:1 1 auto;min-height:44px}
+.tp-primary .btn.pri{flex:1 1 100%}
+.tp-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tp-field>span{font-size:13px;color:var(--mut)}
+.tp-in{width:100%;box-sizing:border-box}
+.tp-select{width:100%;min-height:44px;box-sizing:border-box}
+.tp-controls{display:flex;flex-direction:column;gap:10px}
+.tp-controls .seg{flex-wrap:wrap}
+.tp-list{display:flex;flex-direction:column}
+.tp-row{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 4px;border-bottom:1px solid var(--bd);cursor:pointer;min-width:0}
+.tp-row:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px}
+.tp-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tp-row-main b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-row-main small{color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-thesis{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tp-check{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.tp-check input{width:22px;height:22px;flex:none}
+.tp-finding{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.tp-finding:last-child{border-bottom:0}
+.tp-err{color:var(--dn);font-size:13.5px;min-height:0;line-height:1.45}
+.tp-err:empty{display:none}
+.tp-preview{display:flex;flex-wrap:wrap;gap:6px;padding:0}
+.tp-share{width:100%;box-sizing:border-box;font-size:13px;line-height:1.45;-webkit-user-select:text;user-select:text}
+.tp-jrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 0 10px}
+.tp-jrow .btn{min-height:44px}
+.tp-hist{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--bd);font-size:13.5px}
+.tp-hist small{color:var(--mut)}
+.tp-scr-nums{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+@media (max-width:380px){
+  .tp-view{padding:10px}
+  .tp-actions .btn{flex:1 1 44%}
+  .tp-primary .btn.pri{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){
+  .tp-row,.tp-chip,.tp-pipe{animation:none!important;transition:none!important}
+}
+.tp-heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.tp-tile{min-height:72px;border:1px solid var(--bd);border-radius:var(--r3,12px);background:var(--panel);color:var(--fg);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:10px;cursor:pointer;text-align:left;min-width:0}
+.tp-tile b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tp-tile small{color:var(--mut)}
+/* Drawing parity v0.9.0 — tambahan untuk settings fib custom.
+   Kelas .dset-* lain sudah ada di style.css basis. */
+.dset-fiblv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px}
+.dset-custom{width:150px;text-align:left}
+/* gesture-parity v0.9.0 — append ke ekor style.css oleh koordinator.
+   Menu konteks laptop kini ~17 item: flyout wajib bisa scroll di layar
+   pendek (basis sudah punya max-height; ini memperkuat + overscroll). */
+.lt-fly{max-height:min(92dvh,calc(100dvh - 8px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.lt-fly .fi{min-height:34px}
+/* Grid multi-chart baru 13-15: samakan pemadatan label dengan 12/16. */
+.mc-grid.n13 .mc-px,.mc-grid.n14 .mc-px,.mc-grid.n15 .mc-px{display:none}
+.mc-grid.n13 .mc-sym,.mc-grid.n14 .mc-sym,.mc-grid.n15 .mc-sym{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Tombol back-to-default: fokus keyboard terlihat. */
+.jump:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* Watchlist tabel laptop: 3 kolom nyata JS Symbol | Last | Chg% (audit D3 2026-12-26).
+   Strata lama 5 trek (ChgAbs/Vol) diparkir: kolom itu belum ada di JS dan menunggu
+   keputusan Leo; jangan jadikan CSS yatim sebagai spec. Last 70 + Chg% 60 agar
+   Perub% ekstrem (+12,34% / -45,67%) tampil penuh, bukan terpotong. */
+.wt-cols,#pg-watch.tbl .row{grid-template-columns:minmax(0,1fr) 70px 60px}
+#pg-watch.tbl.hide-last .wt-cols,#pg-watch.tbl.hide-last .row{grid-template-columns:minmax(0,1fr) 60px}
+#pg-watch.tbl.hide-chg .wt-cols,#pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(0,1fr) 70px}
+#pg-watch.tbl.hide-last.hide-chg .wt-cols,#pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(0,1fr)}
+#pg-watch.tbl .wedit{grid-column:2/-1}
+/* Drawing paritas Pravex tahap 2 — snippet CSS tambahan.
+   Mode kursor Dot: kursor native disembunyikan, titik overlay canvas
+   (__dr2Overlay) yang mengikuti pointer. Kelas cur-* lain sudah ada
+   di style.css basis (cur-cross/cur-grab/cur-move/cur-pick). */
+.cur-dot, .cur-dot * { cursor: none !important; }
+/* charttype-parity Pravex tahap 2: setting Renko/Line break di sheet Chart type. */
+.ct-hint { padding: 10px 16px 4px; }
+.ct-set {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 16px 14px;
+}
+.ct-set > span { flex: 1 1 140px; }
+.ct-set .ct-in { flex: 0 1 110px; min-width: 0; }
+.ct-set .ct-apply { flex: 0 0 auto; }
+/* Alerts parity Pravex tahap 2 — append ke style.css.
+   Daftar alert: tombol aksi per item (Edit/Duplicate/Pause/Resume/
+   Restart/Delete) membungkus rapi di panel sempit/HP, baris aksi
+   massal (Pause all/Resume all/Clear finished) di atas daftar.
+   Garis alert di chart digambar canvas (price line), bukan CSS. */
+.al-item{align-items:flex-start}
+.al-acts{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;flex:none;max-width:55%}
+.al-act{padding:4px 8px;font-size:12px;min-height:32px}
+.al-bulk{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}
+.al-bulk .btn{padding:4px 10px;font-size:12px;min-height:32px}
+
+/* ===== Pravex UI parity v1.1.0: phone ===== */
+/* ===== Area PHONE+CHART+TOKEN: paritas Pravex (dimuat SETELAH style.css basis) =====
+   Token persis spesifikasi Pravex hanya untuk data-theme=light dan data-theme=dark.
+   data-theme=ref TIDAK diubah tokennya (identitas hitam/putih-pink Jo; chart-nya
+   mengikuti orientasi via data-chart). --sep/--pill diberi nilai bawaan :root yang
+   sama dengan pemisah ref sekarang (#1c1c1c) agar var() tidak kosong di tema ref,
+   tanpa mengubah tampilan ref (pemakaian pill di bawah dibatasi light/dark).
+   Mobile Pravex tidak terukur: ukuran di bawah adaptasi token yang sama ke phone
+   Apotheosis; area ketuk >=44px dan safe-area dipertahankan/ditegaskan ulang. */
+
+:root{--sep:#1c1c1c;--pill:#222;--font:Inter,system-ui,Roboto,"Segoe UI",Arial,sans-serif}
+
+/* --- token light Pravex: bg#fff pemisah#ebebeb pill#ebebeb teks#131722
+       sekunder#787b86 border#e6e8ee aksen#2962ff hijau#089981 merah#f23645 --- */
+:root[data-theme=light]{
+  --bg:#fff;--panel:#fff;--bd:#e6e8ee;--sep:#ebebeb;--pill:#ebebeb;
+  --fg:#131722;--mut:#787b86;--acc:#2962ff;--up:#089981;--dn:#f23645;
+  --sel:#ebebeb;--hover:#f0f3fa;--chip:#ebebeb;--gutter:#ebebeb;
+}
+/* --- token dark Pravex: bg#0f0f0f pemisah#1c1c1c pill#222 sekunder#9598a1
+       border#2a2a2a; aksen/hijau/merah sama. --fg dipertahankan #fff (basis),
+       spesifikasi tidak memberi warna teks dark. --- */
+:root[data-theme=dark]{
+  --bg:#0f0f0f;--panel:#0f0f0f;--bd:#2a2a2a;--sep:#1c1c1c;--pill:#222;
+  --fg:#fff;--mut:#9598a1;--acc:#2962ff;--up:#089981;--dn:#f23645;
+  --sel:#222;--hover:#222;--chip:#222;--gutter:#1c1c1c;
+}
+/* chart terang (termasuk tema ref landscape): teks sekunder legend = #787b86 */
+:root[data-chart=light] .legend .lg-ohlc,
+:root[data-chart=light] .legend .lg-vol,
+:root[data-chart=light] .legend .lg-ind{color:#787b86}
+
+/* --- legend & skala: judul 13 semibold, OHLC 12, label skala 12 --- */
+.legend{font-size:12px}
+.legend .lg-title{font-size:13px;font-weight:600}
+.legend .lg-ohlc,.legend .lg-vol{font-size:12px}
+.scales .sc{font-size:12px}
+
+/* ===== phone saja (bukan layout laptop) ===== */
+html:not([data-layout=laptop]) header.top{min-height:44px;gap:8px;
+  padding-top:calc(6px + env(safe-area-inset-top,0px));
+  padding-left:calc(10px + env(safe-area-inset-left,0px));
+  padding-right:calc(10px + env(safe-area-inset-right,0px))}
+html:not([data-layout=laptop]) header.top .title{font-size:14px;font-weight:600}
+:root[data-theme=light] header.top,:root[data-theme=light] .toolbar,
+:root[data-theme=dark] header.top,:root[data-theme=dark] .toolbar{border-bottom-color:var(--sep)}
+
+/* tombol header/toolbar rapat ala Pravex (visual ~28, ikon 20 stroke 1.5,
+   radius 6, font 13-14) tetapi area ketuk tetap >=44 */
+html:not([data-layout=laptop]) .tool{width:44px;height:44px;border-radius:6px;font-size:13px}
+html:not([data-layout=laptop]) .tool .ico svg,
+html:not([data-layout=laptop]) header.top .ico svg{width:20px;height:20px;stroke-width:1.5}
+html:not([data-layout=laptop]) .tf{min-height:44px;min-width:44px;padding:5px 9px;
+  border-radius:6px;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+@media (hover:hover){
+  html:not([data-layout=laptop]) .tool:hover,
+  html:not([data-layout=laptop]) .tf:hover{background:var(--hover)}
+}
+
+/* pill symbol radius penuh (light/dark saja; ref tetap transparan seperti basis).
+   Visual 28px, area ketuk 44px via ::after. */
+:root[data-theme=light] .tvhead .sym,:root[data-theme=dark] .tvhead .sym{
+  position:relative;background:var(--pill);border-radius:999px;
+  min-height:28px;padding:5px 12px;font-size:14px;text-shadow:none}
+:root[data-theme=light] .tvhead .sym::after,:root[data-theme=dark] .tvhead .sym::after{
+  content:"";position:absolute;inset:-8px 0}
+html:not([data-layout=laptop]) .tvmain{font-size:14px}
+:root[data-theme=light] .pill,:root[data-theme=dark] .pill{
+  position:relative;background:var(--pill);border-color:transparent;border-radius:999px}
+:root[data-theme=light] .pill::after,:root[data-theme=dark] .pill::after{
+  content:"";position:absolute;inset:-11px -4px}
+
+/* bar bawah chart + nav: token pemisah/bg, sentuh >=44, safe-area utuh */
+:root[data-theme=light] .btm,:root[data-theme=light] nav.bottom,
+:root[data-theme=dark] .btm,:root[data-theme=dark] nav.bottom{
+  background:var(--bg);border-top-color:var(--sep)}
+html:not([data-layout=laptop]) .btm{
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+html:not([data-layout=laptop]) .btm .tool{flex:0 0 44px;min-width:44px;height:48px;border-radius:6px}
+html:not([data-layout=laptop]) .bsep{background:var(--sep)}
+html:not([data-layout=laptop]) nav.bottom{
+  height:calc(52px + env(safe-area-inset-bottom,0px));
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+html:not([data-layout=laptop]) .nav{min-height:44px;font-size:11px}
+:root[data-theme=light] .nav,:root[data-theme=dark] .nav{color:var(--mut)}
+:root[data-theme=light] .nav.on,:root[data-theme=dark] .nav.on{color:var(--fg)}
+html.fs .btm{height:calc(53px + env(safe-area-inset-bottom,0px));
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+
+/* roda skala di chart: label 12, ketuk >=44 (gear 26 + ::after 9 = 44) */
+html:not([data-layout=laptop]) .scales .sc{min-height:44px;min-width:44px;font-size:12px}
+html:not([data-layout=laptop]) .sc-gear{position:relative}
+html:not([data-layout=laptop]) .sc-gear::after{content:"";position:absolute;inset:-9px}
+
+/* ===== Pravex UI parity v1.1.0: layout ===== */
+/* ===== Area LAYOUT LAPTOP: paritas Pravex desktop (blok penimpa, append setelah base/style.css v1.0.0) =====
+   Cakupan: HANYA html[data-layout=laptop] (+ token tema di elemen yang sama).
+   Mode phone tidak disentuh sama sekali; area ketuk phone tidak berubah.
+   Tema: data-theme=light|dark|ref (system sudah diresolusi JS ke light/dark;
+   ref = bar hitam + chart terang di landscape lewat data-chart, identitas dipertahankan).
+   Metrik (keputusan tafsir, lihat notes.md): header 38 + strip 4 = 42,
+   toolbar kiri 52 + strip 4 = 56, watchlist 300, rail 45, panel bawah 38
+   (tiga terakhir ukuran luar termasuk strip 4 di dalamnya).
+   Semua selector di bawah dicek kemunculan + spesifisitasnya terhadap strata basis;
+   cek otomatis: check-layout.js (gagal di basis saja, lulus basis+blok ini). */
+
+/* ---- 1. token per tema (laptop saja; token phone tidak berubah) ---- */
+html[data-layout=laptop]{
+  --ctl:28px; --r2:6px; --r3:8px;
+  --font:Inter,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+}
+/* Pravex light: bg #fff, strip/pill #ebebeb, hover #f0f3fa, teks #131722,
+   border #e6e8ee. Sekunder Pravex #787b86 hanya 4,22:1 di putih (gagal AA teks
+   12px) -> dipertahankan #6a6d78 basis (5,16:1; di hover #f0f3fa 4,64:1). */
+html[data-layout=laptop][data-theme=light]{
+  --bg:#fff; --panel:#fff; --bd:#e6e8ee; --fg:#131722; --mut:#6a6d78;
+  --gutter:#ebebeb; --pill:#ebebeb; --chip:#ebebeb;
+  --hover:#f0f3fa; --sel:#f0f3fa;
+}
+/* Pravex dark: bg #0f0f0f, strip #1c1c1c, pill #222, sekunder #9598a1
+   (6,65:1 di bg, 5,52:1 di pill), border #2a2a2a. --chip dulu tak terdefinisi
+   di gelap sehingga .lb.on transparan; kini = pill. */
+html[data-layout=laptop][data-theme=dark]{
+  --bg:#0f0f0f; --panel:#0f0f0f; --bd:#2a2a2a; --fg:#fff; --mut:#9598a1;
+  --gutter:#1c1c1c; --pill:#222; --chip:#222;
+  --hover:#1c1c1c; --sel:#222;
+}
+/* ref: identitas bar hitam pekat dipertahankan (bg/panel #000, teks #fff,
+   mut #949494 yang sudah lolos kontras); hanya permukaan netral yang diselaraskan:
+   strip 4px #1c1c1c (dulu gutter #000 + border 1px), pill simbol #1c1c1c,
+   aktif #262626. Chart terang landscape (data-chart=light) tidak diubah di sini. */
+html[data-layout=laptop][data-theme=ref]{
+  --bg:#000; --panel:#000; --bd:#262626; --fg:#fff; --mut:#949494;
+  --gutter:#1c1c1c; --pill:#1c1c1c; --chip:#262626;
+  --hover:rgba(255,255,255,.08); --sel:#262626;
+}
+
+/* ---- 2. kerangka panel: strip pemisah 4px di semua tepi antarpanel ----
+   Strata S65 (html[data-layout=laptop] .lt-* {border:1px solid #1c1c1c})
+   membunuh gutter 4px lama di SEMUA tema (di light jadi garis hitam 1px);
+   selector sama kuat di bawah + urutan sesudah basis = menang. */
+html[data-layout=laptop] .lt-top{
+  height:calc(42px + env(safe-area-inset-top,0px));
+  padding-top:env(safe-area-inset-top,0px);
+  padding-left:calc(6px + env(safe-area-inset-left,0px));
+  padding-right:calc(6px + env(safe-area-inset-right,0px));
+  gap:2px; background:var(--bg); color:var(--fg);
+  border-bottom:4px solid var(--gutter);
+}
+html[data-layout=laptop] .lt-left{
+  width:calc(56px + env(safe-area-inset-left,0px));
+  padding:6px 0 6px env(safe-area-inset-left,0px);
+  gap:4px; background:var(--bg); color:var(--fg);
+  border-right:4px solid var(--gutter);
+}
+html[data-layout=laptop] .lt-right{
+  /* Lebar bawaan CSS 300; JS memasang width inline (default va=325) yang
+     menimpa ini sampai koordinator mengubah default JS -> lihat notes.md.
+     Sengaja tanpa !important agar splitter seret tetap berfungsi. */
+  width:300px; max-width:42vw; background:var(--bg); color:var(--fg);
+  border-left:4px solid var(--gutter); box-shadow:none;
+}
+html[data-layout=laptop] .lt-rail{
+  width:calc(45px + env(safe-area-inset-right,0px));
+  padding:8px env(safe-area-inset-right,0px) 8px 0;
+  gap:8px; background:var(--bg); color:var(--fg);
+  border-left:4px solid var(--gutter);
+}
+html[data-layout=laptop] .lt-bottom{
+  height:calc(38px + env(safe-area-inset-bottom,0px));
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  padding-left:calc(12px + env(safe-area-inset-left,0px));
+  padding-right:calc(8px + env(safe-area-inset-right,0px));
+  gap:10px; background:var(--bg); color:var(--mut);
+  border-top:4px solid var(--gutter); font-size:12px;
+}
+
+/* ---- 3. header: tombol 28, ikon 18 stroke 1.5, font 13, radius 6 ---- */
+html[data-layout=laptop] .lb{
+  height:var(--ctl); min-width:var(--ctl); padding:0 8px; gap:6px;
+  border-radius:6px; font-size:13px; font-weight:500; color:var(--fg);
+}
+html[data-layout=laptop] .lb.lb-i{width:var(--ctl); padding:0}
+html[data-layout=laptop] .lb.lb-s{width:18px; min-width:18px; margin-left:-2px}
+html[data-layout=laptop] .lb.on{background:var(--pill); color:var(--fg)}
+html[data-layout=laptop] .lt-sep{width:1px; height:24px; background:var(--bd); margin:0 4px}
+/* ikon header: ukuran JS 16-20 -> samakan tombol ikon 18, stroke JS 2 -> 1.5.
+   Chevron belah (lb-s, 14) dan chevron pendamping teks (12) tidak diubah ukurannya. */
+html[data-layout=laptop] .lt-top .lb .ico svg{stroke-width:1.5}
+html[data-layout=laptop] .lt-top .lb.lb-i .ico svg{width:18px; height:18px}
+html[data-layout=laptop] .lt-top .lb.lb-s .ico svg{width:14px; height:14px}
+
+/* pill simbol: radius penuh, bg pill, teks 14 semibold, tinggi 28 */
+html[data-layout=laptop] .lt-top .sym{
+  height:var(--ctl); padding:0 14px; gap:6px; border-radius:999px;
+  background:var(--pill); color:var(--fg);
+  font-size:14px; font-weight:600; letter-spacing:0; text-shadow:none;
+}
+/* strata terang :root[data-theme=light] .lt-top .sym (0,4,0) memakai --hover;
+   selector ini (0,4,2) memenangkannya kembali ke pill Pravex. */
+html[data-layout=laptop][data-theme=light] .lt-top .sym{background:var(--pill); color:var(--fg)}
+
+/* timeframe: aktif pill abu radius 6 (dulu radius penuh), teks 13 */
+html[data-layout=laptop] .lt-tfs{gap:2px}
+html[data-layout=laptop] .lt-tfs button{
+  height:var(--ctl); min-width:30px; padding:0 8px; border-radius:6px;
+  font-size:13px; font-weight:500; color:var(--fg);
+}
+html[data-layout=laptop] .lt-tfs button.on,
+html[data-layout=laptop] .lt-tfs button[aria-pressed=true]{
+  background:var(--pill); color:var(--fg); font-weight:600;
+}
+html[data-layout=laptop][data-theme=light] .lt-tfs button{color:var(--fg)}
+html[data-layout=laptop][data-theme=light] .lt-tfs button.on,
+html[data-layout=laptop][data-theme=light] .lt-tfs button[aria-pressed=true]{
+  background:var(--pill); color:var(--fg);
+}
+
+/* 4 view (Chart/Technicals/Calculator/Journal): aktif pill abu radius 6,
+   tanpa wadah abu ganda; disembunyikan <=1400px oleh basis (ruang header). */
+html[data-layout=laptop] .lt-seg{gap:2px; background:transparent; border-radius:6px; padding:0}
+html[data-layout=laptop] .lt-seg button{
+  height:var(--ctl); padding:0 10px; border-radius:6px;
+  font-size:13px; font-weight:500; color:var(--fg);
+}
+html[data-layout=laptop] .lt-seg button.on{background:var(--pill); color:var(--fg); font-weight:600; border-radius:6px}
+
+/* ---- 4. toolbar drawing kiri + rail kanan: tombol 36x36 radius 8, ikon 20 ----
+   Ritme kiri 36+gap4=40; rail 36+gap8=44. Marker flyout segitiga 6px
+   kanan-bawah sudah benar di basis (.rb.fly::after border 3px). */
+html[data-layout=laptop] .rb{
+  width:36px; height:36px; border-radius:8px; color:var(--fg);
+}
+html[data-layout=laptop] .rb.on,
+html[data-layout=laptop] .rb.open{background:var(--pill); color:var(--fg)}
+html[data-layout=laptop] .rb .ico svg{width:20px; height:20px; stroke-width:1.5}
+html[data-layout=laptop] .lt-hsep{width:28px; height:1px; background:var(--bd); margin:2px 0}
+
+/* flyout menu alat: item 32, font 13, aktif pill abu + semibold (centang dari JS) */
+html[data-layout=laptop] .lt-fly{
+  min-width:220px; padding:6px; border-radius:8px;
+  background:var(--panel); border:1px solid var(--bd); color:var(--fg);
+}
+html[data-layout=laptop] .fi{
+  height:32px; padding:0 10px; gap:10px; border-radius:6px;
+  font-size:13px; color:var(--fg);
+}
+html[data-layout=laptop] .lt-fly .fi{min-height:32px}
+html[data-layout=laptop] .fi.on{background:var(--pill); color:var(--fg); font-weight:600}
+html[data-layout=laptop] .fi .fk{color:var(--mut); font-size:12px}
+html[data-layout=laptop] .fsep{background:var(--bd); margin:4px 6px}
+
+/* hover hanya perangkat hover; strata hover:none basis tetap menang di sentuh
+   (selector terang basis 0,4,0 > 0,3,1 di bawah untuk .lb/.rb). */
+@media (hover:hover){
+  html[data-layout=laptop] .lb:hover:not(:disabled),
+  html[data-layout=laptop] .rb:hover,
+  html[data-layout=laptop] .fi:hover:not(:disabled){background:var(--hover)}
+  html[data-layout=laptop] .lb.on:hover,
+  html[data-layout=laptop] .rb.on:hover,
+  html[data-layout=laptop] .rb.open:hover,
+  html[data-layout=laptop] .lt-tfs button.on:hover,
+  html[data-layout=laptop] .lt-seg button.on:hover,
+  html[data-layout=laptop] .fi.on:hover{background:var(--pill)}
+  html[data-layout=laptop] .lt-top .sym:hover{background:var(--pill)}
+}
+
+/* ---- 5. watchlist kanan: header 40, judul 14 semibold padding 16,
+   header kolom 12 abu, grup uppercase 11, baris 32 font 13 ---- */
+html[data-layout=laptop] .wt-head{
+  height:40px; padding:0 8px 0 16px; gap:2px;
+  border-bottom:1px solid var(--bd);
+}
+html[data-layout=laptop] .wt-title{
+  height:var(--ctl); padding:0 6px; border-radius:6px;
+  font-size:14px; font-weight:600; color:var(--fg);
+}
+html[data-layout=laptop] .wt-b{width:var(--ctl); height:var(--ctl); border-radius:6px; color:var(--fg)}
+/* Kolom 3 trek Symbol | Last | Chg% (audit D3): Last 70 + Chg% 60, simbol sisa
+   panel (260/305/325px) cukup untuk nama + label sumber .wt-x. */
+html[data-layout=laptop] .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl .row{
+  grid-template-columns:minmax(0,1fr) 70px 60px;
+  column-gap:3px; padding:0 8px 0 10px;
+}
+html[data-layout=laptop] #pg-watch.tbl.hide-last .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(0,1fr) 60px}
+html[data-layout=laptop] #pg-watch.tbl.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(0,1fr) 70px}
+html[data-layout=laptop] #pg-watch.tbl.hide-last.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(0,1fr)}
+html[data-layout=laptop] .wt-cols{height:28px; border-bottom:1px solid var(--bd)}
+html[data-layout=laptop] .wt-col{font-size:12px; font-weight:500; color:var(--mut)}
+html[data-layout=laptop] .wt-col.on{color:var(--fg)}
+html[data-layout=laptop] #pg-watch.tbl .row{
+  height:32px; font-size:13px; border-bottom:0; color:var(--fg);
+}
+html[data-layout=laptop] #pg-watch.tbl .row.sel{background:var(--sel)}
+html[data-layout=laptop] .wt-s b{font-size:13px; font-weight:600; color:var(--fg)}
+html[data-layout=laptop] .wt-x{font-size:10px; color:var(--mut)}
+html[data-layout=laptop] .wt-l,
+html[data-layout=laptop] .wt-c{color:var(--fg)}
+html[data-layout=laptop] .wgroup{
+  padding:8px 16px 4px; font-size:11px; font-weight:600;
+  letter-spacing:.04em; text-transform:uppercase; color:var(--mut);
+}
+@media (hover:hover){
+  html[data-layout=laptop] #pg-watch.tbl .row:hover{background:var(--hover)}
+  html[data-layout=laptop] #pg-watch.tbl .row.sel:hover{background:var(--sel)}
+  html[data-layout=laptop] .wt-title:hover,
+  html[data-layout=laptop] .wt-b:hover{background:var(--hover)}
+}
+
+/* ---- 6. panel bawah: range font 12, aktif pill radius 6, Jump to, jam kanan ---- */
+html[data-layout=laptop] .lt-ranges{gap:2px}
+html[data-layout=laptop] .lt-bottom .rg{
+  height:28px; min-width:34px; padding:0 8px; border-radius:6px;
+  font-size:12px; font-weight:500; color:var(--mut);
+}
+html[data-layout=laptop] .lt-bottom .rg.on{
+  background:var(--pill); color:var(--fg); font-weight:600;
+}
+html[data-layout=laptop][data-theme=light] .lt-bottom .rg{color:var(--mut)}
+html[data-layout=laptop][data-theme=light] .lt-bottom .rg.on{background:var(--pill); color:var(--fg)}
+html[data-layout=laptop] .lt-clock{
+  height:28px; padding:0 8px; border-radius:6px;
+  font-size:12px; color:var(--fg); font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+html[data-layout=laptop] .lt-bottom .sc{
+  min-height:28px; min-width:32px; padding:0 8px;
+  font-size:12px; border-radius:6px; color:var(--mut);
+}
+@media (hover:hover){
+  html[data-layout=laptop] .lt-bottom .rg:hover{background:var(--hover); color:var(--fg)}
+  html[data-layout=laptop] .lt-bottom .rg.on:hover{background:var(--pill); color:var(--fg)}
+  html[data-layout=laptop] .lt-clock:hover{background:var(--hover)}
+}
+
+/* ---- 7. legend laptop: judul 13 semibold, nilai 12 ----
+   Warna legend di atas chart (data-chart=light -> #131722/#6a6d78) dipertahankan
+   basis; skala harga ±65 hanya fallback --axw (lebar asli dari canvas/JS). */
+html[data-layout=laptop] .legend{
+  top:10px; left:14px; right:calc(var(--axw,65px) + 12px);
+  font-size:12px; line-height:1.5;
+}
+html[data-layout=laptop] .lg-title{font-size:13px; font-weight:600}
+html[data-layout=laptop] .lg-ohlc,
+html[data-layout=laptop] .lg-vol,
+html[data-layout=laptop] .lg-ind{font-size:12px}
+
+/* ---- 8. laptop sentuh (pointer:coarse): pertahankan pembesaran target basis ----
+   Tanpa blok ini, selector html[data-layout=laptop] di atas (lebih spesifik)
+   akan membunuh pembesaran coarse basis (.rb/.fi/.lt-top 44px dsb). */
+@media (pointer:coarse){
+  html[data-layout=laptop]{--ctl:36px}
+  html[data-layout=laptop] .lt-top{height:auto; min-height:calc(44px + env(safe-area-inset-top,0px))}
+  html[data-layout=laptop] .lt-left .rb,
+  html[data-layout=laptop] .lt-rail .rb{width:44px; height:44px}
+  html[data-layout=laptop] .lt-rail{width:calc(52px + env(safe-area-inset-right,0px))}
+  html[data-layout=laptop] .fi{height:44px}
+  html[data-layout=laptop] .lt-fly .fi{min-height:44px}
+  html[data-layout=laptop] .lb.lb-s{width:28px; min-width:28px}
+  html[data-layout=laptop] .lt-bottom{height:auto; min-height:calc(46px + env(safe-area-inset-bottom,0px))}
+  html[data-layout=laptop] .lt-bottom .rg{min-height:36px; min-width:44px}
+  html[data-layout=laptop] .lt-bottom .sc{min-height:36px}
+  html[data-layout=laptop] .wt-head{height:auto; min-height:48px}
+  html[data-layout=laptop] #pg-watch.tbl .row{height:36px}
+}
+
+/* ===== Pravex UI parity v1.1.0: dialogs ===== */
+/* ===== Area DIALOG/MENU: paritas Pravex -> Apotheosis (append-only, setelah base v1.0.0) =====
+   Selector nyata (app.js): .backdrop>.sheet[.tall][.wide] (satu-satunya dialog; .wide hanya
+   Indicators, .tall dipakai Symbol search/Chart settings/Drawing settings/dll), .search/.search-box/
+   .search-in/.chips/.chip/.row/.avatar, .ind2-*, .chartset .cs-*, .dset-*, .selbar/.selrow/.selpal/.sb,
+   .lt-fly/.fi/.fl/.fk/.fsep (flyout rail DAN menu konteks laptop: openCtx->openMenuAt->buildFly,
+   tidak ada class ctx terpisah), .dmenu-b/.more-row (menu sheet HP), .txt-btns .btn (prompt Cancel/Ok).
+   Spesifisitas dicek per selector terhadap semua kemunculan di base; aturan di bawah menang karena
+   (a) sama kuat + lebih akhir, atau (b) sengaja lebih kuat (html[data-layout], :root[data-theme/chart],
+   .sheet:has(>...), .lt-fly .fi, .cs-foot .cs-btn). Token dialog dilokalkan di .sheet/.lt-fly/.selbar
+   agar area lain tidak ikut berubah. Tanpa aset/ikon Pravex. */
+
+/* --- 1. Token dialog: light #fff/#ebebeb/#131722/border#e6e8ee/hover#f0f3fa;
+       dark #0f0f0f/pill#222/sekunder#9598a1/border#2a2a2a.
+       Sekunder light memakai #6a6d78 (bukan #787b86 spec: 4,1:1 di putih, gagal AA teks 11-12px;
+       #6a6d78 = 5,2:1, keluarga abu sama). --- */
+.sheet,.lt-fly{
+  --bg:#0f0f0f;--panel:#0f0f0f;--bd:#2a2a2a;--fg:#ffffff;--mut:#9598a1;
+  --sel:#222222;--hover:#1f1f1f;--chip:rgba(255,255,255,.1);
+  --dlg-pill:#222222;--dlg-tab:#222222;--dlg-on:#ffffff;--dlg-on-fg:#0f0f0f;
+  --dlg-side:#161616;--dlg-cat-on:#262626;
+  --dlg-shadow:0 8px 32px rgba(0,0,0,.5);
+  --acc-ink:color-mix(in srgb,var(--acc) 58%,var(--fg));
+  background:var(--panel);color:var(--fg);border-color:var(--bd);
+  box-shadow:var(--dlg-shadow);font-size:13px;
+}
+/* sama kuat (0,3,0) dengan blok chart-light base, menang karena lebih akhir */
+:root[data-theme=light] .sheet,:root[data-chart=light] .sheet,
+:root[data-theme=light] .lt-fly,:root[data-chart=light] .lt-fly{
+  --bg:#ffffff;--panel:#ffffff;--bd:#e6e8ee;--fg:#131722;--mut:#6a6d78;
+  --sel:#f0f3fa;--hover:#f0f3fa;--chip:rgba(0,0,0,.07);
+  --dlg-pill:#f0f3fa;--dlg-tab:#ebebeb;--dlg-on:#131722;--dlg-on-fg:#ffffff;
+  --dlg-side:#f0f3fa;--dlg-cat-on:#ffffff;
+  --dlg-shadow:0 8px 32px rgba(0,0,0,.12);
+  --up:#067a66;--dn:#d92d3c;--warn:#b25e00;
+  color-scheme:light;background:#ffffff;color:#131722;border-color:#e6e8ee;
+}
+/* overlay: light rgba(0,0,0,.25) sesuai spec; dark lebih pekat agar dialog terpisah dari chart hitam */
+.backdrop.on{background:rgba(0,0,0,.55)}
+:root[data-theme=light] .backdrop.on,:root[data-chart=light] .backdrop.on{background:rgba(0,0,0,.25)}
+
+/* --- 2. Kerangka sheet: laptop dialog tengah ukuran spec, HP lembar bawah --- */
+.sheet{border-radius:12px}
+.sheet-h{padding:16px 16px 10px}
+.sheet-h b{font-size:20px;font-weight:600;line-height:1.25}
+.sheet .x{width:36px;height:36px;border-radius:8px}
+.sheet .x::after{inset:-4px} /* ketuk efektif 44 */
+@media (hover:hover){.sheet .x:hover{background:var(--hover);color:var(--fg)}}
+@media (max-width:480px){.sheet-h b{font-size:18px}}
+
+/* HP (bukan laptop): kembali lembar bawah, radius atas 16, token/font sama */
+html:not([data-layout=laptop]) .backdrop{align-items:flex-end;justify-content:center;padding:0}
+html:not([data-layout=laptop]) .sheet{
+  width:100%;border-radius:16px 16px 0 0;border-left:0;border-right:0;border-bottom:0;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));
+  padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:var(--dlg-shadow);
+}
+html:not([data-layout=laptop]) .sheet.tall{height:min(92dvh,760px)}
+
+/* Laptop: tengah, padding backdrop menjaga dialog aman di viewport kecil */
+html[data-layout=laptop] .backdrop{align-items:center;justify-content:center;padding:24px}
+html[data-layout=laptop] .sheet{width:min(560px,100%);max-height:100%;border-radius:12px;box-shadow:var(--dlg-shadow)} /* shadow di sini: rule laptop base (0,2,1) mengalahkan .sheet polos */
+html[data-layout=laptop] .sheet.tall{height:min(640px,100%)}
+/* Symbol search +-840x680 radius12 (dibedakan lewat anak .search; .tall dipakai banyak dialog) */
+html[data-layout=laptop] .sheet.tall:has(>.search){width:min(840px,100%);height:min(680px,100%)}
+/* Indicators +-840x650 (.wide hanya dialog ini) */
+html[data-layout=laptop] .sheet.wide{width:min(840px,100%);height:min(650px,100%)}
+/* Settings (chart + drawing) +-750x520 radius16 */
+html[data-layout=laptop] .sheet.tall:has(>.chartset),
+html[data-layout=laptop] .sheet.tall:has(>.dset){
+  width:min(750px,100%);height:min(520px,100%);border-radius:16px;
+}
+
+/* --- 3. Search + tab pill + baris simbol: search38 bg pill radius8, tab28 terpilih hitam,
+       baris48 logo28 label14 --- */
+.search-box{
+  height:38px;min-height:38px;margin:0 16px 10px;padding:0 12px;gap:8px;
+  background:var(--dlg-pill);border:1px solid transparent;border-radius:8px;color:var(--mut);
+}
+.search-box:focus-within{border-color:var(--acc);box-shadow:0 0 0 2px var(--sel)}
+.search-in{padding:0;font-size:14px;color:var(--fg)}
+.search-in::placeholder{color:var(--mut)}
+.chips{gap:6px;padding:8px 16px 10px} /* padding vertikal menampung pelebar ketuk chip */
+.chip{
+  position:relative;height:28px;min-height:28px;min-width:0;padding:0 14px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--dlg-tab);border:1px solid transparent;border-radius:999px;
+  color:var(--fg);font-size:13px;font-weight:500;
+}
+.chip::after{content:"";position:absolute;inset:-8px 0} /* visual 28, ketuk efektif 44 */
+.chip.on{background:var(--dlg-on);border-color:transparent;color:var(--dlg-on-fg);box-shadow:none}
+.sheet .row{min-height:48px;padding:6px 16px;gap:12px;border-bottom:1px solid var(--bd)}
+@media (hover:hover){.sheet .row:hover{background:var(--hover)}}
+.sheet .row-main b{font-size:14px;font-weight:500}
+.sheet .row-main small{font-size:12px;color:var(--mut)}
+.search .avatar{width:28px!important;height:28px!important} /* inline JS 30px -> logo 28 spec */
+html[data-layout=laptop] .search-box{margin-left:24px;margin-right:24px}
+html[data-layout=laptop] .chips{padding-left:24px;padding-right:24px}
+html[data-layout=laptop] .sheet .row{padding-left:24px;padding-right:24px}
+html[data-layout=laptop] .sheet-h{padding:20px 24px 12px}
+
+/* --- 4. Indicators: sidebar210 item36 terpilih putih+shadow tipis, baris44, heading11 --- */
+.ind2{flex:1;min-height:0;max-height:none}
+.ind2-nav{width:210px;flex:0 0 210px;padding:12px 8px;gap:2px;background:var(--dlg-side);border-right:1px solid var(--bd)}
+.ind2-cat-h{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);opacity:1;padding:8px 10px 6px}
+.ind2-cat{
+  min-height:36px;padding:0 10px;display:flex;align-items:center;
+  border-radius:8px;font-size:14px;color:var(--fg);
+}
+@media (hover:hover){.ind2-cat:hover{background:var(--hover)}}
+.sheet .ind2-cat.on,:root[data-theme=light] .sheet .ind2-cat.on,:root[data-chart=light] .sheet .ind2-cat.on{background:var(--dlg-cat-on); /* rule light base (0,4,0): prefix tema wajib */box-shadow:0 1px 4px rgba(0,0,0,.1);font-weight:600}
+.ind2-right{padding:16px 20px}
+.ind2-right .search-box{margin:0 0 8px}
+.ind2-list{margin-top:4px}
+.ind2-row{min-height:44px;padding:0 6px;gap:8px;border-radius:8px}
+@media (hover:hover){.ind2-row:hover{background:var(--hover)}}
+.ind2-main b{font-size:14px;font-weight:500}
+.ind2-main small{font-size:12px;color:var(--mut);opacity:1}
+.ind2-gear{width:36px;height:36px;flex-basis:36px;border-radius:8px;color:var(--mut)}
+@media (max-width:640px){
+  .ind2-nav{width:118px;flex-basis:118px;padding:8px 6px}
+  .ind2-cat{font-size:13px;padding:0 8px}
+  .ind2-right{padding:12px}
+}
+
+/* --- 5. Chart settings: sidebar210 item40 radius8, konten padding24, heading11,
+       footer Cancel pill putih border + Ok pill hitam, tinggi34 radius penuh --- */
+.cs-main{padding:4px 16px 16px}
+.cs-head{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:16px 0 6px}
+.cs-main .cs-row{min-height:44px;padding:6px 0;font-size:13px}
+.cs-nav{padding:12px 8px;gap:2px;background:var(--dlg-side);border-right:1px solid var(--bd)}
+.cs-nav button{min-height:44px;border-radius:8px;color:var(--mut);font-size:13px}
+@media (hover:hover){.cs-nav button:hover{background:var(--hover);color:var(--fg)}}
+.sheet .cs-nav button.on,:root[data-theme=light] .sheet .cs-nav button.on,:root[data-chart=light] .sheet .cs-nav button.on{background:var(--dlg-cat-on); /* kalah dari rule light base (0,4,1) tanpa prefix ini */box-shadow:0 1px 4px rgba(0,0,0,.1);color:var(--fg)}
+@media (min-width:900px){
+  .cs-nav{width:210px;flex:0 0 210px}
+  .cs-nav button{height:40px;min-height:40px;flex-direction:row;justify-content:flex-start;gap:10px;padding:0 12px}
+  .cs-nav button span{font-size:13px}
+  .cs-main{padding:4px 24px 24px}
+}
+.cs-foot{gap:8px;padding:16px 24px;background:var(--panel);border-top:1px solid var(--bd)}
+.sheet .cs-foot .cs-btn{ /* (0,3,0) menyamai .cs-btn light base */
+  position:relative;height:34px;min-height:34px;min-width:0;padding:0 20px;
+  border:1px solid var(--bd);border-radius:999px;background:var(--panel);color:var(--fg);
+  font-size:13px;font-weight:500;
+}
+.sheet .cs-foot .cs-btn::after{content:"";position:absolute;inset:-5px 0} /* visual 34, ketuk efektif 44 */
+@media (hover:hover){.sheet .cs-foot .cs-btn:hover{background:var(--hover)}}
+.sheet .cs-foot .cs-btn.ok{background:var(--dlg-on);border-color:var(--dlg-on);color:var(--dlg-on-fg);font-weight:600}
+/* prompt Cancel/Ok (.txt-btns) mengikuti footer yang sama; danger tetap merah */
+.txt-btns{gap:8px}
+.txt-btns .btn{
+  position:relative;height:34px;min-height:34px;padding:0 20px;border-radius:999px;
+  border:1px solid var(--bd);background:var(--panel);color:var(--fg);font-size:13px;font-weight:500;
+}
+.txt-btns .btn::after{content:"";position:absolute;inset:-5px 0}
+.txt-btns .btn.pri{background:var(--dlg-on);border-color:var(--dlg-on);color:var(--dlg-on-fg);font-weight:600}
+.txt-btns .btn.pri.dng{background:#d92d3c;border-color:#d92d3c;color:#ffffff}
+
+/* --- 6. Drawing settings: tab pill28 terpilih hitam, baris rapat, label13 --- */
+.dset-tabs{gap:6px;padding:10px 16px 12px}
+.dset-tab-b{
+  position:relative;height:28px;min-height:28px;min-width:0;padding:0 14px;
+  background:var(--dlg-tab);border:1px solid transparent;border-radius:999px;
+  color:var(--fg);font-size:13px;font-weight:500;
+}
+.dset-tab-b::after{content:"";position:absolute;inset:-8px 0}
+.dset-tab-b.on{background:var(--dlg-on);border-color:transparent;color:var(--dlg-on-fg)}
+.dset-row{min-height:48px;padding:8px 16px;border-bottom:1px solid var(--bd);font-size:13px}
+.dset-lab{color:var(--mut);font-size:13px}
+.dset-note{color:var(--mut);font-size:12px;padding:10px 16px}
+html[data-layout=laptop] .dset-tabs{padding-left:24px;padding-right:24px}
+html[data-layout=laptop] .dset-row,html[data-layout=laptop] .dset-note{padding-left:24px;padding-right:24px}
+
+/* --- 7. Flyout + menu konteks (satu .lt-fly): lebar 286 (label panjang konteks melebar s.d. 350),
+       radius8, shadow spec, item38 (kompromi flyout40/konteks36), ikon20, label14, shortcut12 abu --- */
+.lt-fly{
+  width:max-content;min-width:min(286px,calc(100vw - 16px));max-width:min(350px,calc(100vw - 16px));
+  padding:6px;border:1px solid var(--bd);border-radius:8px;box-shadow:var(--dlg-shadow);
+}
+.lt-fly .fi{
+  height:38px;min-height:38px;gap:12px;padding:0 12px;border-radius:6px;
+  font-size:14px;color:var(--fg);
+}
+.lt-fly .fi svg{width:20px;height:20px;flex:none}
+.lt-fly .fi .fk{padding-left:24px;font-size:12px;color:var(--mut)}
+.lt-fly .fsep{height:1px;margin:6px;background:var(--bd)}
+@media (hover:hover){.lt-fly .fi:hover:not(:disabled){background:var(--hover)}}
+
+/* menu sheet HP (padanan konteks di phone): baris48, ikon20, label14 */
+.dmenu{padding:4px 8px 14px}
+.dmenu-b{min-height:48px;gap:12px;padding:0 8px;border-bottom:1px solid var(--bd);font-size:14px;color:var(--fg)}
+.dmenu-b svg,.more-l svg{width:20px;height:20px;flex:none}
+.sheet .more-row{min-height:48px;font-size:14px}
+.more-l{gap:12px}
+
+/* --- 8. Floating toolbar drawing: +-440x40 radius8, tombol32 ikon18 (laptop);
+       HP tombol tetap 44 (ketuk), bar mengikuti. Tema terang hanya saat data-theme=light;
+       chart-light+ref sengaja tetap gelap mengikuti bar (keputusan base S65/S67). --- */
+.selrow,.selpal{
+  background:#0f0f0f;color:#ffffff;border:1px solid #2a2a2a;border-radius:8px;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+}
+.selrow{min-height:40px;max-width:min(440px,calc(100vw - 16px));padding:3px;gap:2px;flex-wrap:wrap;justify-content:center}
+.selpal{padding:6px}
+.sb{color:#e8e8e8;border-radius:6px;font-size:13px}
+.sb svg{width:18px;height:18px}
+@media (hover:hover){.sb:hover{background:#1f1f1f}}
+.sb.on{background:#222222;color:#ffffff}
+html[data-layout=laptop] .sb{min-width:32px;height:32px}
+:root[data-theme=light] .selrow,:root[data-theme=light] .selpal{
+  background:#ffffff;color:#131722;border-color:#e6e8ee;box-shadow:0 8px 32px rgba(0,0,0,.12);
+}
+:root[data-theme=light] .sb{color:#131722}
+@media (hover:hover){:root[data-theme=light] .sb:hover{background:#f0f3fa}}
+:root[data-theme=light] .sb.on{background:#ebebeb;color:#131722}
+
+/* --- 9. Sentuh: area ketuk HP tidak turun di bawah 44 (visual rapat via ::after di atas,
+       baris bertumpuk memakai min-height nyata agar pelebar tidak menimpa tetangga) --- */
+@media (pointer:coarse){
+  .search-box{height:44px;min-height:44px} /* input 16px anti-zoom base tetap menang */
+  .lt-fly .fi{height:44px;min-height:44px}
+  .ind2-cat,.cs-nav button{min-height:44px}
+  .ind2-gear{width:44px;height:44px;flex-basis:44px}
+  html[data-layout=laptop] .sb{min-width:44px;height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  .sheet,.backdrop,.lt-fly,.selbar{animation:none;transition:none}
+}
+
+/* ===== Pravex UI parity v1.1.0: harmonisasi koordinator =====
+   Sekunder light spec #787b86 gagal AA teks kecil (4,22:1) -> #6a6d78 (5,16:1),
+   keputusan sama dari area layout & dialogs. Candle/token --up/--dn tetap spec
+   #089981/#f23645; teks .up/.dn light digelapkan agar kontras lolos. */
+:root[data-theme=light]{--mut:#6a6d78}
+:root[data-chart=light] .legend .lg-ohlc,:root[data-chart=light] .legend .lg-vol,
+:root[data-chart=light] .legend .lg-ind{color:#6a6d78}
+:root[data-theme=light] .up{color:#067a66}
+:root[data-theme=light] .dn{color:#d92d3c}
+/* Flyout/konteks satu komponen .lt-fly: spec flyout item40/label14/min286,
+   konteks item36 -> kompromi dialogs 38px mengalahkan item32 area layout. */
+html[data-layout=laptop] .lt-fly{min-width:min(286px,calc(100vw - 16px))}
+html[data-layout=laptop] .fi{height:38px;font-size:14px}
+html[data-layout=laptop] .lt-fly .fi{height:38px;min-height:38px;font-size:14px}
+@media (pointer:coarse){html[data-layout=laptop] .fi{height:44px}html[data-layout=laptop] .lt-fly .fi{height:44px;min-height:44px}}
+
+/* ===== v1.2.0 ui-tombol-ikon-membulat =====
+   Strata akhir append-only. Semua selector dicek kemunculan+spesifisitas
+   terhadap strata basis; aturan di bawah menang karena (a) sama kuat +
+   lebih akhir, atau (b) sengaja lebih kuat (html[data-layout=laptop]).
+   Cek otomatis: areas/ui/check-ui.js (RED di basis, GREEN sesudah blok ini,
+   termasuk computed-style jsdom untuk cascade non-media). */
+
+/* --- 1. token radius membulat: r1 4->6 r2 6->10 r3 8->12 r4 10->14 r5 12->20.
+   Deklarasi ulang di :root (menang atas strata :root lama yang sama kuat)
+   dan html[data-layout=laptop] (menang atas pengunci r2/r3 laptop lama). --- */
+:root{--r1:6px;--r2:10px;--r3:12px;--r4:14px;--r5:20px}
+html[data-layout=laptop]{--r1:6px;--r2:10px;--r3:12px;--r4:14px;--r5:20px}
+
+/* --- 2. radius hardcoded strata lama dinaikkan (selector sama/lebih kuat) --- */
+html[data-layout=laptop] .lb{border-radius:var(--r2)}
+html[data-layout=laptop] .lt-tfs button{border-radius:var(--r2)}
+html[data-layout=laptop] .lt-seg{border-radius:var(--r3)}
+html[data-layout=laptop] .lt-seg button,
+html[data-layout=laptop] .lt-seg button.on{border-radius:var(--r2)}
+html[data-layout=laptop] .rb{border-radius:var(--r3)}
+html[data-layout=laptop] .lt-fly{border-radius:16px}
+html[data-layout=laptop] .fi,
+html[data-layout=laptop] .lt-fly .fi{border-radius:var(--r2)}
+html[data-layout=laptop] .wt-title,
+html[data-layout=laptop] .wt-b{border-radius:var(--r2)}
+html[data-layout=laptop] .lt-bottom .rg,
+html[data-layout=laptop] .lt-clock,
+html[data-layout=laptop] .lt-bottom .sc{border-radius:999px}
+.sheet{border-radius:20px}
+html[data-layout=laptop] .sheet{border-radius:20px}
+html[data-layout=laptop] .sheet.tall:has(>.chartset),
+html[data-layout=laptop] .sheet.tall:has(>.dset){border-radius:22px}
+html:not([data-layout=laptop]) .sheet{border-radius:24px 24px 0 0}
+.sheet .x{border-radius:var(--r2)}
+.lt-fly{border-radius:16px}
+.selrow,.selpal{border-radius:16px}
+.sb{border-radius:var(--r2)}
+.search-box{border-radius:var(--r3)}
+.ind2-cat,.ind2-row,.cs-nav button{border-radius:var(--r3)}
+.ind2-gear{border-radius:var(--r2)}
+.cs-in{border-radius:var(--r3)}
+.seg{border-radius:var(--r3)}
+.toast{border-radius:16px}
+.drawbar.float{border-radius:18px}
+.scales{border-radius:var(--r3)}
+.sc{border-radius:999px}
+.about-logo svg{border-radius:16px}
+html:not([data-layout=laptop]) .tool,
+html:not([data-layout=laptop]) .tf,
+html:not([data-layout=laptop]) .btm .tool{border-radius:var(--r3)}
+
+/* --- 3. watchlist: label simbol + sumber tidak terpotong (audit D3, 3 trek).
+   Trek simbol minmax(80px,1fr), Last 70, Chg% 60: di panel minimum 260px
+   simbol dapat +-100px (nama + .wt-x), Perub% ekstrem tampil penuh.
+   min-width panel efektif diatur reverse-ui.css (260px). --- */
+html[data-layout=laptop] .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl .row{
+  grid-template-columns:minmax(80px,1fr) 70px 60px;
+  column-gap:3px;padding:0 8px 0 10px;
+}
+html[data-layout=laptop] #pg-watch.tbl.hide-last .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(80px,1fr) 60px}
+html[data-layout=laptop] #pg-watch.tbl.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(80px,1fr) 70px}
+html[data-layout=laptop] #pg-watch.tbl.hide-last.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(80px,1fr)}
+html[data-layout=laptop] .wt-s{gap:4px}
+html[data-layout=laptop] .wt-s b{font-size:12px;letter-spacing:-.01em}
+.wt-col:not(.on) .ico{display:none}
+
+/* --- 4. declutter landscape sentuh pendek (HP landscape mode laptop;
+   viewport diskala width=1280 -> tinggi CSS +-576-592px, ambang 700px
+   tidak menyentuh tablet landscape). Sekunder header/rail disembunyikan,
+   tetap terjangkau lewat palette; target sentuh header dinaikkan 44px
+   (rb/fi/sb sudah 44px coarse dari basis); watchlist tetap 3 trek
+   Symbol|Last|Chg% agar simbol + sumber muat di panel 300px. --- */
+@media (pointer:coarse) and (max-height:700px){
+  html[data-layout=laptop] .lt-top{height:auto;min-height:48px;gap:2px}
+  html[data-layout=laptop] .lt-top .lb-sec{display:none}
+  html[data-layout=laptop] .lt-rail .rb-sec{display:none}
+  html[data-layout=laptop] .lt-top .lb{height:44px;min-width:44px;border-radius:12px}
+  html[data-layout=laptop] .lt-tfs button{height:44px;min-width:44px}
+  html[data-layout=laptop] .lt-top .sym{height:44px}
+  html[data-layout=laptop] .lt-left{gap:2px;padding-top:4px;padding-bottom:4px;scrollbar-width:thin}
+  html[data-layout=laptop] .lt-rail{gap:4px}
+  html[data-layout=laptop] .wt-b{width:44px;height:44px}
+  html[data-layout=laptop] .lt-right{min-width:min(300px,44vw)}
+  html[data-layout=laptop] .wt-cols,
+  html[data-layout=laptop] #pg-watch.tbl .row{grid-template-columns:minmax(80px,1fr) 70px 60px}
+  html[data-layout=laptop] #pg-watch.tbl.hide-last .wt-cols,
+  html[data-layout=laptop] #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(80px,1fr) 60px}
+  html[data-layout=laptop] #pg-watch.tbl.hide-chg .wt-cols,
+  html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(80px,1fr) 70px}
+}
+
+/* ===== v1.3.0 area menu+tema =====
+   Token dark mendekati hitam pekat video (bg #000, panel #0d0d0d);
+   :root[data-theme=light]/[data-theme=ref] lebih spesifik, tidak tertimpa.
+   --mut dinaikkan ke #8a8f98 agar kontras teks sekunder di hitam tetap AA. */
+:root{--bg:#000;--panel:#0d0d0d;--bd:#222;--sel:#1c1c1c;--hover:rgba(255,255,255,.07);--mut:#8a8f98}
+html[data-layout=laptop] #pg-menu.on{border-radius:20px}
+
+/* kartu menu hamburger: membulat gelap rapi, baris ketuk 48px */
+.hm-menu{margin:12px;border:1px solid var(--bd);border-radius:18px;background:var(--panel);overflow:hidden}
+.hm-head{display:flex;align-items:center;gap:12px;padding:16px 16px 12px}
+.hm-logo{display:inline-flex;flex:none}
+.hm-logo svg{display:block;border-radius:10px}
+.hm-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+.hm-title b{font-size:18px;line-height:1.2}
+.hm-title small{color:var(--mut);font-size:12px}
+.hm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 16px;text-align:left;font-size:15px;color:var(--fg);border-top:1px solid var(--bd)}
+.hm-sheet .hm-row:first-child{border-top:0}
+.hm-row:active{background:var(--hover)}
+@media (hover:hover){.hm-row:hover{background:var(--hover)}}
+.hm-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.hm-l{display:flex;align-items:center;gap:12px;min-width:0}
+.hm-l .ico{color:var(--mut);flex:none}
+.hm-v{color:var(--mut);font-size:14px;flex:none}
+.hm-lab{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hm-lab small{color:var(--mut);font-size:12px;line-height:1.35}
+.hm-chk{color:var(--acc);display:inline-flex;flex:none}
+.hm-sw{flex:none;width:48px;height:28px;border-radius:999px;background:var(--bd);position:relative;transition:background .15s}
+.hm-sw.on{background:var(--acc)}
+.hm-knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.hm-sw.on .hm-knob{transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.hm-sw,.hm-knob{transition:none}}
+
+/* toolbar drawing kiri vertikal: ikon garis kecil rapat di landscape pendek
+   (HP landscape mode laptop); area ketuk 40x40, tidak ada tool dihilangkan,
+   kolom menyempit 52->48px. Selector html[data-layout=laptop] menang atas
+   .rb coarse 44px basis karena lebih spesifik + strata terakhir. */
+@media (max-height:700px){
+  html[data-layout=laptop] .lt-left{width:48px;gap:1px;padding:4px 0}
+  html[data-layout=laptop] .rb{width:40px;height:40px;border-radius:12px}
+  html[data-layout=laptop] .rb svg{width:19px;height:19px}
+  html[data-layout=laptop] .lt-hsep{margin:2px 0}
+}
+
+/* legend-v130: legend buka-tutup + header ringkas + watchlist 3 kolom */
+/* Toggle legend di dalam .legend: bisa diketuk walau .legend
+   pointer-events:none; target >=40px, teks 12.5px, membulat. */
+.legend .lg-tg{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;
+  min-height:40px;padding:0 12px 0 8px;margin-bottom:2px;border:1px solid var(--bd);
+  border-radius:999px;background:var(--pill,var(--bg));color:var(--fg);
+  font-size:12.5px;font-weight:600;line-height:1}
+.legend .lg-tg .ico{transition:transform .15s;transform:rotate(180deg)}
+.legend .lg-tg.off .ico{transform:none}
+/* Tertutup: hanya tombol ringkas "Indikator (n)" + chevron yang tampil,
+   tidak menutupi candle. */
+.legend.lg-off .lg-title,.legend.lg-off .lg-ohlc,
+.legend.lg-off .lg-vol,.legend.lg-off .lg-ind{display:none!important}
+/* Header ringkas: teks 13px rapat, area ketuk >=40px. */
+html[data-layout=laptop] .lt-top .lb{font-size:13px;min-height:40px}
+html[data-layout=laptop] .lt-tfs button{min-height:40px;min-width:40px}
+html[data-layout=laptop] .lt-bottom .rg{font-size:12.5px;min-height:40px;min-width:40px}
+html[data-layout=laptop] .lt-clock{min-height:40px}
+@media (pointer:coarse) and (max-height:700px){
+  /* TF kecil non-aktif disembunyikan di landscape pendek (tetap di menu
+     chevron/semua timeframe); TF aktif selalu tampil. */
+  html[data-layout=laptop] .lt-tfs button[data-tf="5m"]:not(.on),
+  html[data-layout=laptop] .lt-tfs button[data-tf="15m"]:not(.on){display:none}
+  /* Watchlist 3 trek Symbol | Last | Chg% (audit D3): Last 70 + Chg% 60
+     sama seperti strata utama, Perub% ekstrem tampil penuh. */
+  html[data-layout=laptop] #pg-watch.tbl .wt-cols,
+  html[data-layout=laptop] #pg-watch.tbl .row{
+    grid-template-columns:minmax(92px,1fr) 70px 60px;column-gap:6px}
+  html[data-layout=laptop] #pg-watch.tbl.hide-last .wt-cols,
+  html[data-layout=laptop] #pg-watch.tbl.hide-last .row{
+    grid-template-columns:minmax(92px,1fr) 60px}
+  html[data-layout=laptop] #pg-watch.tbl.hide-chg .wt-cols,
+  html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{
+    grid-template-columns:minmax(92px,1fr) 70px}
+  html[data-layout=laptop] .wt-col{font-size:12px}
+}
+
+/* apo-nodbar-v141: CSS bilah alat gambar bawah v1.3.0 dihapus. */
+/* Pill titik gambar (DOM): harga biru di price scale, tanggal biru di
+   time scale. pointer-events none agar tidak menghalangi gambar. */
+.chart-wrap>.db-pills{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.db-pill{position:absolute;background:#2962ff;color:#fff;font-size:12px;line-height:20px;
+  height:20px;padding:0 6px;border-radius:999px;white-space:nowrap;text-align:center;
+  font-variant-numeric:tabular-nums}
+.db-pill.hide{display:none}
+/* apo-touch v1.4.0: progres titik gambar kiri-atas chart */
+.touch-prog{position:absolute;left:8px;top:8px;z-index:6;background:#2962ff;color:#fff;font-size:12px;line-height:20px;height:20px;padding:0 10px;border-radius:999px;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.touch-prog.hide{display:none}
+.db-pill-p{transform:translateY(-50%);overflow:hidden;text-overflow:ellipsis}
+.db-pill-t{transform:translateX(-50%);font-size:11.5px;padding:0 8px}
+/* Pill harga terakhir + countdown (DOM) di price scale. */
+.chart-wrap>.db-last{position:absolute;z-index:5;pointer-events:none;
+  min-width:calc(var(--axw,65px) - 3px);max-width:calc(var(--axw,65px) + 28px);
+  padding:2px 6px;border-radius:999px;text-align:center;font-size:12px;line-height:1.3;
+  font-variant-numeric:tabular-nums;transform:translateY(-50%)}
+.chart-wrap>.db-last.hide{display:none}
+.chart-wrap>.db-last.has-cd{border-radius:10px;transform:translateY(-13px)}
+.chart-wrap>.db-last.cd-only{transform:translateY(4px)}
+.db-last-p,.db-last-c{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db-last-c{font-size:11px;opacity:.92}
+/* Floating toolbar objek terpilih: bar membulat gelap, ikon rapat 40px
+   (tetap gelap di tema terang seperti video; terbaca di chart terang). */
+.selrow,.selpal{background:rgba(15,15,15,.94);color:#e8e8e8;border:1px solid #2c2c2c;
+  box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.selrow{border-radius:999px;padding:4px 6px;gap:1px;flex-wrap:nowrap;
+  max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+.selrow::-webkit-scrollbar{display:none}
+.selpal{border-radius:16px}
+.selrow .sb,.selpal .sb{min-width:40px;height:40px;border-radius:999px;color:#e8e8e8;flex:none}
+.selrow .sb:hover,.selpal .sb:hover{background:#262626}
+.selrow .sb.on{background:#2e2e2e;color:#fff}
+.selrow .sb .sw{border-radius:50%}
+
+/* apo-favfib-v140: bilah favorit atas + sheet Gambar + dialog Fib.
+   Portrait: sheet membulat gelap, grid kartu rapat 3 kolom, bintang oranye,
+   font/spacing rapat, tema hitam (token di bawah; tanpa aset pihak ketiga). */
+:root{--ff-bar-bg:rgba(16,16,16,.94);--ff-bar-bd:#2c2c2c;--ff-bar-fg:#e8e8e8;
+  --ff-active-bg:#fff;--ff-active-fg:#111;--ff-star:#ff9800;--ff-sheet-bg:#0a0a0a;
+  --ff-card-bg:#171717;--ff-card-bd:#262626;--ff-radius:999px;--ff-sheet-radius:22px;
+  --ff-card-radius:14px;--ff-gap:8px;--ff-font:13px}
+.chart-wrap>.ff-bar{position:absolute;z-index:7;left:50%;transform:translateX(-50%);
+  top:calc(8px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:1px;
+  max-width:calc(100% - 16px);padding:4px 6px;background:var(--ff-bar-bg);
+  border:1px solid var(--ff-bar-bd);border-radius:var(--ff-radius);
+  box-shadow:0 6px 24px rgba(0,0,0,.5);color:var(--ff-bar-fg);touch-action:none}
+.chart-wrap>.ff-bar.hide{display:none}
+.ff-scroll{display:flex;align-items:center;gap:1px;overflow-x:auto;scrollbar-width:none}
+.ff-scroll::-webkit-scrollbar{display:none}
+.ff-b,.ff-grip{flex:none;width:40px;height:40px;border-radius:999px;display:inline-flex;
+  align-items:center;justify-content:center;color:var(--ff-bar-fg);background:transparent;border:0}
+.ff-grip{width:26px;color:#9a9a9a;cursor:grab;touch-action:none}
+.ff-grip:active{cursor:grabbing}
+.ff-b:hover{background:#262626}
+.ff-b.on{background:var(--ff-active-bg);color:var(--ff-active-fg)}
+.ff-open{border-left:1px solid #333;border-radius:0 999px 999px 0}
+.ff-b:focus-visible,.ff-grip:focus-visible{outline:2px solid var(--acc,#2962ff);outline-offset:1px}
+/* Sheet Gambar: gelap membulat, rapat */
+.sheet:has(.ff-sheet){background:var(--ff-sheet-bg);border-radius:var(--ff-sheet-radius) var(--ff-sheet-radius) 0 0;
+  color:#f2f2f2}
+@media (min-width:700px){.sheet:has(.ff-sheet){border-radius:var(--ff-sheet-radius)}}
+.ff-sheet{display:flex;flex-direction:column;min-height:0;font-size:var(--ff-font)}
+.ff-search-row{display:flex;align-items:center;gap:8px;margin:2px 14px 8px;padding:0 12px;
+  background:#1b1b1b;border:1px solid var(--ff-card-bd);border-radius:999px;color:#bdbdbd}
+.ff-search{flex:1;min-width:0;height:40px;background:transparent;border:0;color:#f2f2f2;
+  font-size:14px;outline:none}
+.ff-show-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:6px 16px 10px;font-size:13.5px;cursor:pointer}
+.ff-show-toggle{width:22px;height:22px;accent-color:var(--acc,#2962ff);flex:none}
+.ff-tabs{display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none}
+.ff-tabs::-webkit-scrollbar{display:none}
+.ff-tab{flex:none;min-height:36px;padding:7px 13px;border:1px solid var(--ff-card-bd);
+  border-radius:999px;background:#141414;color:#cfcfcf;font-size:13px;white-space:nowrap}
+.ff-tab.on{background:#fff;border-color:#fff;color:#111;font-weight:600}
+.ff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--ff-gap);
+  padding:2px 14px 18px;overflow-y:auto;min-height:0}
+.ff-card{position:relative;background:var(--ff-card-bg);border:1px solid var(--ff-card-bd);
+  border-radius:var(--ff-card-radius)}
+.ff-card.on{border-color:#fff}
+.ff-card-main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  width:100%;min-height:86px;padding:12px 6px 10px;color:#f2f2f2;background:transparent;border:0;
+  border-radius:var(--ff-card-radius)}
+.ff-card-main[aria-pressed=true]{color:#fff}
+.ff-card-lab{font-size:12.5px;line-height:1.25;text-align:center}
+.ff-star{position:absolute;top:2px;right:2px;width:34px;height:34px;display:inline-flex;
+  align-items:center;justify-content:center;color:#6f6f6f;background:transparent;border:0;border-radius:999px}
+.ff-star.on{color:var(--ff-star)}
+.ff-star.on svg{fill:var(--ff-star)}
+.ff-empty{grid-column:1/-1;color:#9a9a9a;text-align:center;padding:24px 12px;font-size:13px}
+/* Dialog Fib */
+.ff-lv-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;flex:1;min-width:0}
+.ff-lv-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px}
+.ff-lv-row .dset-check{font-variant-numeric:tabular-nums;font-size:13.5px}
+.ff-lv-col,.ff-one-col{width:38px;height:30px;padding:0;border:1px solid var(--bd,#333);
+  border-radius:8px;background:transparent;flex:none}
+.ff-row{flex-wrap:wrap}
+.ff-coord-lab{color:var(--mut,#9a9a9a);font-size:12px}
+.ff-fib .dset-num{width:104px}
+@media (max-width:480px){
+  .chart-wrap>.ff-bar{top:calc(6px + env(safe-area-inset-top,0px));max-width:calc(100% - 10px)}
+  .ff-b{width:38px;height:38px}
+  .ff-grid{gap:7px;padding:2px 10px 16px}
+  .ff-card-main{min-height:82px}
+  .ff-tabs,.ff-search-row{margin-left:10px;margin-right:10px;padding-left:0;padding-right:0}
+  .ff-tabs{padding:0 10px 10px}
+}
+
+/* ===== apo-portrait v1.4.0: token + layout HP portrait =====
+   Hitam, membulat, rapat. Hanya portrait (bukan laptop); tema
+   terang tetap terbaca lewat override --pt-chip/--pt-bd. */
+:root{--pt-bg:#000;--pt-panel:#131313;--pt-chip:#1c1c1c;--pt-bd:#262626;
+  --pt-r-pill:999px;--pt-r-sheet:20px;--pt-r-card:14px;
+  --pt-pad:14px;--pt-row:52px;--pt-gap:6px}
+:root[data-theme=light]{--pt-chip:#eef0f6;--pt-bd:#e0e3eb;--pt-panel:#fff}
+html[data-chart=dark]:not([data-layout=laptop]){--bg:var(--pt-bg)}
+/* header: avatar A bundar, pill simbol, lonceng+ & bagikan */
+html:not([data-layout=laptop]) .tvhead{top:calc(6px + env(safe-area-inset-top,0px));
+  left:calc(8px + env(safe-area-inset-left,0px));
+  right:calc(8px + env(safe-area-inset-right,0px));
+  align-items:center;gap:8px}
+.pt-ava{flex:none;width:36px;height:36px;border-radius:50%;pointer-events:auto;
+  background:linear-gradient(135deg,#2962ff,#173a8f);color:#fff;
+  font-size:17px;font-weight:800;display:inline-flex;align-items:center;
+  justify-content:center;box-shadow:var(--shadow-1)}
+html:not([data-layout=laptop]) .tvl{flex:1 1 auto;min-width:0}
+html:not([data-layout=laptop]) .tvhead .sym{flex:0 1 auto;min-width:0;
+  background:var(--pt-chip);border:1px solid var(--pt-bd);
+  border-radius:var(--pt-r-pill);padding:4px 14px 4px 5px;gap:8px;
+  text-shadow:none;pointer-events:auto}
+html:not([data-layout=laptop]) .tvhead .sym .avatar{width:26px!important;height:26px!important}
+html:not([data-layout=laptop]) .tvmain{font-size:14.5px;font-weight:600;line-height:1.15}
+html:not([data-layout=laptop]) .tvsub{font-size:10px;line-height:1.15}
+html:not([data-layout=laptop]) .tvhead .pill{display:none}
+html:not([data-layout=laptop]) .tvr{gap:6px;align-items:center}
+html:not([data-layout=laptop]) .tvr .boxbtn{display:none}
+.pt-hbtn{flex:none;width:36px;height:36px;border-radius:50%;position:relative;
+  background:var(--pt-chip);border:1px solid var(--pt-bd);color:var(--fg);
+  display:inline-flex;align-items:center;justify-content:center;pointer-events:auto}
+.pt-bell::after{content:"+";position:absolute;top:1px;right:5px;
+  font-size:13px;font-weight:800;line-height:1;color:var(--acc)}
+/* legend simbol + OHLC kiri-atas, chevron buka-tutup */
+html:not([data-layout=laptop]) .legend{top:calc(52px + env(safe-area-inset-top,0px));
+  left:calc(10px + env(safe-area-inset-left,0px));font-size:12px;line-height:1.45}
+html:not([data-layout=laptop]) .legend .lg-title{display:flex;align-items:center;
+  gap:4px;font-size:12.5px;font-weight:600;pointer-events:auto;cursor:pointer}
+html:not([data-layout=laptop]) .lg-ohlc{font-size:11.5px}
+html:not([data-layout=laptop]) .lg-tg{height:24px;min-width:34px;
+  border-radius:var(--pt-r-pill);padding:0 9px 0 7px;gap:5px;
+  font-size:12px;margin-top:4px;background:var(--pt-chip);
+  border:1px solid var(--pt-bd);pointer-events:auto}
+html:not([data-layout=laptop]) .lg-tg .lg-n{font-size:11px}
+/* skala harga kanan: A/L + USDT */
+html:not([data-layout=laptop]) .chart-wrap>.scales{right:6px;
+  bottom:calc(var(--sub,26px) + 4px);display:flex;align-items:center;gap:4px;
+  background:transparent;border:0;padding:0}
+html:not([data-layout=laptop]) .chart-wrap>.scales.pt-left{right:auto;left:6px}
+html:not([data-layout=laptop]) .scales .sc{display:inline-flex;width:26px;height:26px;
+  border-radius:50%;background:var(--pt-chip);border:1px solid var(--pt-bd);
+  align-items:center;justify-content:center;font-size:11px;font-weight:700;
+  color:var(--mut);padding:0}
+html:not([data-layout=laptop]) .scales .sc.on{background:var(--acc);
+  border-color:var(--acc);color:#fff}
+html:not([data-layout=laptop]) .scales .sc-gear{display:none}
+.pt-cur{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--mut);padding:0 2px}
+html[data-layout=laptop] .pt-cur{display:none}
+/* bar bawah chart + bar tool gambar aktif */
+html:not([data-layout=laptop]) .btm{height:54px}
+html:not([data-layout=laptop]) .btm .tool{border-radius:var(--pt-r-pill)}
+html:not([data-layout=laptop]) .btm .chip-s{font-size:14px}
+.pt-drawbar{display:none;flex:1;align-items:center;gap:2px;padding:0 6px;min-width:0}
+.btm.pt-drawing>:not(.pt-drawbar){display:none!important}
+.btm.pt-drawing .pt-drawbar{display:flex}
+.pt-drawbar.hide{display:none}
+.pt-dbtn{flex:none;width:42px;height:42px;border-radius:50%;color:var(--fg);
+  display:inline-flex;align-items:center;justify-content:center}
+.pt-dbtn.on{background:var(--acc);color:#fff}
+.pt-toolbtn{background:var(--pt-chip);border:1px solid var(--pt-bd)}
+.pt-dsep{flex:1}
+/* bottom nav rapat */
+html:not([data-layout=laptop]) nav.bottom{height:calc(54px + env(safe-area-inset-bottom,0px))}
+html:not([data-layout=laptop]) .nav{font-size:10px;gap:2px;padding:5px 0 4px;font-weight:600}
+/* sheet Pusat analisis / menu konteks / detail simbol */
+html:not([data-layout=laptop]) .sheet{border-radius:var(--pt-r-sheet) var(--pt-r-sheet) 0 0}
+.pt-sub{padding:2px var(--pt-pad) 8px;color:var(--mut);font-size:12.5px}
+.pt-sec{padding:14px var(--pt-pad) 4px;color:var(--mut);font-size:11px;
+  font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.pt-item{min-height:var(--pt-row);padding:0 var(--pt-pad);font-size:15px;width:100%}
+.pt-item .more-l{gap:12px;min-width:0}
+.pt-chev{color:var(--mut);transform:rotate(-90deg);display:inline-flex;flex:none}
+.pt-ctx{min-height:48px;padding:0 var(--pt-pad);font-size:15px;width:100%}
+.pt-ctx .more-l{gap:12px}
+.pt-det-head{display:flex;gap:12px;align-items:center;padding:6px var(--pt-pad) 12px}
+.pt-det-head b{font-size:18px;display:block;line-height:1.2}
+.pt-det-head small{color:var(--mut);font-size:12.5px}
+.pt-det-row{min-height:42px;padding:0 var(--pt-pad);font-size:14px}
+.pt-det-actions{display:flex;gap:8px;padding:14px var(--pt-pad) 18px}
+.pt-det-actions .btn{flex:1;border-radius:var(--pt-r-pill);min-height:42px}
+/* Daftar Pantau gaya video */
+html:not([data-layout=laptop]) .wl .row{height:var(--pt-row);
+  padding:0 var(--pt-pad);gap:12px}
+html:not([data-layout=laptop]) .wl .avatar{width:36px!important;height:36px!important}
+html:not([data-layout=laptop]) .wl .row-main b{font-size:15.5px;font-weight:600}
+html:not([data-layout=laptop]) .wl .row-main small{font-size:12px;color:var(--mut)}
+html:not([data-layout=laptop]) .wl .wl-p{font-size:15.5px;font-weight:600}
+html:not([data-layout=laptop]) .wl .wl-c{font-size:12px}
+.pt-wadd{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;
+  padding:22px var(--pt-pad) 36px}
+.pt-wadd .wbtn2{height:38px;border-radius:var(--pt-r-pill);padding:0 16px}
+html:not([data-layout=laptop]) .wtab,html:not([data-layout=laptop]) .wchip{
+  border-radius:var(--pt-r-pill)}
+/* dialog indikator membulat/rapat */
+html:not([data-layout=laptop]) .ind2-cat{border-radius:var(--pt-r-pill);padding:8px 10px}
+html:not([data-layout=laptop]) .ind2-row{border-radius:var(--pt-r-card);min-height:44px}
+html:not([data-layout=laptop]) .ind2-right .search-box{border-radius:var(--pt-r-pill)}
+@media (max-width:359px){
+  .pt-ava,.pt-hbtn{width:32px;height:32px}
+  html:not([data-layout=laptop]) .tvmain{font-size:13.5px}
+  .pt-dbtn{width:38px;height:38px}
+}
+
+/* legend-v141: nama coin + chevron kecil, indikator ringkas di bawahnya.
+   Blok penimpa di akhir berkas; spesifisitas html .legend ... menyamai/
+   mengalahkan aturan portrait & legend-v130, urutan akhir yang menang. */
+html .legend .lg-title{display:flex!important;align-items:center;gap:2px;min-height:20px}
+html .legend .lg-title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html .legend .lg-tg{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;flex:none;height:20px;min-height:20px;min-width:22px;width:22px;padding:0;margin:0 0 0 2px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:11px;font-weight:400;box-shadow:none}
+html .legend .lg-tg .lg-n{display:none}
+html .legend .lg-tg .ico{width:14px;height:14px;transition:transform .15s;transform:rotate(180deg)}
+html .legend .lg-tg.off .ico{transform:none}
+html .legend .lg-ind{font-size:11px;line-height:1.35;color:inherit}
+:root[data-chart=light] .legend .lg-ind{color:#131722}
+html .legend .lg-row{display:flex;align-items:center;flex-wrap:nowrap;gap:1px;padding:1px 2px;margin:0;background:transparent;border:0;border-radius:4px;width:fit-content;max-width:100%}
+html .legend .lg-name{font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px;padding-right:2px;opacity:.92}
+html .legend .lg-act{pointer-events:auto;opacity:.8;width:20px;height:20px;margin:0;padding:0;border:0;background:transparent;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+html .legend .lg-act::after{inset:-6px -1px}
+html .legend .lg-act svg{width:13px;height:13px}
+html .legend .lg-row:hover .lg-act,html .legend .lg-row:focus-within .lg-act{opacity:1}
+html .legend.lg-off .lg-ind{display:none!important}
+html .legend.lg-off .lg-title{display:flex!important}
+.ind-foot{flex-wrap:wrap}
+.ind-foot .cs-btn.danger{color:var(--dn,#f23645)}
+/* apo-dialogs-v150: sheet Indikator, dialog pengaturan indikator,
+   Fib, sheet Gambar, Pusat analisis. Pola: tab pill putih aktif,
+   footer Kembali outline + Ok biru, bintang oranye, kartu membulat. */
+.dlg-ind{flex-direction:column;gap:0;padding:4px 14px 0;min-height:0}
+.dlg-search{border-radius:999px;margin:2px 0 10px;min-height:44px}
+.dlg-sec{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--mut);padding:10px 4px 4px}
+.dlg-ind .ind2-list{flex:1;min-height:0;overflow-y:auto;padding-bottom:8px}
+.dlg-ind .ind2-row{min-height:52px;padding:4px 2px;border-radius:14px}
+.dlg-ind .ind-fav{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;
+  background:none;border:0;border-radius:999px;color:var(--mut);cursor:pointer}
+.dlg-ind .ind-fav.on{color:#ff9800}
+.dlg-ind .ind-fav.on svg{fill:#ff9800}
+.dlg-cats{display:flex;flex-direction:column;margin:2px 0 6px}
+.dlg-cat{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:50px;padding:0 6px;background:none;border:0;border-bottom:1px solid var(--bd);
+  color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.dlg-cat.on{font-weight:700}
+.dlg-cat.on>span:first-child{color:var(--acc)}
+.dlg-chev{color:var(--mut);transform:rotate(-90deg);display:inline-flex;flex:none}
+.dlg-addfoot{position:sticky;bottom:0;display:flex;justify-content:center;
+  padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));background:var(--panel)}
+.dlg-add{min-width:200px;min-height:46px;padding:12px 34px;border:0;border-radius:999px;
+  background:var(--acc,#2962ff);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.dlg-add:active{transform:scale(.98)}
+/* dialog pengaturan indikator + Fib: tab pill, gear, stepper, footer */
+.dlg-indset{position:relative}
+.dlg-gear{position:absolute;top:-48px;right:46px;width:40px;height:40px;border:0;
+  border-radius:999px;background:transparent;color:var(--mut);display:grid;
+  place-items:center;cursor:pointer;z-index:2}
+.dlg-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 14px 12px}
+.dlg-tabs::-webkit-scrollbar{display:none}
+.dlg-tabs .chip,.dlg-tabs .dset-tab-b{flex:none;min-height:38px;padding:8px 16px;
+  border-radius:999px;border:1px solid var(--bd);background:transparent;color:var(--mut);
+  font-size:14px;white-space:nowrap;cursor:pointer}
+.dlg-tabs .chip.on,.dlg-tabs .dset-tab-b.on{background:var(--fg);border-color:var(--fg);
+  color:var(--panel);font-weight:600}
+.dlg-stepper{display:inline-flex;align-items:center;gap:2px;background:var(--sel,rgba(127,127,127,.14));
+  border:1px solid var(--bd);border-radius:999px;padding:2px}
+.dlg-step{width:36px;height:36px;border:0;border-radius:999px;background:transparent;
+  color:inherit;font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.dlg-step:active{background:rgba(127,127,127,.25)}
+.dlg-stepper .dlg-num{width:64px;text-align:center;border:0;background:transparent;
+  font-size:15px;font-variant-numeric:tabular-nums}
+.dlg-check{width:22px;height:22px;accent-color:#2962ff;flex:none;cursor:pointer}
+.dlg-select{min-height:40px;padding:8px 34px 8px 14px;border:1px solid var(--bd);
+  border-radius:999px;background:var(--panel);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.dlg-foot{display:flex;gap:10px;align-items:center;justify-content:flex-end;
+  padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.dlg-foot .dlg-back{min-height:44px;padding:11px 26px;border-radius:999px;
+  border:1px solid var(--bd);background:transparent;color:inherit;font-size:15px;cursor:pointer}
+.dlg-foot .dlg-ok{min-height:44px;padding:11px 34px;border-radius:999px;border:0;
+  background:var(--acc,#2962ff);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.dlg-tpl-row,.dlg-tpl-save{min-height:52px;width:100%}
+/* Fib: checklist biru, swatch membulat, slider, footer lengket */
+.dlg-fib input[type=checkbox]{width:20px;height:20px;accent-color:#2962ff;flex:none}
+.dlg-fib .ff-lv-col,.dlg-fib .ff-one-col{border-radius:999px;width:42px;height:30px}
+.dlg-fib input[type=range]{accent-color:#2962ff;min-width:110px;flex:1}
+.dlg-fib-foot{position:sticky;bottom:0;background:var(--panel);
+  border-top:1px solid var(--bd);margin-top:8px}
+/* sheet Gambar: kartu grid 3 kolom ikon besar, tab pill scroll, toggle */
+.dlg-draw .ff-grid{gap:10px;padding:4px 14px 20px}
+.dlg-draw .ff-card{border-radius:16px}
+.dlg-draw .ff-card-main{min-height:96px;gap:9px;padding:14px 6px 12px}
+.dlg-draw .ff-card-lab{font-size:12px}
+.dlg-draw .ff-star{top:4px;right:4px;width:36px;height:36px}
+.dlg-draw .ff-tabs{padding:2px 14px 12px}
+.dlg-draw .ff-tab{min-height:38px;padding:8px 16px}
+.dlg-draw .ff-search-row{min-height:44px;border-radius:999px}
+.dlg-draw .ff-show-row{min-height:48px;font-size:14px}
+.dlg-draw .ff-show-toggle{width:24px;height:24px;accent-color:#2962ff}
+/* Pusat analisis: baris ikon+label+chevron, pemisah grup */
+.dlg-center .pt-item{border-bottom:1px solid var(--bd);border-radius:0}
+.dlg-center .pt-sec{padding:18px var(--pt-pad,14px) 6px}
+.dlg-center .more-l svg{flex:none}
+@media (prefers-reduced-motion:reduce){.dlg-add:active{transform:none}}
+
+
+/* sr-search-v150: pencarian simbol, daftar pantau, profil lokal,
+   peringatan kosong, jelajahi. Prefix sr- agar tidak bentrok area lain. */
+.sr-sheet{border-radius:22px 22px 0 0}
+.sr-search{display:flex;flex-direction:column;min-height:0;flex:1}
+.sr-search-box{display:flex;align-items:center;gap:9px;margin:2px 16px 12px;padding:0 16px;height:48px;background:var(--hover);border:1px solid var(--bd);border-radius:999px;color:var(--mut)}
+.sr-search-in{flex:1;min-width:0;background:none;border:0;outline:0;font-size:16px;color:var(--fg)}
+.sr-tabs{display:flex;gap:8px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none;flex:none}
+.sr-tabs::-webkit-scrollbar{display:none}
+.sr-tab{flex:none;padding:8px 16px;border-radius:999px;border:1px solid var(--bd);color:var(--fg);font-weight:600;font-size:14px;background:transparent;min-height:40px}
+.sr-tab.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.sr-exrow{display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none;flex:none}
+.sr-exrow::-webkit-scrollbar{display:none}
+.sr-exchip{flex:none;padding:5px 11px;border-radius:999px;color:var(--mut);font-size:12px;border:1px solid transparent;min-height:32px}
+.sr-exchip.on{color:var(--acc);border-color:var(--acc)}
+.sr-list{overflow-y:auto}
+.sr-row{cursor:pointer;padding:10px 16px}
+.sr-row .row-main b{font-size:16px}
+.sr-row .row-main small{font-size:13px}
+.sr-ex{margin-left:auto;color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.04em;flex:none}
+.sr-star{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);border-radius:50%}
+.sr-star.on{color:#f5a623}
+.sr-star.on svg{fill:#f5a623}
+html[data-layout=phone] #pg-watch .wbar,html[data-layout=phone] #pg-watch .wtabs{display:none}
+.sr-watch-head{flex:none;padding:10px 16px 0;border-bottom:1px solid var(--bd)}
+.sr-watch-top{display:flex;align-items:center;gap:8px}
+.sr-watch-title{display:flex;align-items:center;gap:4px;font-size:22px;font-weight:700;padding:6px 0;min-width:0;min-height:44px}
+.sr-watch-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-watch-add{margin-left:auto;width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.sr-watch-done{margin-left:auto;color:var(--acc);font-weight:700;padding:10px;min-height:44px}
+.sr-watch-done.hide{display:none}
+.sr-watch-add.hide{display:none}
+.sr-watch-search{display:flex;align-items:center;gap:9px;height:44px;margin:8px 0 10px;padding:0 16px;background:var(--hover);border:1px solid var(--bd);border-radius:999px;color:var(--mut)}
+.sr-watch-search input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:15px;color:var(--fg)}
+.sr-watch-tabs{padding:0 0 12px;align-items:center}
+.sr-watch-sort,.sr-watch-more{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);border-radius:50%}
+.sr-watch-sort{margin-left:auto}
+#pg-watch .wadd{display:flex;gap:10px;padding:18px 16px 30px;justify-content:center;flex-wrap:wrap}
+#pg-watch .wadd .wbtn2{padding:11px 18px;border:1px solid var(--bd);border-radius:999px;font-weight:600;background:transparent;min-height:44px}
+.sr-profile{padding:8px 0 4px}
+.sr-profile-head{display:flex;align-items:center;gap:14px;padding:14px 16px 18px}
+.sr-profile-ava{width:56px;height:56px;border-radius:50%;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;flex:none}
+.sr-profile-id{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sr-profile-id b{font-size:20px}
+.sr-profile-id small{color:var(--mut)}
+.sr-profile-row{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:8px 16px;text-align:left;font-size:16px}
+.sr-profile-row:active{background:var(--hover)}
+.sr-profile-l{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+.sr-profile-v{color:var(--mut);font-size:14px}
+.sr-profile-row>.ico{color:var(--mut);transform:rotate(-90deg)}
+.sr-settings-anchor{padding:22px 16px 4px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.sr-al-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:48px 28px 36px;color:var(--fg)}
+.sr-al-bell{width:112px;height:112px;border-radius:50%;background:var(--hover);display:flex;align-items:center;justify-content:center;color:var(--mut);margin-bottom:20px}
+.sr-al-title{font-size:20px;margin-bottom:8px}
+.sr-al-text{color:var(--mut);line-height:1.5;margin:0 0 22px;max-width:320px}
+.sr-al-create{background:var(--acc);color:#fff;border-radius:999px;padding:13px 28px;font-weight:700;font-size:15px;min-height:48px}
+.sr-explore-search{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);height:52px;margin:12px 16px;padding:0 18px;background:var(--hover);border:1px solid var(--bd);border-radius:999px;color:var(--mut);font-size:16px;text-align:left}
+.sr-explore-tabs{padding-bottom:4px}
+.sr-card{margin:14px 16px 0;border:1px solid var(--bd);border-radius:18px;overflow:hidden;background:var(--panel)}
+.sr-card-h{padding:14px 16px 6px;font-size:16px;font-weight:700}
+.sr-card .row{border-bottom:0;padding:10px 16px;cursor:pointer}
+.sr-explore-actions{display:flex;gap:10px;padding:18px 16px 26px}
+.sr-pill-btn{flex:1;padding:12px;border:1px solid var(--bd);border-radius:999px;font-weight:700;min-height:48px}
+.sr-explore-retry{margin:0 16px 20px;border-radius:999px;padding:12px 22px}
+
+/* chart-v150: metrik chart portrait ala foto (orisinal, tanpa aset pihak ketiga).
+   Blok akhir berkas; hanya layout non-laptop kecuali selbar/pill yang memang
+   dipakai bersama. One-shot, offset 56px, bilah favorit: tidak diubah. */
+/* 1. Bilah favorit atas: pil panjang, handle titik, tool aktif putih */
+html:not([data-layout=laptop]) .ff-bar{height:48px;padding:4px 6px 4px 2px;gap:1px;
+  border-radius:999px;max-width:calc(100% - 12px);
+  box-shadow:0 8px 28px rgba(0,0,0,.5)}
+html:not([data-layout=laptop]) .ff-grip{width:22px;height:40px;color:#8a8a8a}
+html:not([data-layout=laptop]) .ff-b{width:40px;height:40px;border-radius:999px}
+html:not([data-layout=laptop]) .ff-b.on{background:#fff;color:#111}
+html:not([data-layout=laptop]) .ff-open{border-left:1px solid rgba(255,255,255,.14);
+  border-radius:0 999px 999px 0;margin-left:2px;padding-left:2px}
+/* 2. Legend coin + OHLC + chevron; indikator nama+mata+hapus+tiga titik */
+html:not([data-layout=laptop]) .legend .lg-title{font-size:13px;font-weight:600;gap:3px}
+html:not([data-layout=laptop]) .legend .lg-ohlc,
+html:not([data-layout=laptop]) .legend .lg-vol{font-size:11.5px}
+html:not([data-layout=laptop]) .legend .lg-row{gap:1px;padding:1px 0}
+html:not([data-layout=laptop]) .legend .lg-name{font-size:11.5px;max-width:132px;padding-right:3px}
+html:not([data-layout=laptop]) .legend .lg-act{width:22px;height:22px;border-radius:999px;opacity:.78}
+html:not([data-layout=laptop]) .legend .lg-act svg{width:14px;height:14px}
+html:not([data-layout=laptop]) .legend .lg-act:active{background:rgba(127,127,127,.22);opacity:1}
+/* 3. Pill harga hitam + countdown; A/L/% + mata uang kanan-bawah skala */
+html:not([data-layout=laptop]) .chart-wrap>.db-last{padding:3px 8px;font-size:12px;
+  font-weight:600;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+html:not([data-layout=laptop]) .chart-wrap>.db-last.has-cd{border-radius:12px}
+html:not([data-layout=laptop]) .db-last-c{font-size:10.5px;font-weight:500;opacity:.85}
+html:not([data-layout=laptop]) .scales{gap:6px;right:8px;
+  bottom:calc(var(--sub,26px) + 6px);align-items:center}
+html:not([data-layout=laptop]) .scales .sc{width:28px;height:28px;min-width:28px;min-height:28px;
+  border-radius:50%;background:rgba(20,20,20,.72);border:1px solid rgba(255,255,255,.16);
+  color:#d6d6d6;font-size:11px;font-weight:700;padding:0}
+html:not([data-layout=laptop]) .scales .sc.on{background:#2962ff;border-color:#2962ff;color:#fff}
+html:not([data-layout=laptop]) .pt-cur{font-size:10px;font-weight:700;
+  letter-spacing:.05em;color:var(--mut);padding:0 1px}
+:root[data-chart=light] .scales .sc{background:rgba(255,255,255,.88);
+  border-color:#e0e3eb;color:#131722}
+:root[data-chart=light] .scales .sc.on{background:#2962ff;border-color:#2962ff;color:#fff}
+/* 4. Bar bawah chart: simbol+TF / gambar / indikator / ... / undo / redo /
+      fullscreen / bagikan */
+html:not([data-layout=laptop]) .btm{height:52px;padding:0 4px;gap:0}
+html:not([data-layout=laptop]) .btm .tool{flex:1 1 0;min-width:38px;height:48px;
+  border-radius:12px}
+html:not([data-layout=laptop]) .btm .tool:disabled{opacity:.32}
+html:not([data-layout=laptop]) .btm .bsep{width:1px;height:24px;margin:0 2px;
+  background:var(--sep,#2a2a2a);flex:none;align-self:center}
+html:not([data-layout=laptop]) .btm .chip-s{font-size:13.5px;font-weight:600}
+/* 5. Bottom nav ikon+label kecil, aktif biru */
+html nav.bottom{height:calc(54px + env(safe-area-inset-bottom,0px))}
+html nav.bottom .nav{gap:2px;padding:6px 0 4px;font-size:10px;font-weight:600;
+  color:var(--mut)}
+html nav.bottom .nav .ico{width:23px;height:23px}
+html nav.bottom .nav.on{color:#2962ff}
+/* 6. Objek terpilih: style bar pil atas-tengah, pill biru, badge progres,
+      bar kontekstual bawah saat menggambar */
+html .selbar{max-width:calc(100vw - 12px)}
+html .selrow{border-radius:999px;padding:4px 6px;gap:1px;flex-wrap:nowrap;
+  max-width:calc(100vw - 12px);overflow-x:auto;scrollbar-width:none;
+  background:rgba(15,15,15,.96);border:1px solid #2c2c2c;
+  box-shadow:0 8px 28px rgba(0,0,0,.5)}
+html .selrow::-webkit-scrollbar{display:none}
+html .selrow .sb{min-width:38px;height:38px;border-radius:999px;font-size:12px;flex:none}
+html .sb-sep{width:1px;height:22px;background:#333;margin:0 3px;flex:none;align-self:center}
+:root[data-theme=light] .selrow{background:rgba(255,255,255,.97);border-color:#e0e3eb}
+:root[data-theme=light] .sb-sep{background:#e0e3eb}
+html .db-pill{background:#2962ff;color:#fff;height:20px;line-height:20px;padding:0 7px;
+  border-radius:999px;font-size:11.5px;font-weight:600;
+  box-shadow:0 2px 8px rgba(0,0,0,.35)}
+html .touch-prog{background:#2962ff;color:#fff;left:50%;transform:translateX(-50%);
+  top:calc(62px + env(safe-area-inset-top,0px));height:20px;line-height:20px;
+  padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:600}
+html:not([data-layout=laptop]) .pt-drawbar{gap:4px;padding:0 8px}
+html:not([data-layout=laptop]) .pt-dbtn{width:40px;height:40px;border-radius:50%}
+html:not([data-layout=laptop]) .pt-dbtn.on{background:#2962ff;color:#fff}
+
+/* ===== Siklus 1 D1: toolbar dock/rail, slot tetap, irisan 0px2 =====
+   ff-bar (favorit) dan selbar (gaya objek terpilih) bukan lagi overlay
+   di dalam .chart-wrap. Keduanya baris dock tersendiri di #pg-chart:
+   portrait = baris di bawah plot sebelum toolbar bawah; laptop =
+   baris dock selebar kolom chart di bawah top bar (rail kiri/kanan dan
+   panel kanan tetap). Plot menyusut, tidak ada yang menimpa header,
+   legend, atau plot. Slot tetap: tombol ff/sb ukuran tetap, yang tidak
+   relevan disabled (bukan hidden), baris bisa digeser horizontal. */
+#pg-chart>.ff-bar,#pg-chart>.selbar{
+  position:static;left:auto;right:auto;top:auto;bottom:auto;
+  transform:none;flex:none;width:100%;max-width:none;margin:0;
+  border:0;border-top:1px solid var(--bd);border-radius:0;
+  background:var(--panel);box-shadow:none;color:var(--fg)}
+#pg-chart>.ff-bar{display:flex;align-items:center;gap:1px;
+  height:48px;padding:4px 6px;touch-action:auto}
+#pg-chart>.ff-bar.hide{display:none}
+#pg-chart>.ff-bar .ff-scroll{flex:1 1 auto;min-width:0;display:flex;
+  align-items:center;gap:1px;overflow-x:auto;scrollbar-width:none}
+#pg-chart>.ff-bar .ff-b{flex:0 0 40px;width:40px;height:40px}
+#pg-chart>.ff-bar .ff-open{flex:0 0 40px;border-left:1px solid var(--bd)}
+#pg-chart>.selbar{display:flex;flex-direction:column;align-items:center;
+  gap:4px;padding:4px 6px}
+#pg-chart>.selbar.hide{display:none}
+#pg-chart>.selbar .selrow{display:flex;align-items:center;gap:1px;
+  width:100%;max-width:none;min-height:40px;padding:0;overflow-x:auto;
+  scrollbar-width:none;background:none;border:0;border-radius:0;
+  box-shadow:none;flex-wrap:nowrap;justify-content:flex-start}
+#pg-chart>.selbar .selrow::-webkit-scrollbar{display:none}
+#pg-chart>.selbar .sb{flex:0 0 40px;min-width:40px;width:40px;height:40px;
+  border-radius:999px;color:var(--fg)}
+#pg-chart>.selbar .sb:disabled{opacity:.32}
+#pg-chart>.selbar .sb-sep{flex:0 0 1px;width:1px;height:22px;
+  background:var(--bd);margin:0 4px}
+#pg-chart>.selbar .selpal{max-width:100%}
+html[data-layout=laptop] #pg-chart{
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  grid-template-areas:"top top top top" "left seldock right rail-r"
+    "left ffdock right rail-r" "left chart right rail-r"
+    "bottom bottom bottom bottom"}
+html[data-layout=laptop] #pg-chart>.selbar{grid-area:seldock}
+html[data-layout=laptop] #pg-chart>.ff-bar{grid-area:ffdock;height:44px}
+html[data-layout=laptop] #pg-chart>.selbar .selrow{justify-content:center}
+html[data-layout=laptop] #pg-chart>.selbar .sb{flex-basis:36px;
+  min-width:36px;width:36px;height:36px}
+@media (max-width:480px){
+  #pg-chart>.ff-bar .ff-b,#pg-chart>.ff-bar .ff-open{flex-basis:38px;width:38px;height:38px}
+}
+
+/* Koreksi Caca ku: dock portrait 56dp, target 48, rail 52/56 vs 48,
+   submenu Lainnya tidak menimpa legend, tema/aktif/animasi/gestur. */
+html:not([data-layout=laptop]) #pg-chart>.ff-bar{
+  height:56px;padding:4px calc(6px + env(safe-area-inset-right,0px))
+    4px calc(6px + env(safe-area-inset-left,0px))}
+html:not([data-layout=laptop]) #pg-chart>.selbar{padding:4px 6px}
+html:not([data-layout=laptop]) #pg-chart>.selbar .selrow{min-height:48px}
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-b,
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-open,
+html:not([data-layout=laptop]) #pg-chart>.selbar .sb{
+  flex-basis:48px;width:48px;min-width:48px;height:48px}
+#pg-chart>.ff-bar .ff-scroll,#pg-chart>.selbar .selrow{
+  touch-action:pan-x;overscroll-behavior-x:contain}
+#pg-chart>.ff-bar,#pg-chart>.selbar{animation:none;transition:none;
+  font:inherit}
+#pg-chart>.ff-bar .ff-b.on{background:var(--fg);color:var(--bg)}
+#pg-chart>.selbar .sb.on{background:var(--sel);color:var(--acc)}
+#pg-chart>.selbar .sb:focus-visible,
+#pg-chart>.ff-bar .ff-b:focus-visible{outline:2px solid var(--acc);
+  outline-offset:-2px}
+html[data-layout=laptop] .lt-left{width:calc(52px + env(safe-area-inset-left,0px))}
+html[data-layout=laptop] .lt-rail{width:calc(48px + env(safe-area-inset-right,0px))}
+@media (pointer:coarse){
+  html[data-layout=laptop] .lt-left{width:calc(56px + env(safe-area-inset-left,0px))}
+  html[data-layout=laptop] .lt-rail{width:calc(48px + env(safe-area-inset-right,0px))}
+}
+html:not([data-layout=laptop]) .sheet.dock-more{
+  max-height:calc(100dvh - 170px - env(safe-area-inset-top,0px))}
+.sheet.dock-more .dmenu{overflow-y:auto;min-height:0}
+@media (prefers-reduced-motion:reduce){
+  #pg-chart>.ff-bar,#pg-chart>.selbar{animation:none;transition:none}
+}
+
+/* Keputusan Caca ku D1 v2: tanpa grid topbar, rail kiri tunggal,
+   overflow Lainnya terlihat, tanpa slot nonaktif, legend 1 baris. */
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-scroll>.ff-b:nth-child(n+8){display:none}
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-open{
+  position:sticky;right:0;background:var(--panel);z-index:1}
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-b svg,
+html:not([data-layout=laptop]) #pg-chart>.selbar .sb svg{width:24px;height:24px}
+html:not([data-layout=laptop]) #pg-chart>.selbar .sb-more{
+  position:sticky;right:0;margin-left:auto;background:var(--panel);z-index:1}
+#pg-chart>.selbar .sb[hidden]{display:none!important}
+.legend{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;
+  overflow:hidden;white-space:nowrap}
+.legend .lg-title,.legend .lg-ohlc,.legend .lg-vol{flex:none}
+.legend .lg-ohlc{font-variant-numeric:tabular-nums;flex-wrap:nowrap}
+.legend .lg-ind{display:flex;flex-wrap:nowrap;overflow-x:auto;
+  scrollbar-width:none;min-width:0}
+html[data-layout=laptop] #pg-chart{
+  grid-template-rows:auto minmax(0,1fr) auto auto auto;
+  grid-template-areas:"top top top top" "left chart right rail-r"
+    "ffdock chart right rail-r" "seldock chart right rail-r"
+    "bottom bottom bottom bottom"}
+html[data-layout=laptop] #pg-chart>.ff-bar,
+html[data-layout=laptop] #pg-chart>.selbar{
+  width:52px;height:auto;max-height:42dvh;overflow-y:auto;overflow-x:hidden;
+  flex-direction:column;align-items:center;padding:4px 2px;
+  border-top:1px solid var(--bd);border-right:1px solid var(--bd)}
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-scroll,
+html[data-layout=laptop] #pg-chart>.selbar .selrow{
+  flex-direction:column;overflow:visible;width:auto}
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-b,
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-open,
+html[data-layout=laptop] #pg-chart>.selbar .sb{
+  flex:0 0 48px;width:48px;min-width:48px;height:48px}
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-b svg,
+html[data-layout=laptop] #pg-chart>.selbar .sb svg{width:24px;height:24px}
+html[data-layout=laptop] .lt-left{width:52px}
+@media (min-width:1001px){
+  html[data-layout=laptop] .lt-left{width:56px}
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{width:56px}
+}
+html[data-layout=laptop] .lt-rail{width:48px}
+
+/* Perbaikan render visual Ra: legend utuh, sheet tidak menutup
+   dock/nav/legend, selbar tepat 56, plot portrait >=700. */
+.legend{display:block;flex-wrap:wrap;overflow:visible;white-space:normal;
+  right:calc(var(--axw,72px) + 8px);font-size:12px;line-height:1.45}
+.legend .lg-title{display:flex;flex-wrap:wrap;white-space:normal}
+.legend .lg-ohlc{display:flex;flex-wrap:wrap;white-space:normal;
+  font-variant-numeric:tabular-nums}
+.legend .lg-vol{display:block;white-space:normal}
+.legend .lg-ind{display:flex;flex-wrap:wrap;overflow:visible;white-space:normal}
+html:not([data-layout=laptop]) .legend{font-size:11.5px;top:70px}
+html:not([data-layout=laptop]) #pg-chart>.selbar{height:56px;box-sizing:border-box;padding:3px 6px}
+html:not([data-layout=laptop]) #pg-chart>.ff-bar{height:56px;box-sizing:border-box}
+html:not([data-layout=laptop]) #pg-chart>.btm{height:49px}
+html:not([data-layout=laptop]) #pg-chart>.btm .tool{height:48px}
+html:not([data-layout=laptop]) .backdrop:has(>.sheet.dock-sheet),
+html:not([data-layout=laptop]) .backdrop:has(>.sheet.dock-more){
+  align-items:flex-end;padding-bottom:219px}
+html:not([data-layout=laptop]) .sheet.dock-sheet,
+html:not([data-layout=laptop]) .sheet.dock-more{
+  height:auto;max-height:calc(100dvh - 219px - 118px)}
+html[data-layout=laptop] .backdrop:has(>.sheet.dock-sheet),
+html[data-layout=laptop] .backdrop:has(>.sheet.dock-more){
+  align-items:flex-start;justify-content:flex-start;
+  padding:84px 24px 24px 64px}
+html[data-layout=laptop] .sheet.dock-sheet,
+html[data-layout=laptop] .sheet.dock-more{
+  height:auto;max-height:calc(100dvh - 108px);width:min(560px,calc(100vw - 88px))}
+.lt-top>*{flex:none}
+.lt-top button{white-space:nowrap}
+@media (pointer:coarse){
+  html[data-layout=laptop] .lt-left{width:52px}
+}
+@media (min-width:1001px){
+  html[data-layout=laptop] .lt-left{width:56px}
+}
+
+/* Koreksi Caca ku/Juno v4: legend selebar plot, OHLC hilang duluan,
+   sheet di atas dock dan dock tetap terketuk, label cadangan. */
+.legend{left:8px;right:calc(var(--axw,72px) + 8px);width:auto;max-width:none}
+@media (max-width:560px){
+  .legend .lg-ohlc{display:none}
+  .legend{font-size:11.5px;line-height:1.4}
+}
+.backdrop:has(>.sheet.dock-sheet),.backdrop:has(>.sheet.dock-more){
+  pointer-events:none;background:transparent}
+.backdrop:has(>.sheet.dock-sheet)>.sheet,
+.backdrop:has(>.sheet.dock-more)>.sheet{pointer-events:auto}
+html:not([data-layout=laptop]) .backdrop:has(>.sheet.dock-sheet),
+html:not([data-layout=laptop]) .backdrop:has(>.sheet.dock-more){
+  padding-bottom:calc(219px + env(safe-area-inset-bottom,0px))}
+html:not([data-layout=laptop]) .sheet.dock-sheet,
+html:not([data-layout=laptop]) .sheet.dock-more{
+  margin:0 16px;max-height:calc(100dvh - 219px - 118px - env(safe-area-inset-bottom,0px))}
+.lt-top button,.tvhead button{padding-left:8px;padding-right:8px;
+  max-width:clamp(72px,22vw,220px);overflow:visible;text-overflow:clip}
+.sheet .dmenu-b,.sheet button{overflow:visible;text-overflow:clip}
+
+/* Perbaikan render v4: sheet di bawah legend, header utuh,
+   dock di atas backdrop sheet di semua orientasi. */
+html:not([data-layout=laptop]) .sheet.dock-sheet,
+html:not([data-layout=laptop]) .sheet.dock-more{
+  max-height:calc(100dvh - 219px - 176px - env(safe-area-inset-bottom,0px))}
+html[data-layout=laptop] .backdrop:has(>.sheet.dock-sheet),
+html[data-layout=laptop] .backdrop:has(>.sheet.dock-more){
+  padding-top:152px}
+html[data-layout=laptop] .sheet.dock-sheet,
+html[data-layout=laptop] .sheet.dock-more{
+  max-height:calc(100dvh - 176px)}
+.lt-top .sym,.tvhead .sym{flex:none;max-width:none;white-space:nowrap}
+.lt-top button,.tvhead button{max-width:none;white-space:nowrap}
+#pg-chart>.ff-bar,#pg-chart>.selbar{position:relative;z-index:31}
+
+/* Cadangan terpanjang judul/pill: lebar minimum berbasis ch,
+   elemen sekunder header yang overflow, bukan judul/pill. */
+.lt-top .sym,.tvhead .sym{min-width:18ch}
+.lt-top{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.lt-top>*{flex:none}
+
+/* Perbaikan render v5: rail landscape muat, selbar tampil,
+   header kanan di dalam viewport. */
+html[data-layout=laptop] #pg-chart{
+  grid-template-rows:auto minmax(0,1fr) auto auto auto}
+html[data-layout=laptop] #pg-chart>.ff-bar,
+html[data-layout=laptop] #pg-chart>.selbar{
+  max-height:calc((100dvh - 84px)/2);min-height:0;overflow-y:auto;
+  overflow-x:hidden;scrollbar-width:none}
+html[data-layout=laptop] #pg-chart>.selbar:not(.hide){display:flex}
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-scroll,
+html[data-layout=laptop] #pg-chart>.selbar .selrow{overflow:visible}
+.lt-top{max-width:100vw;box-sizing:border-box}
+.lt-top>:last-child{position:sticky;right:0;background:var(--bg);z-index:2}
+
+/* Perbaikan render v7: header dalam viewport, desktop tanpa tumpang. */
+#pg-chart{max-width:100vw;overflow:hidden}
+.lt-top{width:100%;min-width:0}
+html[data-layout=laptop] .lt-top{grid-column:1/-1}
+@media (min-width:1001px){
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{
+    max-height:calc((100dvh - 84px)/2)}
+}
+
+/* Perbaikan render v8: header landscape, desktop, legend portrait. */
+html[data-layout=laptop] #pg-chart{
+  grid-template-columns:52px minmax(0,1fr) auto 48px}
+@media (min-width:1001px){
+  html[data-layout=laptop] #pg-chart{
+    grid-template-columns:56px minmax(0,1fr) auto 48px}
+}
+.lt-top{width:100vw;max-width:100vw;left:0;box-sizing:border-box}
+html:not([data-layout=laptop]) .legend,
+html:not([data-layout=laptop]) .legend *{
+  text-overflow:clip!important;overflow:visible!important;
+  white-space:normal!important}
+
+/* Akar layout v10: satu stratum final mengalahkan tambalan lama. */
+.backdrop:has(>.sheet.dock-sheet)~.backdrop:has(>.sheet.dock-sheet),
+.backdrop:has(>.sheet.dock-more)~.backdrop:has(>.sheet.dock-more){display:none!important}
+@media (max-height:500px){
+  html[data-layout=laptop] .lt-top>*:nth-child(n+9):not(:last-child){display:none!important}
+  html[data-layout=laptop] .lt-top{overflow:hidden}
+}
+html[data-layout=laptop] .legend{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;max-height:28px}
+html:not([data-layout=laptop]) .legend{display:flex;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;align-items:center;gap:6px}
+html:not([data-layout=laptop]) .legend .lg-vol{display:none!important}
+html:not([data-layout=laptop]) .legend .lg-title{flex:none;white-space:nowrap}
+html:not([data-layout=laptop]) .legend .lg-ind{flex:1 1 auto;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+
+/* Akar layout v11: posisi final sheet/header, bukan tambalan aliran. */
+html[data-layout=laptop] .lt-top{position:fixed!important;top:0;left:0;
+  width:100vw!important;max-width:100vw!important;height:38px;
+  overflow:hidden!important;z-index:20;box-sizing:border-box}
+@media (max-height:500px){
+  html[data-layout=laptop] .lt-top>*:nth-child(n+7):not(:last-child){display:none!important}
+}
+html:not([data-layout=laptop]) .sheet.dock-sheet,
+html:not([data-layout=laptop]) .sheet.dock-more{
+  position:fixed!important;left:16px;right:16px;top:176px;
+  bottom:calc(219px + env(safe-area-inset-bottom,0px));
+  width:auto!important;height:auto!important;max-height:none!important;margin:0}
+html[data-layout=laptop] .sheet.dock-sheet,
+html[data-layout=laptop] .sheet.dock-more{
+  position:fixed!important;left:64px;top:152px;bottom:24px;
+  width:min(560px,calc(100vw - 112px))!important;
+  height:auto!important;max-height:none!important;margin:0}
+
+/* Akar layout v12: header landscape ringkas, dock desktop fixed. */
+@media (max-height:500px){
+  html[data-layout=laptop] .lt-top>*:nth-child(n+5):not(:last-child){display:none!important}
+  html[data-layout=laptop] .lt-top .sym{min-width:0!important}
+  html[data-layout=laptop] .lt-top{font-size:12px;gap:2px}
+}
+@media (min-width:1001px){
+  html[data-layout=laptop] #pg-chart>.ff-bar{position:fixed!important;left:0;top:38px;width:56px;height:calc((100dvh - 80px)/2);max-height:none;z-index:31}
+  html[data-layout=laptop] #pg-chart>.selbar{position:fixed!important;left:0;bottom:42px;width:56px;height:calc((100dvh - 80px)/2);max-height:none;z-index:31}
+  html[data-layout=laptop] #pg-chart>.selbar.hide{display:none!important}
+}
+
+/* Akar v13: orientasi landscape, bukan max-height. */
+@media (orientation:landscape) and (max-width:1000px){
+  html[data-layout=laptop] .lt-top>*:nth-child(n+5):not(:last-child){display:none!important}
+  html[data-layout=laptop] .lt-top .sym{min-width:0!important}
+  html[data-layout=laptop] .lt-top{font-size:12px;gap:2px;overflow:hidden!important}
+  html[data-layout=laptop] #pg-chart{grid-template-columns:52px minmax(0,1fr) 0 48px!important}
+}
+html[data-layout=laptop] #pg-chart{grid-template-columns:56px minmax(0,1fr) auto 48px}
+.legend{right:calc(var(--axw,192px) + 8px)}
+
+/* Tema modern v14: estetik kaca membulat, animasi halus, ukuran sentuh aman. */
+:root{--r-lg:20px;--r-md:16px;--r-sm:12px;
+  --glass:color-mix(in srgb,var(--panel) 78%,transparent);
+  --shadow:0 12px 32px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.18);
+  --spring:cubic-bezier(.32,.72,.24,1)}
+.sheet,.menu,.pop,.dlg{border-radius:var(--r-lg)!important;
+  background:var(--glass)!important;backdrop-filter:blur(22px) saturate(160%);
+  -webkit-backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+.sheet{animation:apo-sheet-in .38s var(--spring)}
+@keyframes apo-sheet-in{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+.menu,.pop{animation:apo-pop-in .24s var(--spring);transform-origin:top left}
+@keyframes apo-pop-in{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
+button,.tool,.ff-btn,.sb-btn,.nav button{transition:transform .16s var(--spring),background-color .16s ease,opacity .16s ease}
+button:active,.tool:active,.ff-btn:active,.sb-btn:active{transform:scale(.94)}
+.ff-bar,.selbar{border-radius:var(--r-lg);background:var(--glass)!important;
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:var(--shadow)}
+.ff-btn,.sb-btn,.tool{border-radius:var(--r-md)!important;min-width:48px;min-height:48px}
+input,select,.field{border-radius:var(--r-sm)!important}
+.lt-top,.btm,.nav{backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+@media (prefers-reduced-motion:reduce){
+  .sheet,.menu,.pop{animation:none!important}
+  button,.tool,.ff-btn,.sb-btn{transition:none!important}
+}
+
+/* Akar v15: tanpa media sempit, layout render 1280 tetap kena. */
+html[data-layout=laptop] .lt-top{display:flex!important;min-width:0;overflow:hidden!important}
+html[data-layout=laptop] .lt-top>*{flex:0 1 auto;min-width:0;overflow:hidden}
+html[data-layout=laptop] .lt-top>*:last-child{flex:none;margin-left:auto;overflow:visible}
+html[data-layout=laptop] .lt-top .sym{min-width:0!important;flex:0 1 auto}
+.seg{position:static!important}
+html[data-layout=laptop] .legend{right:calc(var(--axw,192px) + 64px)}
+
+/* Akar v16: wadah header tumbuh, isi tidak menyusut. */
+html[data-layout=laptop] .lt-top{height:auto!important;min-height:38px;
+  flex-wrap:wrap!important;row-gap:2px;align-content:flex-start}
+html[data-layout=laptop] .lt-top>*{flex:none!important;overflow:visible}
+html[data-layout=laptop] .lt-top .sym{flex:none!important;white-space:nowrap;overflow:visible}
+html[data-layout=laptop] .lt-top .tfbar,
+html[data-layout=laptop] .lt-top .seg{flex:none!important;flex-wrap:nowrap}
+
+/* Akar v17: header di aliran grid, mendorong legend dan plot. */
+html[data-layout=laptop] .lt-top{position:static!important;width:auto!important;max-width:none!important}
+html[data-layout=laptop] #pg-chart{grid-template-rows:auto minmax(0,1fr) auto!important}
+
+/* Akar v18: header satu baris, rail tidak menimpa. */
+html[data-layout=laptop] .lt-top{flex-wrap:nowrap!important;height:38px!important;
+  min-height:38px;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none}
+html[data-layout=laptop] .lt-top::-webkit-scrollbar{display:none}
+
+/* Akar v19: seg ikut scroll, tinggi anak header pas. */
+html[data-layout=laptop] .lt-top,html[data-layout=laptop] .lt-top *{position:static!important}
+html[data-layout=laptop] .lt-top{align-items:center}
+html[data-layout=laptop] .lt-top>*{max-height:38px;align-self:center}
+html[data-layout=laptop] .lt-top button{height:32px;min-height:32px}
+html[data-layout=laptop] .lt-top svg{width:20px;height:20px}
+.seg,.seg *{position:static!important}
+
+/* Akar v20: semua anak header maks 38. */
+html[data-layout=laptop] .lt-top *{max-height:38px!important;box-sizing:border-box}
+html[data-layout=laptop] .lt-top{line-height:38px}
+
+/* Akar v21: min-height anak header 0. */
+html[data-layout=laptop] .lt-top *{min-height:0!important}
+
+/* Akar v22: clip header semua layout. */
+.lt-top *{max-height:38px!important;min-height:0!important;box-sizing:border-box}
+
+/* Akar v23: db-pill-p utuh, tanpa ellipsis. */
+.db-pill-p{overflow:visible!important;text-overflow:clip!important;
+  white-space:nowrap;max-width:none!important}
+.chart-wrap>.db-pills{overflow:visible!important}
+
+/* Akar v24: pill clamp di sumbu, legend bebas tabrakan harga. */
+.db-pill-p{max-width:288px!important;overflow:hidden!important;font-size:11px;padding:0 6px}
+html[data-layout=laptop] .legend{right:calc(var(--axw,288px) + 96px)}
+
+/* Akar v25: clip landscape, pill font 1,3, rail 52, radius. */
+html[data-layout=laptop] .lt-top{box-sizing:border-box!important;padding:0!important;
+  border-top:0!important;border-bottom:0!important;align-items:center!important}
+html[data-layout=laptop] .lt-top>*{height:34px!important;max-height:34px!important;
+  align-self:center!important;margin-top:0!important;margin-bottom:0!important}
+.db-pill-p{width:auto!important;min-width:63px!important;
+  font-size:11px!important;padding:0 6px!important;overflow:visible!important}
+@media (orientation:landscape){
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{width:52px!important}
+}
+.ff-bar,.selbar{border-radius:20px!important}
+
+/* Akar v26: spec Caca ku header 44, pill ikut font, legend portrait, A/L luar sumbu. */
+html[data-layout=laptop] .lt-top{height:44px!important;min-height:44px!important}
+html[data-layout=laptop] .lt-top>*,html[data-layout=laptop] .lt-top .sym{
+  height:38px!important;max-height:38px!important;align-self:center!important}
+.db-pill-p{width:max-content!important;font-size:11px;padding:0 6px!important}
+@media (orientation:landscape) and (max-height:600px){
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{width:52px!important}
+}
+@media (min-width:1001px) and (min-height:601px){
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{width:56px!important}
+}
+html:not([data-layout=laptop]) .legend .lg-ohlc,
+html:not([data-layout=laptop]) .legend .lg-vol{display:none!important}
+html:not([data-layout=laptop]) .legend .lg-ind{overflow:hidden!important}
+.scales{right:calc(var(--axw,288px) + 8px)!important}
+
+/* Akar v27: pill portrait right-anchor, judul legend clamp, rail di bawah header 44. */
+html:not([data-layout=laptop]) .db-pill-p{left:auto!important;right:0!important}
+html:not([data-layout=laptop]) .legend .lg-title{flex:1 1 auto!important;min-width:0!important;
+  max-width:100%!important;overflow:hidden!important;white-space:normal!important}
+html[data-layout=laptop] #pg-chart>.ff-bar{top:44px!important}
+
+/* Revisi v27 spec: pill clamp viewport-8, legend satu baris. */
+html:not([data-layout=laptop]) .db-pill-p{right:8px!important}
+html:not([data-layout=laptop]) .legend{flex-wrap:nowrap!important;overflow:hidden!important}
+html:not([data-layout=laptop]) .legend .lg-title{white-space:nowrap!important}
+
+/* Akar v28: judul legend portrait satu baris sungguhan. */
+html:not([data-layout=laptop]) .legend .lg-title{display:block!important;
+  height:1.4em!important;max-height:1.4em!important;line-height:1.4!important;
+  overflow:hidden!important;white-space:nowrap!important}
+html:not([data-layout=laptop]) .legend .lg-title *{display:inline!important;
+  white-space:nowrap!important;flex:none!important}
+
+/* Revisi v28 spec: legend portrait tinggi tetap 28 dua font. */
+html:not([data-layout=laptop]) .legend{height:28px!important;max-height:28px!important;
+  align-items:center!important;overflow:hidden!important}
+html:not([data-layout=laptop]) .legend .lg-title{height:28px!important;max-height:28px!important;
+  line-height:28px!important}
+
+/* Akar v29: judul legend ringkas, logo/dot sembunyi portrait. */
+html:not([data-layout=laptop]) .legend .lg-logo,
+html:not([data-layout=laptop]) .legend .dot{display:none!important}
+
+/* Akar v30: sejajar title dalam legend h28. */
+html:not([data-layout=laptop]) .legend{padding-top:0!important;padding-bottom:0!important}
+html:not([data-layout=laptop]) .legend>*{height:28px!important;max-height:28px!important;
+  margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;
+  align-self:center!important;line-height:28px!important;overflow:hidden!important}
+
+/* D2+D6 v31: nama indikator penuh, dialog/menu, title scrollH 28. */
+.ind-name b{font-size:calc(14.5px * 1.3)!important;white-space:normal!important;
+  overflow:visible!important;text-overflow:clip!important;line-height:1.3!important;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ind-row{min-height:52px;height:auto!important;align-items:center}
+.ind-cats{position:sticky;top:0;z-index:3;background:var(--panel);padding-top:8px}
+.ind-tab{min-height:44px}
+.sheet{max-width:min(720px,90vw)!important;max-height:90dvh!important}
+.ind-foot,.sheet-foot{position:sticky!important;bottom:0;z-index:4;background:var(--panel)}
+.menu,.pop,.ctx{min-width:240px!important;max-width:320px!important;max-height:70dvh!important;overflow-y:auto!important}
+.menu button,.pop button,.ctx button{min-height:44px}
+.menu button:focus-visible,.pop button:focus-visible,.ctx button:focus-visible,
+.ind-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+html:not([data-layout=laptop]) .legend .lg-title{line-height:26px!important}
+
+/* D2+D6 v32: class asli ind2/dlg/lt-fly. */
+.ind2-main b{font-size:calc(14.5px * 1.3)!important;white-space:normal!important;
+  overflow:visible!important;text-overflow:clip!important;line-height:1.3!important;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.ind2-main small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.ind2-row{min-height:52px;height:auto!important}
+.ind2-gear:empty{display:none!important}
+.dlg-cats{position:sticky!important;top:0;z-index:3;background:var(--panel);
+  flex-direction:row!important;overflow-x:auto;gap:6px;padding:6px 0}
+.dlg-cat{min-height:44px;flex:none}
+.dlg-addfoot{position:sticky!important;bottom:0;z-index:4;background:var(--panel)}
+.lt-fly{min-width:240px!important;max-width:320px!important;max-height:70dvh!important;overflow-y:auto!important}
+.lt-fly .fi,.lt-fly button{min-height:44px!important}
+.lt-fly button:focus-visible,.ind2-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+
+/* v32 revisi spec: chip h52 target48. */
+.dlg-cats{height:52px;align-items:center}
+.dlg-cat{min-height:48px}
+
+/* v33: min-height baris portrait 52, spesifisitas menang. */
+html:not([data-layout=laptop]) .dlg-ind .ind2-list .ind2-row{min-height:52px!important;height:auto!important}
+.dlg-ind .ind2-row{min-height:52px!important}
+
+/* D5 v34: strip A/L/% luar sumbu, target48, safe-area. */
+html:not([data-layout=laptop]) .chart-wrap>.scales{right:calc(var(--axw,72px) + 8px + env(safe-area-inset-right,0px))!important;
+  bottom:calc(var(--sub,26px) + 8px + env(safe-area-inset-bottom,0px))!important;z-index:5}
+.scales .sc{min-width:48px!important;min-height:48px!important}
+html[data-layout=laptop] .lt-bottom .scales .sc{min-width:44px!important;min-height:44px!important}
+
+/* D5 v34 revisi Caca: strip56 lingkaran40 target48, menu desktop36. */
+.scales{height:56px;align-items:center}
+.scales .sc{width:40px;height:40px;border-radius:50%!important;position:relative}
+.scales .sc::after{content:"";position:absolute;inset:-4px}
+html[data-layout=laptop] .lt-fly .fi,html[data-layout=laptop] .lt-fly button{min-height:36px!important}
+@media (pointer:coarse){.lt-fly .fi,.lt-fly button{min-height:48px!important}}
+
+/* D5 v35: lingkaran40, strip desktop dalam viewport, menu36/48, title laptop28. */
+.scales .sc{min-width:40px!important;min-height:40px!important;width:40px!important;height:40px!important}
+html[data-layout=laptop] .scales{height:40px!important;max-height:40px}
+html[data-layout=laptop] .lt-bottom{overflow:visible}
+html[data-layout=laptop] .lt-fly .fi,html[data-layout=laptop] .lt-fly button{min-height:36px!important;height:36px!important}
+@media (pointer:coarse){html .lt-fly .fi,html .lt-fly button{min-height:48px!important;height:48px!important}}
+html[data-layout=laptop] .legend .lg-title{height:28px!important;max-height:28px!important;line-height:26px!important;overflow:hidden!important}
+
+/* D5 v35 revisi: strip56 semua, desktop bottom<=892. */
+.scales{height:56px!important;max-height:56px;align-items:center}
+html[data-layout=laptop] .scales{height:56px!important}
+
+/* D5+redesign v36: specificity menang, glass premium. */
+html[data-layout=laptop] .lt-bottom .scales .sc,html .scales .sc{min-width:40px!important;min-height:40px!important;width:40px!important;height:40px!important;border-radius:50%!important;font-size:14px}
+html .scales{height:56px!important;max-height:56px!important;border-radius:28px;padding:8px;backdrop-filter:blur(22px) saturate(1.6)}
+html[data-layout=laptop] .lt-bottom{max-height:56px;overflow:visible}
+@media (pointer:coarse){html[data-layout=laptop] .lt-fly .fi,html[data-layout=laptop] .lt-fly button,html .lt-fly .fi,html .lt-fly button{min-height:48px!important;height:48px!important}}
+html[data-layout=laptop] .legend{height:28px!important;max-height:28px!important;overflow:hidden!important}
+html[data-layout=laptop] .legend .lg-title{font-size:15px;font-weight:600;height:28px!important;line-height:26px!important}
+.lg-logo{width:40px;height:40px;border-radius:12px;backdrop-filter:blur(22px) saturate(1.6)}
+.scales .sc:active,.lt-fly button:active{transform:scale(.97);transition:transform 120ms}
+.sheet{border-radius:24px!important}
+
+/* v37: sheet toggle, strip desktop, legend flex, logo tampil, teks spec. */
+.backdrop.dock-more,.backdrop.dock-sheet{pointer-events:auto!important}
+html[data-layout=laptop] .lt-bottom .scales{position:relative;right:calc(var(--axw,72px) + 8px);bottom:8px}
+html[data-layout=laptop] .legend{display:flex!important;flex-wrap:nowrap!important;height:28px!important;overflow:hidden!important}
+html .legend .lg-logo{display:inline-flex!important;width:40px!important;height:40px!important;border-radius:12px!important}
+html .legend .lg-title{font-size:17px!important;font-weight:600}
+.scales .sc{font-size:14px!important}
+
+/* v38: strip fixed gap8 bottom8, logo portrait tile, pill32, title scroll. */
+html[data-layout=laptop] .scales{position:fixed!important;right:calc(var(--axw,72px) + 8px)!important;bottom:8px!important;left:auto!important}
+html:not([data-layout=laptop]) .pt-ava{width:40px!important;height:40px!important;border-radius:12px!important}
+.legend .lg-logo{display:none!important}
+html .legend .lg-title{line-height:24px!important}
+.db-pill-p{height:32px!important;max-height:32px!important}
+
+/* v39: strip right axw+50, logo glass, pill32. */
+html[data-layout=laptop] .scales{right:calc(var(--axw,72px) + 50px)!important}
+html:not([data-layout=laptop]) .pt-ava{background:rgba(41,98,255,.9)!important;backdrop-filter:blur(22px) saturate(1.6)}
+.db-pill,.db-pill-p{height:32px!important;max-height:32px!important;min-height:32px!important}
+
+/* v40: pill .sym32, logo laptop sembunyi. */
+.sym{height:32px!important;max-height:32px!important}
+html[data-layout=laptop] .legend .lg-logo{display:none!important}
+
+/* v41: pill laptop32, legend title scroll. */
+html[data-layout=laptop] .sym{height:32px!important;max-height:32px!important}
+.legend .lg-title{overflow:hidden!important}
+
+/* v42: sym computed32. */
+html .sym,html[data-layout=laptop] .sym{height:32px!important;min-height:32px!important;max-height:32px!important;overflow:hidden!important}
+
+/* v43: timpa selector persis pill38. */
+html[data-layout=laptop] .lt-top .sym{height:32px!important;min-height:32px!important;max-height:32px!important}
+
+/* v47: legend title h28, strip width auto. */
+html .legend,html .legend .lg-title{height:28px!important;max-height:28px!important;overflow:hidden!important}
+html .scales{width:auto!important;min-width:146px}
+
+/* v48: strip padding0 width155, legend line20. */
+html .scales{padding:0!important;width:155px!important;min-width:155px!important}
+html .legend .lg-title{line-height:20px!important;font-size:15px!important}
+
+/* v49: strip portrait162 laptop155, title line18. */
+html:not([data-layout=laptop]) .scales{width:162px!important;min-width:162px!important}
+html .legend .lg-title{line-height:18px!important}
+
+/* Kolom Vol watchlist laptop (panel >=300px, kelas .show-vol dari watchui.ts):
+   urutan Simbol | Terakhir | Perub% | Vol, trek Vol 56 / Perub% 60 / Terakhir 68.
+   Tanpa .show-vol (panel 260 / toggle mati) grid kembali persis 3 kolom lama. */
+#pg-watch .wt-col[data-col=vol],#pg-watch .wt-v{display:none}
+#pg-watch.show-vol .wt-col[data-col=vol]{display:inline-flex}
+#pg-watch.show-vol .wt-v{display:block;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--fg)}
+html[data-layout=laptop] #pg-watch.tbl.show-vol .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.show-vol .row{grid-template-columns:minmax(0,1fr) 68px 60px 56px;column-gap:4px}
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-last .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-last .row{grid-template-columns:minmax(0,1fr) 60px 56px}
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-chg .row{grid-template-columns:minmax(0,1fr) 68px 56px}
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-last.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-last.hide-chg .row{grid-template-columns:minmax(0,1fr) 56px}
+#pg-watch .row.stale .wt-v{opacity:.55}
+/* Tombol hapus hover (.wt-del, right:4 w22) menimpa tepi kanan sel Vol
+   (terukur overlap 18px, padding-right baris 8px): saat hover/fokus baris
+   Vol, cadangan padding-right 34px menggeser sel Vol ke kiri tombol
+   (tepi kanan Vol 8px sebelum tombol), z-index tombol di atas sel.
+   Sentuh (pointer:coarse, .wt-del 32px selalu tampil): cadangan permanen
+   44px di baris + header agar sejajar dan Vol tidak tertutup. */
+html[data-layout=laptop] #pg-watch.tbl.show-vol .row:hover,
+html[data-layout=laptop] #pg-watch.tbl.show-vol .row:focus-within{padding-right:34px}
+html[data-layout=laptop] #pg-watch.tbl.show-vol .row .wt-del{z-index:2}
+@media (pointer:coarse){
+  html[data-layout=laptop] #pg-watch.tbl.show-vol .wt-cols,
+  html[data-layout=laptop] #pg-watch.tbl.show-vol .row{padding-right:44px}
+}
+
+/* Layar Backup & restore */
+.bk-h{margin:16px 0 6px;font-size:14px}
+.bk-list{margin:8px 0;padding-left:18px;line-height:1.55}
+.bk-warn{color:var(--warn,#f5a623)}
+.bk-status{min-height:20px;margin-top:10px;font-weight:600}
+.bk-btns{justify-content:flex-start;flex-wrap:wrap}
+.bk-file{margin:8px 0}
+.bk-ta{margin-top:8px;resize:vertical}
+/* Vol sembunyi (panel <300 / toggle mati): pengaman 3 trek lama persis,
+   mengalahkan strata grid lain (antisipasi :has reverse-ui.css sudah dihapus). */
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol) .wt-cols,
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol) .row{grid-template-columns:minmax(80px,1fr) 70px 60px}
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-last .wt-cols,
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-last .row{grid-template-columns:minmax(80px,1fr) 60px}
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-chg .wt-cols,
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-chg .row{grid-template-columns:minmax(80px,1fr) 70px}
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-last.hide-chg .wt-cols,
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-last.hide-chg .row{grid-template-columns:minmax(80px,1fr)}
+/* Breakpoint Vol seketika mengikuti lebar panel (container query), tidak menunggu
+   ResizeObserver JS satu frame: panel <300px selalu 3 kolom walau kelas telat.
+   Lebar container (content-box .lt-right) terukur = lebar panel setelan - 4px,
+   jadi ambang container 295.98px = panel 300px. */
+.lt-right{container-type:inline-size}
+@container (max-width:295.98px){
+  #pg-watch .wt-col[data-col=vol],#pg-watch .wt-v{display:none!important}
+  html[data-layout=laptop] body #pg-watch.tbl .wt-cols,
+  html[data-layout=laptop] body #pg-watch.tbl .row{grid-template-columns:minmax(80px,1fr) 70px 60px!important}
+  html[data-layout=laptop] body #pg-watch.tbl.hide-last .wt-cols,
+  html[data-layout=laptop] body #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(80px,1fr) 60px!important}
+  html[data-layout=laptop] body #pg-watch.tbl.hide-chg .wt-cols,
+  html[data-layout=laptop] body #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(80px,1fr) 70px!important}
+  html[data-layout=laptop] body #pg-watch.tbl.hide-last.hide-chg .wt-cols,
+  html[data-layout=laptop] body #pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(80px,1fr)!important}
+}

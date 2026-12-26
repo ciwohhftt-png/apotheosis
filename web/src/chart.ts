@@ -33,15 +33,23 @@ import { decimalsOf, fmtCompact, fmtNum, fmtPct, fmtPx, getNumFmt } from './util
 export type ThemeName = 'dark' | 'light';
 
 export const THEMES = {
-  dark: { bg: '#000000', top: '#000000', mut: '#8A8A8A', grid: '#161616', border: '#262626' },
+  // Grid gelap bawaan sangat tipis (acuan HP Leo: grid tak terlihat/sangat
+  // tipis, docs/ui-spec-hp-acuan.md): #161616 lama terukur 8.783 piksel
+  // nilai 22 di pane HP dan jelas terlihat. Warna grid custom pengguna
+  // (prefs.gridC/gridHC) dan sakelar grid tetap menang atas bawaan ini.
+  dark: { bg: '#000000', top: '#000000', mut: '#8A8A8A', grid: '#0A0A0A', border: '#262626' },
   light: { bg: '#FFFFFF', top: '#FFFFFF', mut: '#787B86', grid: '#F0F3FA', border: '#E0E3EB' },
 } as const;
 
 export const UP = '#089981';
 export const DN = '#F23645';
 const ACC = '#2962FF';
-const SPACING = 8;
-const RIGHT_OFFSET = 6;
+/* Spacing bawaan rapat ala acuan HP (docs/ui-spec-hp-acuan.md, keputusan Leo
+   2026-12-26): 6px/bar + 3 bar kosong kanan (sebelumnya 8 + pref right10 =
+   ±82px kosong). Hanya zoom AWAL/reset: barSpacing tidak tersimpan, pan/zoom
+   pengguna selama sesi tidak direset kecuali ganti simbol/TF seperti sebelumnya. */
+const SPACING = 6;
+const RIGHT_OFFSET = 3;
 /** Batas zoom-out biasa (px/bar); showFrom() menurunkannya sementara bila rentang yang diminta lebih rapat. */
 const MIN_SPACING = 0.3;
 
@@ -190,7 +198,7 @@ export class ChartView {
   /** Hitung mundur tutup bar (label sumbu kedua di bawah harga terakhir). */
   readonly lastBar = new LastBar({
     price: () => this.lastPrice(),
-    color: () => this.lastColor(),
+    color: () => ACC,
     remain: () => {
       if (!this.data.length || !this.dataTf) return null;
       const t = this.data[this.data.length - 1].time;
@@ -217,6 +225,9 @@ export class ChartView {
   }
   type: ChartType;
   private candle: CandleColors;
+  /** Lebar minimum sumbu harga (px): laptop 70 (spec Pravex 68-72), HP 0 =
+   *  otomatis mengikuti label (BTC fs11 terukur 60). Diatur main.ts per layout. */
+  private axisMin = 0;
   private prefs: Prefs = PREF_DEF;
   private mark: { detach(): void } | null = null;
   theme: ThemeName;
@@ -407,10 +418,14 @@ export class ChartView {
     this.showBar(this.data.length - 1);
   }
 
-  /** Candle hollow: LWC memakai warna badan (transparan) untuk label/garis harga terakhir -> pil hitam; paksa warna naik/turun. */
+  /* Pil harga terakhir + hitung mundur biru aktif seperti acuan HP
+     (docs/ui-spec-hp-acuan.md: "pill biru aktif, putih/abu level"; keputusan
+     Leo 2026-12-26) untuk semua tipe chart/tema. Pil lain tidak berubah:
+     tag gambar putih/abu, prev-close abu, indikator warna serinya sendiri.
+     Arah naik/turun tetap terbaca dari candle-nya, bukan dari pil. */
   private syncLast(): void {
-    if (this.type === 'hollow' || this.type === 'candles' || this.type === 'ha' || this.type === 'volcandles') this.main.applyOptions({ priceLineColor: this.lastColor() });
-    if (this.type === 'highlow') this.main.applyOptions({ color: this.lastColor(), priceLineColor: this.lastColor() });
+    this.main.applyOptions({ priceLineColor: ACC });
+    if (this.type === 'highlow') this.main.applyOptions({ color: this.dirColor() });
   }
 
   /** Harga label terakhir yang dipakai LWC: close bar terakhir (Heikin Ashi = close HA). */
@@ -420,10 +435,8 @@ export class ChartView {
     return this.type === 'ha' ? (this.ha[i] ? this.ha[i].close : null) : this.data[i].close;
   }
 
-  /** Warna label harga terakhir bawaan LWC: candle/bar naik-turun, garis/area = aksen, baseline = di atas/bawah garis dasar. */
-  private lastColor(): string {
-    if (this.theme === 'light') return '#000000'; // acuan: pil harga terakhir hitam di chart terang, putih di portrait hitam
-    if (this.candle.dn === '#E75480') return '#FFFFFF';
+  /** Warna arah bar terakhir (seri highlow saja; pil harga selalu biru, lihat syncLast). */
+  private dirColor(): string {
     const i = this.data.length - 1;
     const k = this.candle;
     if (i < 0) return k.bUp;
@@ -572,6 +585,8 @@ export class ChartView {
       borderColor: p.line || t.border,
       invertScale: p.invert,
       visible: p.priceLbl && p.scaleSide === side,
+      // minimumWidth hanya lantai: label/fs pengguna yang lebih lebar tetap menang.
+      minimumWidth: this.axisMin,
     });
     this.chart.applyOptions({
       layout: { background: bg, textColor: p.text || t.mut, fontSize: p.fs || AXIS_FS, panes: { separatorColor: p.sep || t.border } },
@@ -599,6 +614,7 @@ export class ChartView {
     this.lg.logo.style.display = p.stLogo ? '' : 'none';
     this.lg.title.style.display = p.title ? '' : 'none';
     this.lg.ohlc.style.display = p.ohlc || p.stChg ? '' : 'none';
+    this.lg.ohlc.parentElement!.classList.toggle('lg-ohlc-on', !!(p.ohlc || p.stChg));
     this.lg.vol.style.display = this.volOn && p.lgVol ? '' : 'none';
     this.lg.ind.style.display = p.indv ? '' : 'none';
     lg.parentElement!.style.background = p.lgBg ? `rgba(0,0,0,${p.lgBg / 40})` : '';
@@ -790,6 +806,15 @@ export class ChartView {
   /** Lebar sumbu harga kanan (px CSS): dipakai tata letak header supaya tombol kanan berhenti di tepi pane. */
   axisW(): number {
     return this.chart.priceScale(this.psId()).width();
+  }
+
+  /** Lantai lebar sumbu per layout (laptop 70 spec Pravex 68-72; HP 0 otomatis
+   *  = 60 terukur label BTC fs11). Bukan pref pengguna: fs/label lebih lebar
+   *  tetap melebarkan sumbu di atas lantai ini. */
+  setAxisMin(px: number): void {
+    this.axisMin = px;
+    this.chart.priceScale('right').applyOptions({ minimumWidth: px });
+    this.chart.priceScale('left').applyOptions({ minimumWidth: px });
   }
 
   setGrid(on: boolean): void {
@@ -1114,7 +1139,10 @@ export class ChartView {
       case 1: return short ? `${day} ${mon}` : `${day} ${mon} ${y4}`;
       case 2: return short ? `${monN}-${day}` : `${y4}-${monN}-${day}`;
       case 3: return short ? `${day}/${monN}` : `${day}/${monN}/${y4}`;
-      default: return short ? this.part(d, { day: 'numeric' }, 'day') : `${day} ${mon} '${y2}`;
+      // Label sumbu hari "26 Des" (acuan HP: label bulan/tanggal), bukan angka
+      // hari saja "26" yang ambigu antarbulan; label lebih lebar membuat LWC
+      // otomatis menaruh tick lebih jarang. Format penuh crosshair tidak berubah.
+      default: return short ? `${day} ${mon}` : `${day} ${mon} '${y2}`;
     }
   }
 

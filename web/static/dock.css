@@ -1,0 +1,642 @@
+/* ===== Siklus 1 D1: toolbar dock/rail, slot tetap, irisan 0px2 =====
+   ff-bar (favorit) dan selbar (gaya objek terpilih) bukan lagi overlay
+   di dalam .chart-wrap. Keduanya baris dock tersendiri di #pg-chart:
+   portrait = baris di bawah plot sebelum toolbar bawah; laptop =
+   baris dock selebar kolom chart di bawah top bar (rail kiri/kanan dan
+   panel kanan tetap). Plot menyusut, tidak ada yang menimpa header,
+   legend, atau plot. Slot tetap: tombol ff/sb ukuran tetap, yang tidak
+   relevan disabled (bukan hidden), baris bisa digeser horizontal. */
+#pg-chart>.ff-bar,#pg-chart>.selbar{
+  position:static;left:auto;right:auto;top:auto;bottom:auto;
+  transform:none;flex:none;width:100%;max-width:none;margin:0;
+  border:0;border-top:1px solid var(--bd);border-radius:0;
+  background:var(--panel);box-shadow:none;color:var(--fg)}
+#pg-chart>.ff-bar{display:flex;align-items:center;gap:1px;
+  height:48px;padding:4px 6px;touch-action:auto}
+#pg-chart>.ff-bar.hide{display:none}
+#pg-chart>.ff-bar .ff-scroll{flex:1 1 auto;min-width:0;display:flex;
+  align-items:center;gap:1px;overflow-x:auto;scrollbar-width:none}
+#pg-chart>.ff-bar .ff-b{flex:0 0 40px;width:40px;height:40px}
+#pg-chart>.ff-bar .ff-open{flex:0 0 40px;border-left:1px solid var(--bd)}
+#pg-chart>.selbar{display:flex;flex-direction:column;align-items:center;
+  gap:4px;padding:4px 6px}
+#pg-chart>.selbar.hide{display:none}
+#pg-chart>.selbar .selrow{display:flex;align-items:center;gap:1px;
+  width:100%;max-width:none;min-height:40px;padding:0;overflow-x:auto;
+  scrollbar-width:none;background:none;border:0;border-radius:0;
+  box-shadow:none;flex-wrap:nowrap;justify-content:flex-start}
+#pg-chart>.selbar .selrow::-webkit-scrollbar{display:none}
+#pg-chart>.selbar .sb{flex:0 0 40px;min-width:40px;width:40px;height:40px;
+  border-radius:999px;color:var(--fg)}
+#pg-chart>.selbar .sb:disabled{opacity:.32}
+#pg-chart>.selbar .sb-sep{flex:0 0 1px;width:1px;height:22px;
+  background:var(--bd);margin:0 4px}
+#pg-chart>.selbar .selpal{max-width:100%}
+html[data-layout=laptop] #pg-chart{
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  grid-template-areas:"top top top top" "left seldock right rail-r"
+    "left ffdock right rail-r" "left chart right rail-r"
+    "bottom bottom bottom bottom"}
+html[data-layout=laptop] #pg-chart>.selbar{grid-area:seldock}
+html[data-layout=laptop] #pg-chart>.ff-bar{grid-area:ffdock;height:44px}
+html[data-layout=laptop] #pg-chart>.selbar .selrow{justify-content:center}
+html[data-layout=laptop] #pg-chart>.selbar .sb{flex-basis:36px;
+  min-width:36px;width:36px;height:36px}
+@media (max-width:480px){
+  #pg-chart>.ff-bar .ff-b,#pg-chart>.ff-bar .ff-open{flex-basis:38px;width:38px;height:38px}
+}
+
+/* Koreksi Caca ku: dock portrait 56dp, target 48, rail 52/56 vs 48,
+   submenu Lainnya tidak menimpa legend, tema/aktif/animasi/gestur. */
+html:not([data-layout=laptop]) #pg-chart>.ff-bar{
+  height:56px;padding:4px calc(6px + env(safe-area-inset-right,0px))
+    4px calc(6px + env(safe-area-inset-left,0px))}
+html:not([data-layout=laptop]) #pg-chart>.selbar{padding:4px 6px}
+html:not([data-layout=laptop]) #pg-chart>.selbar .selrow{min-height:48px}
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-b,
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-open,
+html:not([data-layout=laptop]) #pg-chart>.selbar .sb{
+  flex-basis:48px;width:48px;min-width:48px;height:48px}
+#pg-chart>.ff-bar .ff-scroll,#pg-chart>.selbar .selrow{
+  touch-action:pan-x;overscroll-behavior-x:contain}
+#pg-chart>.ff-bar,#pg-chart>.selbar{animation:none;transition:none;
+  font:inherit}
+#pg-chart>.ff-bar .ff-b.on{background:var(--fg);color:var(--bg)}
+#pg-chart>.selbar .sb.on{background:var(--sel);color:var(--acc)}
+#pg-chart>.selbar .sb:focus-visible,
+#pg-chart>.ff-bar .ff-b:focus-visible{outline:2px solid var(--acc);
+  outline-offset:-2px}
+html[data-layout=laptop] .lt-left{width:calc(52px + env(safe-area-inset-left,0px))}
+html[data-layout=laptop] .lt-rail{width:calc(48px + env(safe-area-inset-right,0px))}
+@media (pointer:coarse){
+  html[data-layout=laptop] .lt-left{width:calc(56px + env(safe-area-inset-left,0px))}
+  html[data-layout=laptop] .lt-rail{width:calc(48px + env(safe-area-inset-right,0px))}
+}
+html:not([data-layout=laptop]) .sheet.dock-more{
+  max-height:calc(100dvh - 170px - env(safe-area-inset-top,0px))}
+.sheet.dock-more .dmenu{overflow-y:auto;min-height:0}
+@media (prefers-reduced-motion:reduce){
+  #pg-chart>.ff-bar,#pg-chart>.selbar{animation:none;transition:none}
+}
+
+/* Keputusan Caca ku D1 v2: tanpa grid topbar, rail kiri tunggal,
+   overflow Lainnya terlihat, tanpa slot nonaktif, legend 1 baris. */
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-scroll>.ff-b:nth-child(n+8){display:none}
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-open{
+  position:sticky;right:0;background:var(--panel);z-index:1}
+html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-b svg,
+html:not([data-layout=laptop]) #pg-chart>.selbar .sb svg{width:24px;height:24px}
+html:not([data-layout=laptop]) #pg-chart>.selbar .sb-more{
+  position:sticky;right:0;margin-left:auto;background:var(--panel);z-index:1}
+#pg-chart>.selbar .sb[hidden]{display:none!important}
+.legend{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;
+  overflow:hidden;white-space:nowrap}
+.legend .lg-title,.legend .lg-ohlc,.legend .lg-vol{flex:none}
+.legend .lg-ohlc{font-variant-numeric:tabular-nums;flex-wrap:nowrap}
+.legend .lg-ind{display:flex;flex-wrap:nowrap;overflow-x:auto;
+  scrollbar-width:none;min-width:0}
+html[data-layout=laptop] #pg-chart{
+  grid-template-rows:auto minmax(0,1fr) auto auto auto;
+  grid-template-areas:"top top top top" "left chart right rail-r"
+    "ffdock chart right rail-r" "seldock chart right rail-r"
+    "bottom bottom bottom bottom"}
+html[data-layout=laptop] #pg-chart>.ff-bar,
+html[data-layout=laptop] #pg-chart>.selbar{
+  width:52px;height:auto;max-height:42dvh;overflow-y:auto;overflow-x:hidden;
+  flex-direction:column;align-items:center;padding:4px 2px;
+  border-top:1px solid var(--bd);border-right:1px solid var(--bd)}
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-scroll,
+html[data-layout=laptop] #pg-chart>.selbar .selrow{
+  flex-direction:column;overflow:visible;width:auto}
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-b,
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-open,
+html[data-layout=laptop] #pg-chart>.selbar .sb{
+  flex:0 0 48px;width:48px;min-width:48px;height:48px}
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-b svg,
+html[data-layout=laptop] #pg-chart>.selbar .sb svg{width:24px;height:24px}
+html[data-layout=laptop] .lt-left{width:52px}
+@media (min-width:1001px){
+  html[data-layout=laptop] .lt-left{width:56px}
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{width:56px}
+}
+html[data-layout=laptop] .lt-rail{width:48px}
+
+/* Perbaikan render visual Ra: legend utuh, sheet tidak menutup
+   dock/nav/legend, selbar tepat 56, plot portrait >=700. */
+.legend{display:block;flex-wrap:wrap;overflow:visible;white-space:normal;
+  right:calc(var(--axw,72px) + 8px);font-size:12px;line-height:1.45}
+.legend .lg-title{display:flex;flex-wrap:wrap;white-space:normal}
+.legend .lg-ohlc{display:flex;flex-wrap:wrap;white-space:normal;
+  font-variant-numeric:tabular-nums}
+.legend .lg-vol{display:block;white-space:normal}
+.legend .lg-ind{display:flex;flex-wrap:wrap;overflow:visible;white-space:normal}
+html:not([data-layout=laptop]) .legend{font-size:11.5px;top:70px}
+html:not([data-layout=laptop]) #pg-chart>.selbar{height:56px;box-sizing:border-box;padding:3px 6px}
+html:not([data-layout=laptop]) #pg-chart>.ff-bar{height:56px;box-sizing:border-box}
+html:not([data-layout=laptop]) #pg-chart>.btm{height:49px}
+html:not([data-layout=laptop]) #pg-chart>.btm .tool{height:48px}
+html:not([data-layout=laptop]) .backdrop:has(>.sheet.dock-sheet),
+html:not([data-layout=laptop]) .backdrop:has(>.sheet.dock-more){
+  align-items:flex-end;padding-bottom:219px}
+html:not([data-layout=laptop]) .sheet.dock-sheet,
+html:not([data-layout=laptop]) .sheet.dock-more{
+  height:auto;max-height:calc(100dvh - 219px - 118px)}
+html[data-layout=laptop] .backdrop:has(>.sheet.dock-sheet),
+html[data-layout=laptop] .backdrop:has(>.sheet.dock-more){
+  align-items:flex-start;justify-content:flex-start;
+  padding:84px 24px 24px 64px}
+html[data-layout=laptop] .sheet.dock-sheet,
+html[data-layout=laptop] .sheet.dock-more{
+  height:auto;max-height:calc(100dvh - 108px);width:min(560px,calc(100vw - 88px))}
+.lt-top>*{flex:none}
+.lt-top button{white-space:nowrap}
+@media (pointer:coarse){
+  html[data-layout=laptop] .lt-left{width:52px}
+}
+@media (min-width:1001px){
+  html[data-layout=laptop] .lt-left{width:56px}
+}
+
+/* Koreksi Caca ku/Juno v4: legend selebar plot, OHLC hilang duluan,
+   sheet di atas dock dan dock tetap terketuk, label cadangan. */
+.legend{left:8px;right:calc(var(--axw,72px) + 8px);width:auto;max-width:none}
+@media (max-width:560px){
+  .legend .lg-ohlc{display:none}
+  .legend{font-size:11.5px;line-height:1.4}
+}
+.backdrop:has(>.sheet.dock-sheet),.backdrop:has(>.sheet.dock-more){
+  pointer-events:none;background:transparent}
+.backdrop:has(>.sheet.dock-sheet)>.sheet,
+.backdrop:has(>.sheet.dock-more)>.sheet{pointer-events:auto}
+html:not([data-layout=laptop]) .backdrop:has(>.sheet.dock-sheet),
+html:not([data-layout=laptop]) .backdrop:has(>.sheet.dock-more){
+  padding-bottom:calc(219px + env(safe-area-inset-bottom,0px))}
+html:not([data-layout=laptop]) .sheet.dock-sheet,
+html:not([data-layout=laptop]) .sheet.dock-more{
+  margin:0 16px;max-height:calc(100dvh - 219px - 118px - env(safe-area-inset-bottom,0px))}
+.lt-top button,.tvhead button{padding-left:8px;padding-right:8px;
+  max-width:clamp(72px,22vw,220px);overflow:visible;text-overflow:clip}
+.sheet .dmenu-b,.sheet button{overflow:visible;text-overflow:clip}
+
+/* Perbaikan render v4: sheet di bawah legend, header utuh,
+   dock di atas backdrop sheet di semua orientasi. */
+html:not([data-layout=laptop]) .sheet.dock-sheet,
+html:not([data-layout=laptop]) .sheet.dock-more{
+  max-height:calc(100dvh - 219px - 176px - env(safe-area-inset-bottom,0px))}
+html[data-layout=laptop] .backdrop:has(>.sheet.dock-sheet),
+html[data-layout=laptop] .backdrop:has(>.sheet.dock-more){
+  padding-top:152px}
+html[data-layout=laptop] .sheet.dock-sheet,
+html[data-layout=laptop] .sheet.dock-more{
+  max-height:calc(100dvh - 176px)}
+.lt-top .sym,.tvhead .sym{flex:none;max-width:none;white-space:nowrap}
+.lt-top button,.tvhead button{max-width:none;white-space:nowrap}
+#pg-chart>.ff-bar,#pg-chart>.selbar{position:relative;z-index:31}
+
+/* Cadangan terpanjang judul/pill: lebar minimum berbasis ch,
+   elemen sekunder header yang overflow, bukan judul/pill. */
+.lt-top .sym,.tvhead .sym{min-width:18ch}
+.lt-top{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.lt-top>*{flex:none}
+
+/* Perbaikan render v5: rail landscape muat, selbar tampil,
+   header kanan di dalam viewport. */
+html[data-layout=laptop] #pg-chart{
+  grid-template-rows:auto minmax(0,1fr) auto auto auto}
+html[data-layout=laptop] #pg-chart>.ff-bar,
+html[data-layout=laptop] #pg-chart>.selbar{
+  max-height:calc((100dvh - 84px)/2);min-height:0;overflow-y:auto;
+  overflow-x:hidden;scrollbar-width:none}
+html[data-layout=laptop] #pg-chart>.selbar:not(.hide){display:flex}
+html[data-layout=laptop] #pg-chart>.ff-bar .ff-scroll,
+html[data-layout=laptop] #pg-chart>.selbar .selrow{overflow:visible}
+.lt-top{max-width:100vw;box-sizing:border-box}
+.lt-top>:last-child{position:sticky;right:0;background:var(--bg);z-index:2}
+
+/* Perbaikan render v7: header dalam viewport, desktop tanpa tumpang. */
+#pg-chart{max-width:100vw;overflow:hidden}
+.lt-top{width:100%;min-width:0}
+html[data-layout=laptop] .lt-top{grid-column:1/-1}
+@media (min-width:1001px){
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{
+    max-height:calc((100dvh - 84px)/2)}
+}
+
+/* Perbaikan render v8: header landscape, desktop, legend portrait. */
+html[data-layout=laptop] #pg-chart{
+  grid-template-columns:52px minmax(0,1fr) auto 48px}
+@media (min-width:1001px){
+  html[data-layout=laptop] #pg-chart{
+    grid-template-columns:56px minmax(0,1fr) auto 48px}
+}
+.lt-top{width:100vw;max-width:100vw;left:0;box-sizing:border-box}
+html:not([data-layout=laptop]) .legend,
+html:not([data-layout=laptop]) .legend *{
+  text-overflow:clip!important;overflow:visible!important;
+  white-space:normal!important}
+
+/* Akar layout v10: satu stratum final mengalahkan tambalan lama. */
+.backdrop:has(>.sheet.dock-sheet)~.backdrop:has(>.sheet.dock-sheet),
+.backdrop:has(>.sheet.dock-more)~.backdrop:has(>.sheet.dock-more){display:none!important}
+@media (max-height:500px){
+  html[data-layout=laptop] .lt-top>*:nth-child(n+9):not(:last-child){display:none!important}
+  html[data-layout=laptop] .lt-top{overflow:hidden}
+}
+html[data-layout=laptop] .legend{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;max-height:28px}
+html:not([data-layout=laptop]) .legend{display:flex;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;align-items:center;gap:6px}
+html:not([data-layout=laptop]) .legend .lg-vol{display:none!important}
+html:not([data-layout=laptop]) .legend .lg-title{flex:none;white-space:nowrap}
+html:not([data-layout=laptop]) .legend .lg-ind{flex:1 1 auto;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+
+/* Akar layout v11: posisi final sheet/header, bukan tambalan aliran. */
+html[data-layout=laptop] .lt-top{position:fixed!important;top:0;left:0;
+  width:100vw!important;max-width:100vw!important;height:38px;
+  overflow:hidden!important;z-index:20;box-sizing:border-box}
+@media (max-height:500px){
+  html[data-layout=laptop] .lt-top>*:nth-child(n+7):not(:last-child){display:none!important}
+}
+html:not([data-layout=laptop]) .sheet.dock-sheet,
+html:not([data-layout=laptop]) .sheet.dock-more{
+  position:fixed!important;left:16px;right:16px;top:176px;
+  bottom:calc(219px + env(safe-area-inset-bottom,0px));
+  width:auto!important;height:auto!important;max-height:none!important;margin:0}
+html[data-layout=laptop] .sheet.dock-sheet,
+html[data-layout=laptop] .sheet.dock-more{
+  position:fixed!important;left:64px;top:152px;bottom:24px;
+  width:min(560px,calc(100vw - 112px))!important;
+  height:auto!important;max-height:none!important;margin:0}
+
+/* Akar layout v12: header landscape ringkas, dock desktop fixed. */
+@media (max-height:500px){
+  html[data-layout=laptop] .lt-top>*:nth-child(n+5):not(:last-child){display:none!important}
+  html[data-layout=laptop] .lt-top .sym{min-width:0!important}
+  html[data-layout=laptop] .lt-top{font-size:12px;gap:2px}
+}
+@media (min-width:1001px){
+  html[data-layout=laptop] #pg-chart>.ff-bar{position:fixed!important;left:0;top:38px;width:56px;height:calc((100dvh - 80px)/2);max-height:none;z-index:31}
+  html[data-layout=laptop] #pg-chart>.selbar{position:fixed!important;left:0;bottom:42px;width:56px;height:calc((100dvh - 80px)/2);max-height:none;z-index:31}
+  html[data-layout=laptop] #pg-chart>.selbar.hide{display:none!important}
+}
+
+/* Akar v13: orientasi landscape, bukan max-height. */
+@media (orientation:landscape) and (max-width:1000px){
+  html[data-layout=laptop] .lt-top>*:nth-child(n+5):not(:last-child){display:none!important}
+  html[data-layout=laptop] .lt-top .sym{min-width:0!important}
+  html[data-layout=laptop] .lt-top{font-size:12px;gap:2px;overflow:hidden!important}
+  html[data-layout=laptop] #pg-chart{grid-template-columns:52px minmax(0,1fr) 0 48px!important}
+}
+html[data-layout=laptop] #pg-chart{grid-template-columns:56px minmax(0,1fr) auto 48px}
+.legend{right:calc(var(--axw,192px) + 8px)}
+
+/* Tema modern v14: estetik kaca membulat, animasi halus, ukuran sentuh aman. */
+:root{--r-lg:20px;--r-md:16px;--r-sm:12px;
+  --glass:color-mix(in srgb,var(--panel) 78%,transparent);
+  --shadow:0 12px 32px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.18);
+  --spring:cubic-bezier(.32,.72,.24,1)}
+.sheet,.menu,.pop,.dlg{border-radius:var(--r-lg)!important;
+  background:var(--glass)!important;backdrop-filter:blur(22px) saturate(160%);
+  -webkit-backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
+.sheet{animation:apo-sheet-in .38s var(--spring)}
+@keyframes apo-sheet-in{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+.menu,.pop{animation:apo-pop-in .24s var(--spring);transform-origin:top left}
+@keyframes apo-pop-in{from{opacity:0;transform:scale(.96) translateY(-4px)}to{opacity:1;transform:none}}
+button,.tool,.ff-btn,.sb-btn,.nav button{transition:transform .16s var(--spring),background-color .16s ease,opacity .16s ease}
+button:active,.tool:active,.ff-btn:active,.sb-btn:active{transform:scale(.94)}
+.ff-bar,.selbar{border-radius:var(--r-lg);background:var(--glass)!important;
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:var(--shadow)}
+.ff-btn,.sb-btn,.tool{border-radius:var(--r-md)!important;min-width:48px;min-height:48px}
+input,select,.field{border-radius:var(--r-sm)!important}
+.lt-top,.btm,.nav{backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+@media (prefers-reduced-motion:reduce){
+  .sheet,.menu,.pop{animation:none!important}
+  button,.tool,.ff-btn,.sb-btn{transition:none!important}
+}
+
+/* Akar v15: tanpa media sempit, layout render 1280 tetap kena. */
+html[data-layout=laptop] .lt-top{display:flex!important;min-width:0;overflow:hidden!important}
+html[data-layout=laptop] .lt-top>*{flex:0 1 auto;min-width:0;overflow:hidden}
+html[data-layout=laptop] .lt-top>*:last-child{flex:none;margin-left:auto;overflow:visible}
+html[data-layout=laptop] .lt-top .sym{min-width:0!important;flex:0 1 auto}
+.seg{position:static!important}
+html[data-layout=laptop] .legend{right:calc(var(--axw,192px) + 64px)}
+
+/* Akar v16: wadah header tumbuh, isi tidak menyusut. */
+html[data-layout=laptop] .lt-top{height:auto!important;min-height:38px;
+  flex-wrap:wrap!important;row-gap:2px;align-content:flex-start}
+html[data-layout=laptop] .lt-top>*{flex:none!important;overflow:visible}
+html[data-layout=laptop] .lt-top .sym{flex:none!important;white-space:nowrap;overflow:visible}
+html[data-layout=laptop] .lt-top .tfbar,
+html[data-layout=laptop] .lt-top .seg{flex:none!important;flex-wrap:nowrap}
+
+/* Akar v17: header di aliran grid, mendorong legend dan plot. */
+html[data-layout=laptop] .lt-top{position:static!important;width:auto!important;max-width:none!important}
+html[data-layout=laptop] #pg-chart{grid-template-rows:auto minmax(0,1fr) auto!important}
+
+/* Akar v18: header satu baris, rail tidak menimpa. */
+html[data-layout=laptop] .lt-top{flex-wrap:nowrap!important;height:38px!important;
+  min-height:38px;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none}
+html[data-layout=laptop] .lt-top::-webkit-scrollbar{display:none}
+
+/* Akar v19: seg ikut scroll, tinggi anak header pas. */
+html[data-layout=laptop] .lt-top,html[data-layout=laptop] .lt-top *{position:static!important}
+html[data-layout=laptop] .lt-top{align-items:center}
+html[data-layout=laptop] .lt-top>*{max-height:38px;align-self:center}
+html[data-layout=laptop] .lt-top button{height:32px;min-height:32px}
+html[data-layout=laptop] .lt-top svg{width:20px;height:20px}
+.seg,.seg *{position:static!important}
+
+/* Akar v20: semua anak header maks 38. */
+html[data-layout=laptop] .lt-top *{max-height:38px!important;box-sizing:border-box}
+html[data-layout=laptop] .lt-top{line-height:38px}
+
+/* Akar v21: min-height anak header 0. */
+html[data-layout=laptop] .lt-top *{min-height:0!important}
+
+/* Akar v22: clip header semua layout. */
+.lt-top *{max-height:38px!important;min-height:0!important;box-sizing:border-box}
+
+/* Akar v23: db-pill-p utuh, tanpa ellipsis. */
+.db-pill-p{overflow:visible!important;text-overflow:clip!important;
+  white-space:nowrap;max-width:none!important}
+.chart-wrap>.db-pills{overflow:visible!important}
+
+/* Akar v24: pill clamp di sumbu, legend bebas tabrakan harga. */
+.db-pill-p{max-width:288px!important;overflow:hidden!important;font-size:11px;padding:0 6px}
+html[data-layout=laptop] .legend{right:calc(var(--axw,288px) + 96px)}
+
+/* Akar v25: clip landscape, pill font 1,3, rail 52, radius. */
+html[data-layout=laptop] .lt-top{box-sizing:border-box!important;padding:0!important;
+  border-top:0!important;border-bottom:0!important;align-items:center!important}
+html[data-layout=laptop] .lt-top>*{height:34px!important;max-height:34px!important;
+  align-self:center!important;margin-top:0!important;margin-bottom:0!important}
+.db-pill-p{width:auto!important;min-width:63px!important;
+  font-size:11px!important;padding:0 6px!important;overflow:visible!important}
+@media (orientation:landscape){
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{width:52px!important}
+}
+.ff-bar,.selbar{border-radius:20px!important}
+
+/* Akar v26: spec Caca ku header 44, pill ikut font, legend portrait, A/L luar sumbu. */
+html[data-layout=laptop] .lt-top{height:44px!important;min-height:44px!important}
+html[data-layout=laptop] .lt-top>*,html[data-layout=laptop] .lt-top .sym{
+  height:38px!important;max-height:38px!important;align-self:center!important}
+.db-pill-p{width:max-content!important;font-size:11px;padding:0 6px!important}
+@media (orientation:landscape) and (max-height:600px){
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{width:52px!important}
+}
+@media (min-width:1001px) and (min-height:601px){
+  html[data-layout=laptop] #pg-chart>.ff-bar,
+  html[data-layout=laptop] #pg-chart>.selbar{width:56px!important}
+}
+html:not([data-layout=laptop]) .legend .lg-ohlc,
+html:not([data-layout=laptop]) .legend .lg-vol{display:none!important}
+html:not([data-layout=laptop]) .legend .lg-ind{overflow:hidden!important}
+.scales{right:calc(var(--axw,288px) + 8px)!important}
+
+/* Akar v27: pill portrait right-anchor, judul legend clamp, rail di bawah header 44. */
+html:not([data-layout=laptop]) .db-pill-p{left:auto!important;right:0!important}
+html:not([data-layout=laptop]) .legend .lg-title{flex:1 1 auto!important;min-width:0!important;
+  max-width:100%!important;overflow:hidden!important;white-space:normal!important}
+html[data-layout=laptop] #pg-chart>.ff-bar{top:44px!important}
+
+/* Revisi v27 spec: pill clamp viewport-8, legend satu baris. */
+html:not([data-layout=laptop]) .db-pill-p{right:8px!important}
+html:not([data-layout=laptop]) .legend{flex-wrap:nowrap!important;overflow:hidden!important}
+html:not([data-layout=laptop]) .legend .lg-title{white-space:nowrap!important}
+
+/* Akar v28: judul legend portrait satu baris sungguhan. */
+html:not([data-layout=laptop]) .legend .lg-title{display:block!important;
+  height:1.4em!important;max-height:1.4em!important;line-height:1.4!important;
+  overflow:hidden!important;white-space:nowrap!important}
+html:not([data-layout=laptop]) .legend .lg-title *{display:inline!important;
+  white-space:nowrap!important;flex:none!important}
+
+/* Revisi v28 spec: legend portrait tinggi tetap 28 dua font. */
+html:not([data-layout=laptop]) .legend{height:28px!important;max-height:28px!important;
+  align-items:center!important;overflow:hidden!important}
+html:not([data-layout=laptop]) .legend .lg-title{height:28px!important;max-height:28px!important;
+  line-height:28px!important}
+
+/* Akar v29: judul legend ringkas, logo/dot sembunyi portrait. */
+html:not([data-layout=laptop]) .legend .lg-logo,
+html:not([data-layout=laptop]) .legend .dot{display:none!important}
+
+/* Akar v30: sejajar title dalam legend h28. */
+html:not([data-layout=laptop]) .legend{padding-top:0!important;padding-bottom:0!important}
+html:not([data-layout=laptop]) .legend>*{height:28px!important;max-height:28px!important;
+  margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;
+  align-self:center!important;line-height:28px!important;overflow:hidden!important}
+
+/* D2+D6 v31: nama indikator penuh, dialog/menu, title scrollH 28. */
+.ind-name b{font-size:calc(14.5px * 1.3)!important;white-space:normal!important;
+  overflow:visible!important;text-overflow:clip!important;line-height:1.3!important;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ind-row{min-height:52px;height:auto!important;align-items:center}
+.ind-cats{position:sticky;top:0;z-index:3;background:var(--panel);padding-top:8px}
+.ind-tab{min-height:44px}
+.sheet{max-width:min(720px,90vw)!important;max-height:90dvh!important}
+.ind-foot,.sheet-foot{position:sticky!important;bottom:0;z-index:4;background:var(--panel)}
+.menu,.pop,.ctx{min-width:240px!important;max-width:320px!important;max-height:70dvh!important;overflow-y:auto!important}
+.menu button,.pop button,.ctx button{min-height:44px}
+.menu button:focus-visible,.pop button:focus-visible,.ctx button:focus-visible,
+.ind-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+html:not([data-layout=laptop]) .legend .lg-title{line-height:26px!important}
+
+/* D2+D6 v32: class asli ind2/dlg/lt-fly. */
+.ind2-main b{font-size:calc(14.5px * 1.3)!important;white-space:normal!important;
+  overflow:visible!important;text-overflow:clip!important;line-height:1.3!important;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.ind2-main small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.ind2-row{min-height:52px;height:auto!important}
+.ind2-gear:empty{display:none!important}
+.dlg-cats{position:sticky!important;top:0;z-index:3;background:var(--panel);
+  flex-direction:row!important;overflow-x:auto;gap:6px;padding:6px 0}
+.dlg-cat{min-height:44px;flex:none}
+.dlg-addfoot{position:sticky!important;bottom:0;z-index:4;background:var(--panel)}
+.lt-fly{min-width:240px!important;max-width:320px!important;max-height:70dvh!important;overflow-y:auto!important}
+.lt-fly .fi,.lt-fly button{min-height:44px!important}
+.lt-fly button:focus-visible,.ind2-row:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+
+/* v32 revisi spec: chip h52 target48. */
+.dlg-cats{height:52px;align-items:center}
+.dlg-cat{min-height:48px}
+
+/* v33: min-height baris portrait 52, spesifisitas menang. */
+html:not([data-layout=laptop]) .dlg-ind .ind2-list .ind2-row{min-height:52px!important;height:auto!important}
+.dlg-ind .ind2-row{min-height:52px!important}
+
+/* D5 v34: strip A/L/% luar sumbu, target48, safe-area. */
+html:not([data-layout=laptop]) .chart-wrap>.scales{right:calc(var(--axw,72px) + 8px + env(safe-area-inset-right,0px))!important;
+  bottom:calc(var(--sub,26px) + 8px + env(safe-area-inset-bottom,0px))!important;z-index:5}
+.scales .sc{min-width:48px!important;min-height:48px!important}
+html[data-layout=laptop] .lt-bottom .scales .sc{min-width:44px!important;min-height:44px!important}
+
+/* D5 v34 revisi Caca: strip56 lingkaran40 target48, menu desktop36. */
+.scales{height:56px;align-items:center}
+.scales .sc{width:40px;height:40px;border-radius:50%!important;position:relative}
+.scales .sc::after{content:"";position:absolute;inset:-4px}
+html[data-layout=laptop] .lt-fly .fi,html[data-layout=laptop] .lt-fly button{min-height:36px!important}
+@media (pointer:coarse){.lt-fly .fi,.lt-fly button{min-height:48px!important}}
+
+/* D5 v35: lingkaran40, strip desktop dalam viewport, menu36/48, title laptop28. */
+.scales .sc{min-width:40px!important;min-height:40px!important;width:40px!important;height:40px!important}
+html[data-layout=laptop] .scales{height:40px!important;max-height:40px}
+html[data-layout=laptop] .lt-bottom{overflow:visible}
+html[data-layout=laptop] .lt-fly .fi,html[data-layout=laptop] .lt-fly button{min-height:36px!important;height:36px!important}
+@media (pointer:coarse){html .lt-fly .fi,html .lt-fly button{min-height:48px!important;height:48px!important}}
+html[data-layout=laptop] .legend .lg-title{height:28px!important;max-height:28px!important;line-height:26px!important;overflow:hidden!important}
+
+/* D5 v35 revisi: strip56 semua, desktop bottom<=892. */
+.scales{height:56px!important;max-height:56px;align-items:center}
+html[data-layout=laptop] .scales{height:56px!important}
+
+/* D5+redesign v36: specificity menang, glass premium. */
+html[data-layout=laptop] .lt-bottom .scales .sc,html .scales .sc{min-width:40px!important;min-height:40px!important;width:40px!important;height:40px!important;border-radius:50%!important;font-size:14px}
+html .scales{height:56px!important;max-height:56px!important;border-radius:28px;padding:8px;backdrop-filter:blur(22px) saturate(1.6)}
+html[data-layout=laptop] .lt-bottom{max-height:56px;overflow:visible}
+@media (pointer:coarse){html[data-layout=laptop] .lt-fly .fi,html[data-layout=laptop] .lt-fly button,html .lt-fly .fi,html .lt-fly button{min-height:48px!important;height:48px!important}}
+html[data-layout=laptop] .legend{height:28px!important;max-height:28px!important;overflow:hidden!important}
+html[data-layout=laptop] .legend .lg-title{font-size:15px;font-weight:600;height:28px!important;line-height:26px!important}
+.lg-logo{width:40px;height:40px;border-radius:12px;backdrop-filter:blur(22px) saturate(1.6)}
+.scales .sc:active,.lt-fly button:active{transform:scale(.97);transition:transform 120ms}
+.sheet{border-radius:24px!important}
+
+/* v37: sheet toggle, strip desktop, legend flex, logo tampil, teks spec. */
+.backdrop.dock-more,.backdrop.dock-sheet{pointer-events:auto!important}
+html[data-layout=laptop] .lt-bottom .scales{position:relative;right:calc(var(--axw,72px) + 8px);bottom:8px}
+html[data-layout=laptop] .legend{display:flex!important;flex-wrap:nowrap!important;height:28px!important;overflow:hidden!important}
+html .legend .lg-logo{display:inline-flex!important;width:40px!important;height:40px!important;border-radius:12px!important}
+html .legend .lg-title{font-size:17px!important;font-weight:600}
+.scales .sc{font-size:14px!important}
+
+/* v38: strip fixed gap8 bottom8, logo portrait tile, pill32, title scroll. */
+html[data-layout=laptop] .scales{position:fixed!important;right:calc(var(--axw,72px) + 8px)!important;bottom:8px!important;left:auto!important}
+html:not([data-layout=laptop]) .pt-ava{width:40px!important;height:40px!important;border-radius:12px!important}
+.legend .lg-logo{display:none!important}
+html .legend .lg-title{line-height:24px!important}
+.db-pill-p{height:32px!important;max-height:32px!important}
+
+/* v39: strip right axw+50, logo glass, pill32. */
+html[data-layout=laptop] .scales{right:calc(var(--axw,72px) + 50px)!important}
+html:not([data-layout=laptop]) .pt-ava{background:rgba(41,98,255,.9)!important;backdrop-filter:blur(22px) saturate(1.6)}
+.db-pill,.db-pill-p{height:32px!important;max-height:32px!important;min-height:32px!important}
+
+/* v40: pill .sym32, logo laptop sembunyi. */
+.sym{height:32px!important;max-height:32px!important}
+html[data-layout=laptop] .legend .lg-logo{display:none!important}
+
+/* v41: pill laptop32, legend title scroll. */
+html[data-layout=laptop] .sym{height:32px!important;max-height:32px!important}
+.legend .lg-title{overflow:hidden!important}
+
+/* v42: sym computed32. */
+html .sym,html[data-layout=laptop] .sym{height:32px!important;min-height:32px!important;max-height:32px!important;overflow:hidden!important}
+
+/* v43: timpa selector persis pill38. */
+html[data-layout=laptop] .lt-top .sym{height:32px!important;min-height:32px!important;max-height:32px!important}
+
+/* v47: legend title h28, strip width auto. */
+html .legend,html .legend .lg-title{height:28px!important;max-height:28px!important;overflow:hidden!important}
+html .scales{width:auto!important;min-width:146px}
+
+/* v48: strip padding0 width155, legend line20. */
+html .scales{padding:0!important;width:155px!important;min-width:155px!important}
+html .legend .lg-title{line-height:20px!important;font-size:15px!important}
+
+/* v49: strip portrait162 laptop155, title line18. */
+html:not([data-layout=laptop]) .scales{width:162px!important;min-width:162px!important}
+html .legend .lg-title{line-height:18px!important}
+
+/* v50 Verllya solo: logo legend terlihat, title tidak kepotong, strip selebar isi. */
+html .legend{height:28px!important;max-height:28px!important;overflow:visible!important;align-items:center!important}
+html .legend .lg-title{display:flex!important;align-items:center!important;gap:6px!important;height:28px!important;max-height:28px!important;line-height:18px!important;font-size:14px!important;overflow:visible!important;white-space:nowrap!important}
+html .legend .lg-logo{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;width:24px!important;height:24px!important;border-radius:8px!important;background:linear-gradient(145deg,#2962ff,#7c4dff)!important;color:#fff!important;font-size:13px!important;font-weight:700!important;line-height:1!important;box-shadow:0 4px 14px rgba(41,98,255,.28)!important}
+html .legend .dot{flex:none!important}
+html .scales{width:max-content!important;min-width:155px!important;max-width:calc(100vw - 16px)!important;padding:8px!important;box-sizing:border-box!important}
+html:not([data-layout=laptop]) .scales{min-width:162px!important}
+html[data-layout=laptop] .legend .lg-logo{display:inline-flex!important}
+html .legend{padding-left:8px!important;box-sizing:border-box!important}
+html .legend .lg-logo{min-width:24px!important;min-height:24px!important;max-height:24px!important}
+
+/* v51 Verllya solo: HP portrait seperti acuan Leo 2026-12-25. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) body{background:#000!important}
+ html:not([data-layout=laptop]) .pt-ava{display:none!important}
+ html:not([data-layout=laptop]) .tvl{left:8px!important;right:92px!important;width:auto!important;background:transparent!important}
+ html:not([data-layout=laptop]) .legend{left:64px!important;top:56px!important}
+ html:not([data-layout=laptop]) .ff-bar{position:fixed!important;left:6px!important;top:92px!important;bottom:auto!important;width:48px!important;height:auto!important;max-height:62vh!important;display:flex!important;flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;background:rgba(18,18,18,.92)!important;border-radius:12px!important;padding:4px 0!important;z-index:40!important;scrollbar-width:none!important}
+ html:not([data-layout=laptop]) .ff-bar .ff-b{flex:none!important;width:48px!important;height:48px!important}
+ html:not([data-layout=laptop]) .scales{display:none!important}
+ html:not([data-layout=laptop]) .db-last{background:#2962ff!important;color:#fff!important;border-radius:4px!important}
+ html:not([data-layout=laptop]) .db-last *{color:#fff!important}
+}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar{height:62vh!important}
+ html:not([data-layout=laptop]) .ff-scroll{display:flex!important;flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important;width:48px!important}
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar .ff-scroll>.ff-b:nth-child(n+8){display:flex!important}
+ html:not([data-layout=laptop]) .ff-open{flex:none!important;width:48px!important;height:48px!important;border-left:0!important;border-top:1px solid rgba(255,255,255,.14)!important}
+}
+@media (max-width:600px){html:not([data-layout=laptop]) .legend{right:auto!important;width:max-content!important;max-width:calc(100vw - 140px)!important}}
+
+/* v52: rail kanan, legend indikator kiri atas, judul satu baris. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar{left:auto!important;right:70px!important;top:110px!important;height:58vh!important;background:rgba(24,24,24,.94)!important}
+ html:not([data-layout=laptop]) .legend{left:8px!important;top:52px!important;max-width:calc(100vw - 150px)!important}
+ html:not([data-layout=laptop]) .legend .lg-ind{display:block!important;overflow:visible!important;white-space:normal!important}
+ html:not([data-layout=laptop]) .tvl{left:4px!important;right:88px!important}
+ html:not([data-layout=laptop]) .tvname{display:flex!important;align-items:center!important;gap:6px!important;white-space:nowrap!important;overflow:hidden!important}
+ html:not([data-layout=laptop]) .tvmain,html:not([data-layout=laptop]) .tvsub{display:inline!important;white-space:nowrap!important}
+}
+
+/* v53: model UI acuan, warna candle tidak dikunci (pengaturan user). */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .tvl{background:transparent!important;border:0!important;box-shadow:none!important;height:36px!important;top:4px!important}
+ html:not([data-layout=laptop]) .tvt{background:transparent!important;border:0!important;box-shadow:none!important}
+ html:not([data-layout=laptop]) .avatar{width:20px!important;height:20px!important;font-size:10px!important}
+ html:not([data-layout=laptop]) .tvname{font-size:15px!important}
+ html:not([data-layout=laptop]) .tvsub{font-size:15px!important;color:#d1d4dc!important}
+ html:not([data-layout=laptop]) .pt-hbtn{border-radius:8px!important;background:#1c1c1c!important;width:34px!important;height:34px!important}
+ html:not([data-layout=laptop]) .legend .lg-title{display:none!important}
+ html:not([data-layout=laptop]) .legend{top:48px!important;left:10px!important}
+ html:not([data-layout=laptop]) .legend .lg-ind{color:#9598a1!important;font-size:13px!important;line-height:26px!important}
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar{width:44px!important;right:68px!important;top:128px!important;height:56vh!important;border-radius:10px!important;background:#1c1c1c!important}
+ html:not([data-layout=laptop]) .ff-scroll{width:44px!important}
+ html:not([data-layout=laptop]) .ff-bar .ff-b,html:not([data-layout=laptop]) .ff-open{width:44px!important;height:44px!important}
+ html:not([data-layout=laptop]) .ff-bar .ico svg{width:20px!important;height:20px!important}
+ html:not([data-layout=laptop]) .nav[data-p=menu] svg{display:none!important}
+ html:not([data-layout=laptop]) .nav[data-p=menu]::before{content:"V";display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#2962ff;color:#fff;font-weight:700;font-size:13px;margin:0 auto}
+}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .tvname{flex-direction:row!important;align-items:center!important}
+ html:not([data-layout=laptop]) .tvl,html:not([data-layout=laptop]) .tvt{background:none!important}
+ html:not([data-layout=laptop]) .nav[data-p=menu]::before{flex:none!important}
+}
+@media (max-width:600px){html:not([data-layout=laptop]) .sym{background:none!important;border:0!important;box-shadow:none!important}}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .ff-open{display:none!important}
+ html:not([data-layout=laptop]) .lg-tg{position:fixed!important;left:10px!important;top:48px!important;width:34px!important;height:28px!important;border:1px solid #2a2a2a!important;border-radius:6px!important;background:#111!important;z-index:41!important}
+}
+
+/* v55: perubahan model terlihat. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .tvl{top:8px!important}
+ html:not([data-layout=laptop]) .tvname{font-size:16px!important;font-weight:600!important}
+ html:not([data-layout=laptop]) .pt-hbtn{border:1px solid #333!important;background:#000!important;border-radius:7px!important}
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar{top:118px!important;height:auto!important;max-height:60vh!important;padding-top:18px!important}
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar::before{content:"⠿";position:absolute;top:2px;left:0;right:0;text-align:center;color:#666;font-size:12px;letter-spacing:2px}
+ html:not([data-layout=laptop]) .db-last{padding:5px 7px!important;font-size:14px!important;font-weight:700!important}
+ html:not([data-layout=laptop]) .bottom{height:62px!important}
+ html:not([data-layout=laptop]) .nav{font-size:11px!important;gap:3px!important}
+}
+
+/* v56 spec Pravex desktop terukur. */
+html[data-layout=laptop] .lt-top{height:40px!important;min-height:40px!important}
+html[data-layout=laptop] .lt-top .sym{height:28px!important;min-height:28px!important;max-height:28px!important;border-radius:14px!important}
+html[data-layout=laptop] .legend{font-size:13px!important;line-height:19px!important}
+html[data-layout=laptop] .lt-bottom{height:38px!important;min-height:38px!important}

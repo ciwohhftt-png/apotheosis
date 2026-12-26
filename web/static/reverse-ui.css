@@ -1,0 +1,220 @@
+/* Phase5 modular: spec docs/ui-spec-pravex.md + ui-spec-hp-acuan.md. Warna fleksibel user. */
+@media (max-width:600px){
+ /* ".P" hanya perp: kelas .perp dipasang updateHeader (main.ts); judul spot
+    "BTC / USDT" tanpa kelas itu tidak boleh kena ".P". */
+ html:not([data-layout=laptop]) .tvmain.perp::after{content:".P"}
+ html:not([data-layout=laptop]) .legend{top:46px!important;left:48px!important;right:76px!important;width:auto!important;height:auto!important;max-height:none!important;flex-direction:column!important;align-items:flex-start!important}
+ /* position:relative wajib: ::after area sentuh absolute; static membuatnya
+    menempel ke ancestor berposisi dan menutupi tombol simbol di header. */
+ html:not([data-layout=laptop]) .lg-tg{display:inline-flex!important;position:relative!important;width:34px!important;height:28px!important;border:1px solid #2a2a2a!important;border-radius:6px!important;background:#111!important;color:#d1d4dc!important;align-items:center!important;justify-content:center!important}
+ /* OHLC HP: tampil hanya bila pref dinyalakan user dan legend dibuka. */
+ html:not([data-layout=laptop]) .legend:not(.lg-off).lg-ohlc-on .lg-ohlc{display:flex!important;flex-wrap:nowrap!important;gap:4px!important;font-size:11px!important;line-height:26px!important;white-space:nowrap!important}
+ /* :not(.lg-off) wajib: tanpa guard aturan ini menimpa sembunyi
+    .legend.lg-off .lg-ind style.css, legend tertutup bocor 1 baris
+    EMA + eye/gear/trash (terukur desain3); acuan tertutup hanya "v N". */
+ html:not([data-layout=laptop]) .legend:not(.lg-off) .lg-ind{display:block!important;color:#9598a1!important;font-size:13px!important;line-height:26px!important}
+ html:not([data-layout=laptop]) #pg-chart>.ff-bar{width:44px!important;right:68px!important;top:118px!important}
+}
+html[data-layout=laptop] .lt-top{height:40px!important;min-height:40px!important}
+html[data-layout=laptop] .legend{font-size:13px!important;line-height:19px!important}
+@media (max-width:600px){html:not([data-layout=laptop]) .tvhead{padding-top:12px!important}html:not([data-layout=laptop]) .nav{height:58px!important}html:not([data-layout=laptop]) .nav[data-p=menu]>span:last-child{display:block!important;font-size:11px!important}}
+
+@media (max-width:600px){html:not([data-layout=laptop]) .nav[data-p=menu] .ico{display:none!important}html:not([data-layout=laptop]) .nav[data-p=menu]>span:last-child{line-height:14px!important}}
+/* Header Daftar Pantau HP sempat disembunyikan untuk desain sr-watch yang
+   JS-nya tidak pernah dibuat: menu daftar/edit/cari jadi tidak terjangkau. */
+@media (max-width:600px){html[data-layout=phone] #pg-watch .wbar{display:flex!important}html[data-layout=phone] #pg-watch .wtabs{display:flex!important}}
+/* Laptop dimensi (2026-12-26): panel kanan mengikuti kontrak JS splitter
+   RP_MIN260/RP_DEF325/RP_MAX560 + jepit 50% jendela (store.ts/laptop.ts).
+   min-width:340 & max-width:42vw strata lama menimpa width inline JS,
+   sehingga state rpw != lebar render dan seret/keyboard di bawah 340 mati.
+   Spec Pravex watchlist 305px: default 325 lebih dekat daripada 340. */
+html[data-layout=laptop] .lt-right{min-width:min(260px,44vw)!important;max-width:50vw!important}
+/* Fullscreen laptop: strata display:flex!important .lt-top menimpa aturan
+   html.fs display:none; ff/selbar juga memegang kolom grid kiri 56px. */
+html.fs[data-layout=laptop] .lt-top,html.fs[data-layout=laptop] .lt-left,html.fs[data-layout=laptop] .lt-bottom,html.fs[data-layout=laptop] .lt-right,html.fs[data-layout=laptop] .lt-rail,html.fs[data-layout=laptop] #pg-chart>.ff-bar,html.fs[data-layout=laptop] #pg-chart>.selbar{display:none!important}
+html.fs[data-layout=laptop] #pg-chart{grid-template-columns:0 minmax(0,1fr) 0 0!important;grid-template-rows:0 minmax(0,1fr) 0 0 0!important}
+/* A5: skala Auto/Log/% tidak menimpa chart mode HP di lebar berapa pun
+   (tetap di Lainnya > Price scale); strata lama hanya menyembunyikan <=600px
+   sehingga phone paksa di jendela lebar memunculkannya lagi. */
+html[data-layout=phone] .chart-wrap>.scales{display:none!important}
+/* Toolbar landscape sentuh pendek (viewport virtual 1280): kelas declutter
+   .lb-sec tidak pernah dipasang JS, toolbar overflow 160px. Sembunyikan
+   sekunder (templates ada di menu konteks, share/screenshot lewat menu/palette/sheet Share)
+   dan target ikon 44->40 (spec Pravex target 36-40, toolbar h40). */
+@media (pointer:coarse) and (max-height:700px){
+ html[data-layout=laptop] .lt-top .lb{min-width:40px!important}
+ html[data-layout=laptop] .lt-top .lb-i{width:40px!important}
+ html[data-layout=laptop] .lt-tfs button{min-width:36px!important}
+ html[data-layout=laptop] .lt-top [aria-label="Indicator templates"],html[data-layout=laptop] .lt-top [aria-label="Share"],html[data-layout=laptop] .lt-top [aria-label="Screenshot"]{display:none!important}
+}
+/* HP header/legend/rail (2026-12-26, spec ui-spec-hp-acuan.md, render 412x915):
+   - .tvr .boxbtn (Download/Fullscreen asli) disembunyikan style.css phone;
+     acuan: 2 tombol kotak 34dp radius7 kanan header, ikon 20.
+   - .lg-tg terukur 34x18 di y110: sisa top:48 strata fixed dock.css menempel
+     ke position:relative + flex-shrink kolom .tvl h36 memampatkan 28->18.
+     Acuan tombol lipat 34x28. top:auto+flex:none+min-height memulihkan.
+   - Legend terbuka: daftar kiri x10 di bawah tombol lipat (sebelumnya x48
+     sejajar tombol); tertutup tetap hanya tombol "v N".
+   - Tray gambar .drawbar.float horizontal selebar layar di y100 -> rail
+     vertikal kanan 44dp (target44 ikon20, scroll vertikal, grip atas,
+     magnet bawah) seperti acuan x79-87% y14-72%; kolom bawaan berhenti
+     2px sebelum sumbu harga asli (--axw) agar label tidak tertutup. Seret grip
+     generik JS (offsetWidth/Height) tetap jalan; posisi simpan lama dijepit
+     placeBar. .ff-bar tidak ada di DOM (CSS mati), tray asli .drawbar. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .tvr .boxbtn{display:inline-flex!important;width:34px!important;height:34px!important;flex:none!important;border-radius:7px!important;align-items:center!important;justify-content:center!important}
+ html:not([data-layout=laptop]) .tvr .boxbtn .ico svg{width:20px!important;height:20px!important}
+ html:not([data-layout=laptop]) .lg-tg{top:auto!important;left:auto!important;flex:none!important;min-height:28px!important;margin:4px 0 0 2px!important}
+ html:not([data-layout=laptop]) .legend:not(.lg-off){top:96px!important;left:2px!important}
+ /* left/top TANPA !important: inline left/top hasil seret grip + placeBar
+    harus menang; right:!important terbukti membekukan rail saat diseret. */
+ /* Kolom bawaan sebelum sumbu harga: tepi kanan rail = lebar sumbu asli
+    (--axw dari JS, fallback 74) + 2px, tidak menutupi strip harga berapa
+    pun lebar sumbunya (keputusan Leo 2026-12-26). */
+ html:not([data-layout=laptop]) .drawbar.float{flex-direction:column!important;align-items:stretch!important;left:calc(100% - var(--axw,74px) - 46px);top:118px;width:44px!important;max-width:44px!important;max-height:58vh!important;border-radius:10px!important}
+ html:not([data-layout=laptop]) .drawbar.float .dgrip{width:44px!important;height:20px!important;flex:none!important;border-right:0!important;border-bottom:1px solid var(--bd)!important}
+ html:not([data-layout=laptop]) .drawbar.float .dtools{flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;flex:1 1 auto!important;min-height:0!important;padding:2px 0!important;background:none!important;scrollbar-width:none!important}
+ html:not([data-layout=laptop]) .drawbar.float .dtools::-webkit-scrollbar{display:none!important}
+ html:not([data-layout=laptop]) .drawbar.float .dt{width:44px!important;height:44px!important;flex:none!important}
+ html:not([data-layout=laptop]) .drawbar.float .dtools .bsep{width:22px!important;height:1px!important;margin:4px auto!important}
+ html:not([data-layout=laptop]) .drawbar.float .dfix{flex:none!important;padding:0!important;border-left:0!important;border-top:1px solid var(--bd)!important}
+}
+/* Legend indikator HP terukur rusak (EMA+RSI seed): .lg-row x-17 w308 h54,
+   label "EMA 20" wrap 3 baris w27. Acuan: daftar teks abu 13sp baris 26dp,
+   ikon mata kanan tiap baris. Tumpuk span per baris; eye/gear/trash asli
+   (data-ind-act terbukti DOM) absolut kanan atas barisnya. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .legend:not(.lg-off) .lg-ind{width:100%!important}
+ /* width:100% wajib: strata lama .lg-row{width:fit-content} membuat baris
+    menyusut mengikuti teks, sehingga tombol absolut eye/gear/trash mendarat
+    tepat sesudah teks di tengah badan chart (terukur trash RSI x141-163
+    y188-210) dan menelan awal seret chart (regresi N2: drag dari (150,200)
+    mati). Baris selebar legend menaruh tombol di kolom kanan yang tetap. */
+ html:not([data-layout=laptop]) .lg-ind .lg-row{position:relative!important;width:100%!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:flex-start!important;line-height:26px!important;padding-right:72px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-row>span{flex:none!important;white-space:nowrap!important;line-height:26px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-act{position:absolute!important;top:3px!important;opacity:.65!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-act[data-ind-act=eye]{right:48px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-act[data-ind-act=gear]{right:24px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-act[data-ind-act=trash]{right:0!important}
+}
+/* lg-ind flex:1+overflow:hidden strata lama memotong daftar jadi 28px. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .legend:not(.lg-off){overflow:visible!important}
+ html:not([data-layout=laptop]) .legend:not(.lg-off) .lg-ind{flex:none!important;height:auto!important;overflow:visible!important}
+}
+/* dock.css strata legend HP height/max-height:28px!important + mask fade
+   memotong daftar indikator terbuka; acuan daftar multi-baris. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .legend:not(.lg-off){height:auto!important;max-height:none!important;padding-bottom:0!important;-webkit-mask-image:none!important;mask-image:none!important}
+ html:not([data-layout=laptop]) .legend:not(.lg-off) .lg-ind{max-height:none!important}
+}
+/* Bar bawah laptop h38 (spec Pravex toolbar bawah h38): strata .scales
+   fixed 155x56 menimpa jam, tombol rentang min-height40 melebihi bar.
+   Kembalikan scales ke aliran flex bar, kontrol pill h28. */
+html[data-layout=laptop] .lt-bottom .scales{position:static!important;height:38px!important;max-height:38px!important;width:auto!important;min-width:0!important;padding:0!important;border-radius:0!important;backdrop-filter:none!important}
+html[data-layout=laptop] .lt-bottom .scales .sc{min-width:28px!important;min-height:28px!important;width:28px!important;height:28px!important}
+html[data-layout=laptop] .lt-bottom .rg{min-height:28px!important;height:28px!important;min-width:0!important}
+html[data-layout=laptop] .lt-clock{min-height:0!important}
+/* Judul header HP (2026-12-26 lanjutan, spec ui-spec-hp-acuan.md, render mock
+   412x915): terukur avatar 26dp (acuan ikon koin 20), .tvmain 14.5px
+   (acuan judul 15-16sp) lebih kecil dari .tvsub 15px, tanpa pemisah sesudah
+   ".P". Avatar 20 + main 15.5 + sub 14.5 + pemisah "· " membuat hierarki
+   benar dan tetap muat: judul berakhir sebelum tombol kanan x330, tanpa
+   ellipsis (cek A4 scrollWidth<=clientWidth). Segmen "· <BASE>" dan ikon
+   bursa menggantikan teks bursa butuh JS updateHeader (main.ts), bukan CSS.
+   Strip header opak: plot full-bleed di bawah header membuat label/pil
+   sumbu harga terpotong di y0 bocor di sela tombol kanan (terukur pil
+   terpotong y0-12 + sisa label di antara tombol x364-370); acuan zona
+   header y0-6% latar hitam terpisah dari plot. ::before pointer-events
+   none: hanya visual, seret/klik chart di zona itu tidak berubah. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .tvhead::before{content:"";position:absolute;top:calc(-6px - env(safe-area-inset-top,0px));left:-8px;right:-8px;bottom:0;background:var(--bg,#000);z-index:-1;pointer-events:none}
+ html:not([data-layout=laptop]) .tvhead .sym .avatar{width:20px!important;height:20px!important}
+ html:not([data-layout=laptop]) .tvmain{font-size:15.5px!important}
+ html:not([data-layout=laptop]) .tvsub{font-size:14.5px!important}
+ html:not([data-layout=laptop]) .tvsub::before{content:"· "}
+}
+/* Desain2 2026-12-26 (mock 412x915 + 1440x900, spec hp-acuan/pravex):
+   HP chrome bawah terukur toolbar .btm h50 (y804-854, tombol 38x48) +
+   nav h58 = 111px/12,1% layar; acuan toolbar y87-91% + nav y91-96%
+   = ~82px. Target sentuh minimum 44 menahan penyusutan penuh ke spec:
+   toolbar 44 + nav 52 = 96px, plot bertambah 15px. Ikon nav 23->24
+   (acuan 24), label tetap 11. Rail top 118 (12,9%) -> 128 (14,0% acuan);
+   max-height 58vh membuat bawah rail 659 = 72,0% persis acuan y14-72%. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .btm{height:44px!important;min-height:44px!important}
+ html:not([data-layout=laptop]) .btm .tool{height:44px!important}
+ html:not([data-layout=laptop]) nav.bottom{height:52px!important}
+ html:not([data-layout=laptop]) .nav{height:52px!important}
+ html:not([data-layout=laptop]) .nav .ico{width:24px!important;height:24px!important}
+ html:not([data-layout=laptop]) .drawbar.float{top:128px}
+}
+/* Laptop watchlist (spec Pravex: header38, kolom32, baris34-36; baris
+   tetap 32 sesuai tes f6 yang hijau): terukur wt-head h40, wt-cols h28.
+   Grid kolom Vol (desain data 2026-12-26: Simbol|Terakhir|Perub%|Vol,
+   trek 68/60/56, tampil panel >=300px) kini diatur style.css lewat kelas
+   .show-vol + container query; aturan antisipasi :has 4 trek tanpa syarat
+   dihapus (koreksi 2026-12-26) karena membuat panel 260/toggle mati ikut
+   4 trek sebelum ditimpa style.css. Simbol tersisa 109px di panel 325,
+   84px di panel 300 (ellipsis sumber, tetap bisa dibedakan). */
+html[data-layout=laptop] .wt-head{height:38px!important}
+html[data-layout=laptop] .wt-cols{height:32px!important}
+/* Toolbar bawah HP lebar layout sempit (zoom antarmuka >=110% di 412px =
+   layout <=375px, zoom 200% = 206px; terukur f14: isi .btm butuh 387px
+   sehingga tombol terakhir Bagikan keluar layar 387/206). Bungkus jadi
+   dua baris agar tidak ada tombol hilang; roda simbol/TF tetap tampil.
+   Di lebar normal 412px aturan ini tidak aktif. */
+@media (max-width:400px){
+ html:not([data-layout=laptop]) .btm{flex-wrap:wrap;height:auto!important;min-height:44px!important;overflow:visible}
+ html:not([data-layout=laptop]) .btm .strip{flex:0 1 56px;min-width:36px}
+ html:not([data-layout=laptop]) .btm .tfw{flex:0 1 32px;min-width:26px}
+ html:not([data-layout=laptop]) .btm .tool{flex:1 1 30px;min-width:0;max-width:52px}
+}
+/* Desain3 2026-12-26 (mock 412x915 + 1440x900, spec hp-acuan/pravex):
+   - Dialog pengaturan/indikator laptop tidak terbaca: dock.css
+     .sheet{background:var(--glass)!important}+blur menimpa panel opak
+     spec style.css, teks token terang (data-chart=light) di atas kaca
+     gelap; sidebar/footer opak terang. Kembalikan panel opak token
+     tema (gelap --panel #000 sama seperti sebelumnya, terang putih).
+     Sheet gambar .ff-sheet dikecualikan (latar gelapnya disengaja).
+   - Cap strata .sheet{max-width:min(720px,90vw)!important} memotong
+     dialog spec laptop Pengaturan 750x520 / Indikator 840x645 /
+     Cari 840 dan sheet bawah HP width:100% jadi 370,8px melayang.
+     Pulihkan max-width spec per jenis dialog; HP lembar bawah penuh,
+     dock-sheet/dock-more tetap inset fixed 16px-nya. */
+.sheet:not(:has(.ff-sheet)){background:var(--panel)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-layout=laptop] .sheet.tall:has(>.chartset),html[data-layout=laptop] .sheet.tall:has(>.dset){max-width:min(750px,100%)!important}
+html[data-layout=laptop] .sheet.wide,html[data-layout=laptop] .sheet.tall:has(>.search){max-width:min(840px,100%)!important}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .sheet{max-width:100%!important}
+ html:not([data-layout=laptop]) .sheet.dock-sheet,html:not([data-layout=laptop]) .sheet.dock-more{max-width:none!important}
+ /* Tombol toolbar bawah terukur 38,4x48 y817,5-865,5 bocor 2,5px ke
+    nav (toolbar h44 y819-863): strata .tool{min-height:48px!important}
+    menimpa height:44 desain2. Samakan min-height toolbar. */
+ html:not([data-layout=laptop]) .btm .tool{min-height:44px!important}
+}
+/* Legend laptop terukur x70 y50; spec Pravex overlay x62 y48 (plot mulai
+   x56 sesudah rail, header h40): left 14->6, top 10->8. */
+html[data-layout=laptop] .legend{left:6px!important;top:8px!important}
+/* Legend tertutup bocor juga dari salinan strata di dock.css
+   (.legend .lg-ind{display:block!important}); sembunyikan eksplisit
+   lebih spesifik. Acuan tertutup hanya tombol "v N". */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .legend.lg-off .lg-ind{display:none!important}
+}
+/* Toolbar laptop 1440 terukur overflow 1584>1440 (f11 2026-12-26): tombol
+   sesudah Main (Layout/Chart settings/Fullscreen/Screenshot/Share) di luar
+   layar, scrollbar disembunyikan strata lama. Spec Pravex memuat semuanya
+   (header 38-40 + segmented Chart/Technicals/Calculator/Journal), jadi
+   mampatkan jarak di <=1680px, bukan menyembunyikan fitur: gap toolbar,
+   margin separator, TF cepat, segmented, gap tombol teks, padding simbol.
+   Terukur sebelum: Screenshot x1526 w28 (di luar 1440). */
+@media (max-width:1680px){
+ html[data-layout=laptop] .lt-top{gap:1px!important}
+ html[data-layout=laptop] .lt-top .lt-sep{margin:0 2px!important}
+ html[data-layout=laptop] .lt-tfs .tfb{min-width:32px!important;padding:0 5px!important}
+ html[data-layout=laptop] .lt-seg{gap:1px!important}
+ html[data-layout=laptop] .lt-seg button{padding:0 6px!important}
+ html[data-layout=laptop] .lt-top .lb{gap:4px!important}
+ html[data-layout=laptop] .lt-top .sym{padding:0 10px!important}
+}

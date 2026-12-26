@@ -73,6 +73,8 @@ export class TickerStore {
   map = new Map<string, Ticker>();
   /** Waktu refresh sukses terakhir per kategori; dipakai menandai harga basi. */
   updatedAt = new Map<string, number>();
+  /** Waktu refresh gagal terakhir per kategori; > updatedAt = harga tampil adalah sisa lama. */
+  failedAt = new Map<string, number>();
   stale(cats: Iterable<string>, maxMs = 60000): boolean {
     const now = Date.now();
     for (const c of cats) if (now - (this.updatedAt.get(c) || 0) > maxMs) return true;
@@ -84,9 +86,14 @@ export class TickerStore {
     await Promise.allSettled(
       uniq.map(async c => {
         const [ex, type] = c.split(':') as [ExId, MType];
-        const m = await EXCHANGES[ex].tickers(type);
-        for (const [id, t] of m) if (t.last > 0) this.map.set(keyOf({ ex, type, id }), t);
-        this.updatedAt.set(c, Date.now());
+        try {
+          const m = await EXCHANGES[ex].tickers(type);
+          for (const [id, t] of m) if (t.last > 0) this.map.set(keyOf({ ex, type, id }), t);
+          this.updatedAt.set(c, Date.now());
+          this.failedAt.delete(c);
+        } catch {
+          this.failedAt.set(c, Date.now());
+        }
       }),
     );
   }

@@ -141,11 +141,39 @@ export function groupKeys(keys: string[]): Array<{ id: SymGroup; label: string; 
   return out;
 }
 
-/* ---- urutan tabel watchlist laptop (F6): hanya urutan TAMPILAN, daftar tersimpan tidak berubah ---- */
-export type SortCol = 'sym' | 'last' | 'chg';
+/* ---- setelan tampilan watchlist (apo.watchui.v1): kolom, avatar, grup lipat ----
+   Pembersih yang sama dipakai load normal (watchui.ts) dan import backup. */
+export interface WatchPrefs {
+  last: boolean;
+  chg: boolean;
+  /** Kolom Vol laptop (bawaan nyala; tetap sembunyi bila panel < 300px). */
+  vol: boolean;
+  avatar: boolean;
+  group: boolean;
+  collapsed: Partial<Record<SymGroup, boolean>>;
+}
 
-/** Nilai `st.rps` yang valid: "sym+" "sym-" "last+" "last-" "chg+" "chg-" (+ = naik) atau "" (urutan daftar apa adanya). */
-export const cleanSort = (raw: unknown): string => (typeof raw === 'string' && /^(sym|last|chg)[+-]$/.test(raw) ? raw : '');
+export function cleanWatchPrefs(raw: unknown): WatchPrefs {
+  const p = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Partial<WatchPrefs>;
+  const collapsed: Partial<Record<SymGroup, boolean>> = {};
+  if (p.collapsed && typeof p.collapsed === 'object') {
+    for (const g of ['perp', 'spot'] as SymGroup[]) if (typeof p.collapsed[g] === 'boolean') collapsed[g] = p.collapsed[g];
+  }
+  return {
+    last: p.last !== false,
+    chg: p.chg !== false,
+    vol: p.vol !== false,
+    avatar: p.avatar !== false,
+    group: !!p.group,
+    collapsed,
+  };
+}
+
+/* ---- urutan tabel watchlist laptop (F6): hanya urutan TAMPILAN, daftar tersimpan tidak berubah ---- */
+export type SortCol = 'sym' | 'last' | 'chg' | 'vol';
+
+/** Nilai `st.rps` yang valid: "sym+" "sym-" "last+" "last-" "chg+" "chg-" "vol+" "vol-" (+ = naik) atau "" (urutan daftar apa adanya). */
+export const cleanSort = (raw: unknown): string => (typeof raw === 'string' && /^(sym|last|chg|vol)[+-]$/.test(raw) ? raw : '');
 
 /** Klik header kolom: kolom baru = arah pertama (simbol A-Z naik, angka turun); kolom yang sama = arah sebaliknya, lalu kembali ke urutan daftar. */
 export function nextSort(cur: string, col: SortCol): string {
@@ -156,7 +184,7 @@ export function nextSort(cur: string, col: SortCol): string {
 }
 
 /** Urutkan kunci simbol (salinan). Simbol tanpa ticker selalu di akhir (tak ikut arah); seri tetap urut semula (stabil). */
-export function sortKeys(keys: string[], sort: string, val: (k: string) => { last: number; chg: number } | undefined): string[] {
+export function sortKeys(keys: string[], sort: string, val: (k: string) => { last: number; chg: number; vol?: number } | undefined): string[] {
   const s = cleanSort(sort);
   if (!s) return keys.slice();
   const col = s.slice(0, -1) as SortCol;
@@ -168,7 +196,7 @@ export function sortKeys(keys: string[], sort: string, val: (k: string) => { las
   };
   const num = (k: string): number | null => {
     const t = val(k);
-    const v = t ? (col === 'last' ? t.last : t.chg) : NaN;
+    const v = t ? (col === 'last' ? t.last : col === 'chg' ? t.chg : t.vol ?? NaN) : NaN;
     return isFinite(v) ? v : null;
   };
   return keys.slice().sort((a, b) => {

@@ -340,7 +340,7 @@ html.lt-dragging,html.lt-dragging *{cursor:col-resize!important;-webkit-user-sel
 .wt-b{flex:none;width:var(--ctl);height:var(--ctl);border-radius:var(--r2);display:inline-flex;align-items:center;justify-content:center;color:var(--fg)}
 .wt-b.hide{display:none}
 #pg-watch.tbl .wdone{height:24px;padding:0 10px;border-radius:12px;font-size:12px;margin-right:4px}
-.wt-cols,#pg-watch.tbl .row{display:grid;grid-template-columns:minmax(0,1fr) 76px 62px;column-gap:4px;align-items:center;padding:0 10px}
+.wt-cols,#pg-watch.tbl .row{display:grid;grid-template-columns:minmax(0,1fr) 70px 60px;column-gap:4px;align-items:center;padding:0 10px}
 .wt-cols{flex:none;height:26px;border-bottom:1px solid var(--bd)}
 .wt-col{display:inline-flex;align-items:center;gap:2px;min-width:0;height:100%;font-size:11.5px;font-weight:500;color:var(--mut);white-space:nowrap}
 .wt-col.r{justify-content:flex-end}
@@ -775,9 +775,13 @@ header.top{border-bottom-color:#1c1c1c}
 /* watchlist: sembunyi kolom, grup lipat, tombol hapus hover */
 #pg-watch.hide-last .wt-col[data-col=last],#pg-watch.hide-last .wt-l,#pg-watch.hide-last .wl-p{display:none}
 #pg-watch.hide-chg .wt-col[data-col=chg],#pg-watch.hide-chg .wt-c,#pg-watch.hide-chg .wl-c{display:none}
-#pg-watch.tbl.hide-last .wt-cols,#pg-watch.tbl.hide-last .row{grid-template-columns:minmax(0,1fr) 62px}
-#pg-watch.tbl.hide-chg .wt-cols,#pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(0,1fr) 76px}
+#pg-watch.tbl.hide-last .wt-cols,#pg-watch.tbl.hide-last .row{grid-template-columns:minmax(0,1fr) 60px}
+#pg-watch.tbl.hide-chg .wt-cols,#pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(0,1fr) 70px}
 #pg-watch.tbl.hide-last.hide-chg .wt-cols,#pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(0,1fr)}
+.wstale{flex:none;padding:6px 12px;font-size:11.5px;font-weight:600;color:var(--warn,#f5a623);border-bottom:1px solid var(--bd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wstale.hide{display:none}
+#pg-watch .row.stale .wt-l,#pg-watch .row.stale .wt-c,#pg-watch .row.stale .wl-p,#pg-watch .row.stale .wl-c{opacity:.55}
+.wt-err{color:var(--dn)}
 .wgroup{display:flex;align-items:center;gap:5px;width:100%;padding:7px 12px 4px;color:var(--mut);font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:left}
 .wgroup .ico{transition:transform .15s var(--ease,ease)}
 .wgroup.shut .ico{transform:rotate(-90deg)}
@@ -1446,21 +1450,14 @@ html:not([data-layout=laptop]) .chart-wrap>.scales{right:calc(6px + env(safe-are
 .mc-grid.n13 .mc-sym,.mc-grid.n14 .mc-sym,.mc-grid.n15 .mc-sym{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Tombol back-to-default: fokus keyboard terlihat. */
 .jump:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-/* Panel parity Pravex v0.9.0 — append ke style.css.
-   Watchlist tabel laptop: kolom Symbol | Last | Chg | Chg% | Vol 24h.
-   Lebar kolom aktif diatur JS lewat --wt-cols di #pg-watch (render()),
-   jadi kombinasi toggle kolom apa pun tetap sejajar header/baris. */
-.wt-cols,#pg-watch.tbl .row{grid-template-columns:var(--wt-cols,minmax(0,1fr) 76px 64px 62px 72px)}
-#pg-watch.tbl.hide-last .wt-cols,#pg-watch.tbl.hide-last .row,
-#pg-watch.tbl.hide-chg .wt-cols,#pg-watch.tbl.hide-chg .row,
-#pg-watch.tbl.hide-chgabs .wt-cols,#pg-watch.tbl.hide-chgabs .row,
-#pg-watch.tbl.hide-vol .wt-cols,#pg-watch.tbl.hide-vol .row,
-#pg-watch.tbl.hide-last.hide-chg .wt-cols,#pg-watch.tbl.hide-last.hide-chg .row{
-  grid-template-columns:var(--wt-cols,minmax(0,1fr) 76px 64px 62px 72px)}
-#pg-watch.hide-chgabs .wt-col[data-col=chgabs],#pg-watch.hide-chgabs .wt-a{display:none}
-#pg-watch.hide-vol .wt-col[data-col=vol],#pg-watch.hide-vol .wt-v{display:none}
-.wt-a,.wt-v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
-.wt-v{color:var(--mut)}
+/* Watchlist tabel laptop: 3 kolom nyata JS Symbol | Last | Chg% (audit D3 2026-12-26).
+   Strata lama 5 trek (ChgAbs/Vol) diparkir: kolom itu belum ada di JS dan menunggu
+   keputusan Leo; jangan jadikan CSS yatim sebagai spec. Last 70 + Chg% 60 agar
+   Perub% ekstrem (+12,34% / -45,67%) tampil penuh, bukan terpotong. */
+.wt-cols,#pg-watch.tbl .row{grid-template-columns:minmax(0,1fr) 70px 60px}
+#pg-watch.tbl.hide-last .wt-cols,#pg-watch.tbl.hide-last .row{grid-template-columns:minmax(0,1fr) 60px}
+#pg-watch.tbl.hide-chg .wt-cols,#pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(0,1fr) 70px}
+#pg-watch.tbl.hide-last.hide-chg .wt-cols,#pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(0,1fr)}
 #pg-watch.tbl .wedit{grid-column:2/-1}
 /* Drawing paritas Pravex tahap 2 — snippet CSS tambahan.
    Mode kursor Dot: kursor native disembunyikan, titik overlay canvas
@@ -1766,23 +1763,19 @@ html[data-layout=laptop] .wt-title{
   font-size:14px; font-weight:600; color:var(--fg);
 }
 html[data-layout=laptop] .wt-b{width:var(--ctl); height:var(--ctl); border-radius:6px; color:var(--fg)}
-/* Kolom: lebar JS (--wt-cols inline, total tetap 274px) tidak muat di panel 300
-   bersama simbol; template langsung di bawah lebih ramping dan menang
-   spesifisitas atas strata --wt-cols. Kombinasi sembunyi satu kolom dinyatakan;
-   sembunyi >1 kolom: trek bergeser tetapi header/baris tetap sejajar. */
+/* Kolom 3 trek Symbol | Last | Chg% (audit D3): Last 70 + Chg% 60, simbol sisa
+   panel (260/305/325px) cukup untuk nama + label sumber .wt-x. */
 html[data-layout=laptop] .wt-cols,
 html[data-layout=laptop] #pg-watch.tbl .row{
-  grid-template-columns:minmax(0,1fr) 66px 54px 52px 60px;
-  column-gap:4px; padding:0 12px 0 16px;
+  grid-template-columns:minmax(0,1fr) 70px 60px;
+  column-gap:3px; padding:0 8px 0 10px;
 }
 html[data-layout=laptop] #pg-watch.tbl.hide-last .wt-cols,
-html[data-layout=laptop] #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(0,1fr) 54px 52px 60px}
-html[data-layout=laptop] #pg-watch.tbl.hide-chgabs .wt-cols,
-html[data-layout=laptop] #pg-watch.tbl.hide-chgabs .row{grid-template-columns:minmax(0,1fr) 66px 52px 60px}
+html[data-layout=laptop] #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(0,1fr) 60px}
 html[data-layout=laptop] #pg-watch.tbl.hide-chg .wt-cols,
-html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(0,1fr) 66px 54px 60px}
-html[data-layout=laptop] #pg-watch.tbl.hide-vol .wt-cols,
-html[data-layout=laptop] #pg-watch.tbl.hide-vol .row{grid-template-columns:minmax(0,1fr) 66px 54px 52px}
+html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(0,1fr) 70px}
+html[data-layout=laptop] #pg-watch.tbl.hide-last.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(0,1fr)}
 html[data-layout=laptop] .wt-cols{height:28px; border-bottom:1px solid var(--bd)}
 html[data-layout=laptop] .wt-col{font-size:12px; font-weight:500; color:var(--mut)}
 html[data-layout=laptop] .wt-col.on{color:var(--fg)}
@@ -1791,11 +1784,9 @@ html[data-layout=laptop] #pg-watch.tbl .row{
 }
 html[data-layout=laptop] #pg-watch.tbl .row.sel{background:var(--sel)}
 html[data-layout=laptop] .wt-s b{font-size:13px; font-weight:600; color:var(--fg)}
-html[data-layout=laptop] .wt-x{font-size:11px; color:var(--mut)}
+html[data-layout=laptop] .wt-x{font-size:10px; color:var(--mut)}
 html[data-layout=laptop] .wt-l,
-html[data-layout=laptop] .wt-c,
-html[data-layout=laptop] .wt-a{color:var(--fg)}
-html[data-layout=laptop] .wt-v{color:var(--mut)}
+html[data-layout=laptop] .wt-c{color:var(--fg)}
 html[data-layout=laptop] .wgroup{
   padding:8px 16px 4px; font-size:11px; font-weight:600;
   letter-spacing:.04em; text-transform:uppercase; color:var(--mut);
@@ -2160,34 +2151,31 @@ html:not([data-layout=laptop]) .tool,
 html:not([data-layout=laptop]) .tf,
 html:not([data-layout=laptop]) .btm .tool{border-radius:var(--r3)}
 
-/* --- 3. watchlist: label simbol tidak terpotong.
-   Trek simbol minmax(80px,1fr) (dulu minmax(0,1fr) menyusut s.d. +-24px),
-   angka 60/48/46/50 (dulu 66/54/52/60), panel min 340px, chevron kolom
-   non-aktif tidak makan ruang. Selector sama kuat dengan strata watchlist
-   laptop lama + lebih akhir = menang; kombinasi sembunyi 1 kolom dinyatakan. --- */
-html[data-layout=laptop] .lt-right{min-width:min(340px,44vw)}
+/* --- 3. watchlist: label simbol + sumber tidak terpotong (audit D3, 3 trek).
+   Trek simbol minmax(80px,1fr), Last 70, Chg% 60: di panel minimum 260px
+   simbol dapat +-100px (nama + .wt-x), Perub% ekstrem tampil penuh.
+   min-width panel efektif diatur reverse-ui.css (260px). --- */
 html[data-layout=laptop] .wt-cols,
 html[data-layout=laptop] #pg-watch.tbl .row{
-  grid-template-columns:minmax(80px,1fr) 60px 48px 46px 50px;
-  column-gap:3px;padding:0 10px 0 12px;
+  grid-template-columns:minmax(80px,1fr) 70px 60px;
+  column-gap:3px;padding:0 8px 0 10px;
 }
 html[data-layout=laptop] #pg-watch.tbl.hide-last .wt-cols,
-html[data-layout=laptop] #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(80px,1fr) 48px 46px 50px}
-html[data-layout=laptop] #pg-watch.tbl.hide-chgabs .wt-cols,
-html[data-layout=laptop] #pg-watch.tbl.hide-chgabs .row{grid-template-columns:minmax(80px,1fr) 60px 46px 50px}
+html[data-layout=laptop] #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(80px,1fr) 60px}
 html[data-layout=laptop] #pg-watch.tbl.hide-chg .wt-cols,
-html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(80px,1fr) 60px 48px 50px}
-html[data-layout=laptop] #pg-watch.tbl.hide-vol .wt-cols,
-html[data-layout=laptop] #pg-watch.tbl.hide-vol .row{grid-template-columns:minmax(80px,1fr) 60px 48px 46px}
-html[data-layout=laptop] .wt-s b{font-size:12.5px;letter-spacing:-.01em}
+html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(80px,1fr) 70px}
+html[data-layout=laptop] #pg-watch.tbl.hide-last.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(80px,1fr)}
+html[data-layout=laptop] .wt-s{gap:4px}
+html[data-layout=laptop] .wt-s b{font-size:12px;letter-spacing:-.01em}
 .wt-col:not(.on) .ico{display:none}
 
 /* --- 4. declutter landscape sentuh pendek (HP landscape mode laptop;
    viewport diskala width=1280 -> tinggi CSS +-576-592px, ambang 700px
    tidak menyentuh tablet landscape). Sekunder header/rail disembunyikan,
    tetap terjangkau lewat palette; target sentuh header dinaikkan 44px
-   (rb/fi/sb sudah 44px coarse dari basis); kolom Vol watchlist
-   disembunyikan agar simbol muat di panel 300px. --- */
+   (rb/fi/sb sudah 44px coarse dari basis); watchlist tetap 3 trek
+   Symbol|Last|Chg% agar simbol + sumber muat di panel 300px. --- */
 @media (pointer:coarse) and (max-height:700px){
   html[data-layout=laptop] .lt-top{height:auto;min-height:48px;gap:2px}
   html[data-layout=laptop] .lt-top .lb-sec{display:none}
@@ -2199,16 +2187,12 @@ html[data-layout=laptop] .wt-s b{font-size:12.5px;letter-spacing:-.01em}
   html[data-layout=laptop] .lt-rail{gap:4px}
   html[data-layout=laptop] .wt-b{width:44px;height:44px}
   html[data-layout=laptop] .lt-right{min-width:min(300px,44vw)}
-  html[data-layout=laptop] #pg-watch .wt-col[data-col=vol],
-  html[data-layout=laptop] #pg-watch .wt-v{display:none}
   html[data-layout=laptop] .wt-cols,
-  html[data-layout=laptop] #pg-watch.tbl .row{grid-template-columns:minmax(80px,1fr) 60px 48px 46px}
+  html[data-layout=laptop] #pg-watch.tbl .row{grid-template-columns:minmax(80px,1fr) 70px 60px}
   html[data-layout=laptop] #pg-watch.tbl.hide-last .wt-cols,
-  html[data-layout=laptop] #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(80px,1fr) 48px 46px}
-  html[data-layout=laptop] #pg-watch.tbl.hide-chgabs .wt-cols,
-  html[data-layout=laptop] #pg-watch.tbl.hide-chgabs .row{grid-template-columns:minmax(80px,1fr) 60px 46px}
+  html[data-layout=laptop] #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(80px,1fr) 60px}
   html[data-layout=laptop] #pg-watch.tbl.hide-chg .wt-cols,
-  html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(80px,1fr) 60px 48px}
+  html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(80px,1fr) 70px}
 }
 
 /* ===== v1.3.0 area menu+tema =====
@@ -2277,22 +2261,17 @@ html[data-layout=laptop] .lt-clock{min-height:40px}
      chevron/semua timeframe); TF aktif selalu tampil. */
   html[data-layout=laptop] .lt-tfs button[data-tf="5m"]:not(.on),
   html[data-layout=laptop] .lt-tfs button[data-tf="15m"]:not(.on){display:none}
-  /* Watchlist: prioritas Simbol | Terakhir | Perub% terbaca utuh;
-     Perub absolut + Vol disembunyikan di sini saja (tidak dihapus,
-     kembali di layar lebih tinggi / lewat pengaturan kolom). */
-  html[data-layout=laptop] #pg-watch .wt-col[data-col=chgabs],
-  html[data-layout=laptop] #pg-watch .wt-a,
-  html[data-layout=laptop] #pg-watch .wt-col[data-col=vol],
-  html[data-layout=laptop] #pg-watch .wt-v{display:none}
+  /* Watchlist 3 trek Symbol | Last | Chg% (audit D3): Last 70 + Chg% 60
+     sama seperti strata utama, Perub% ekstrem tampil penuh. */
   html[data-layout=laptop] #pg-watch.tbl .wt-cols,
   html[data-layout=laptop] #pg-watch.tbl .row{
-    grid-template-columns:minmax(92px,1fr) 74px 58px;column-gap:6px}
+    grid-template-columns:minmax(92px,1fr) 70px 60px;column-gap:6px}
   html[data-layout=laptop] #pg-watch.tbl.hide-last .wt-cols,
   html[data-layout=laptop] #pg-watch.tbl.hide-last .row{
-    grid-template-columns:minmax(92px,1fr) 58px}
+    grid-template-columns:minmax(92px,1fr) 60px}
   html[data-layout=laptop] #pg-watch.tbl.hide-chg .wt-cols,
   html[data-layout=laptop] #pg-watch.tbl.hide-chg .row{
-    grid-template-columns:minmax(92px,1fr) 74px}
+    grid-template-columns:minmax(92px,1fr) 70px}
   html[data-layout=laptop] .wt-col{font-size:12px}
 }
 
@@ -3309,3 +3288,67 @@ html .legend .lg-title{line-height:20px!important;font-size:15px!important}
 /* v49: strip portrait162 laptop155, title line18. */
 html:not([data-layout=laptop]) .scales{width:162px!important;min-width:162px!important}
 html .legend .lg-title{line-height:18px!important}
+
+/* Kolom Vol watchlist laptop (panel >=300px, kelas .show-vol dari watchui.ts):
+   urutan Simbol | Terakhir | Perub% | Vol, trek Vol 56 / Perub% 60 / Terakhir 68.
+   Tanpa .show-vol (panel 260 / toggle mati) grid kembali persis 3 kolom lama. */
+#pg-watch .wt-col[data-col=vol],#pg-watch .wt-v{display:none}
+#pg-watch.show-vol .wt-col[data-col=vol]{display:inline-flex}
+#pg-watch.show-vol .wt-v{display:block;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--fg)}
+html[data-layout=laptop] #pg-watch.tbl.show-vol .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.show-vol .row{grid-template-columns:minmax(0,1fr) 68px 60px 56px;column-gap:4px}
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-last .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-last .row{grid-template-columns:minmax(0,1fr) 60px 56px}
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-chg .row{grid-template-columns:minmax(0,1fr) 68px 56px}
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-last.hide-chg .wt-cols,
+html[data-layout=laptop] #pg-watch.tbl.show-vol.hide-last.hide-chg .row{grid-template-columns:minmax(0,1fr) 56px}
+#pg-watch .row.stale .wt-v{opacity:.55}
+/* Tombol hapus hover (.wt-del, right:4 w22) menimpa tepi kanan sel Vol
+   (terukur overlap 18px, padding-right baris 8px): saat hover/fokus baris
+   Vol, cadangan padding-right 34px menggeser sel Vol ke kiri tombol
+   (tepi kanan Vol 8px sebelum tombol), z-index tombol di atas sel.
+   Sentuh (pointer:coarse, .wt-del 32px selalu tampil): cadangan permanen
+   44px di baris + header agar sejajar dan Vol tidak tertutup. */
+html[data-layout=laptop] #pg-watch.tbl.show-vol .row:hover,
+html[data-layout=laptop] #pg-watch.tbl.show-vol .row:focus-within{padding-right:34px}
+html[data-layout=laptop] #pg-watch.tbl.show-vol .row .wt-del{z-index:2}
+@media (pointer:coarse){
+  html[data-layout=laptop] #pg-watch.tbl.show-vol .wt-cols,
+  html[data-layout=laptop] #pg-watch.tbl.show-vol .row{padding-right:44px}
+}
+
+/* Layar Backup & restore */
+.bk-h{margin:16px 0 6px;font-size:14px}
+.bk-list{margin:8px 0;padding-left:18px;line-height:1.55}
+.bk-warn{color:var(--warn,#f5a623)}
+.bk-status{min-height:20px;margin-top:10px;font-weight:600}
+.bk-btns{justify-content:flex-start;flex-wrap:wrap}
+.bk-file{margin:8px 0}
+.bk-ta{margin-top:8px;resize:vertical}
+/* Vol sembunyi (panel <300 / toggle mati): pengaman 3 trek lama persis,
+   mengalahkan strata grid lain (antisipasi :has reverse-ui.css sudah dihapus). */
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol) .wt-cols,
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol) .row{grid-template-columns:minmax(80px,1fr) 70px 60px}
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-last .wt-cols,
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-last .row{grid-template-columns:minmax(80px,1fr) 60px}
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-chg .wt-cols,
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-chg .row{grid-template-columns:minmax(80px,1fr) 70px}
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-last.hide-chg .wt-cols,
+html[data-layout=laptop] body #pg-watch.tbl:not(.show-vol).hide-last.hide-chg .row{grid-template-columns:minmax(80px,1fr)}
+/* Breakpoint Vol seketika mengikuti lebar panel (container query), tidak menunggu
+   ResizeObserver JS satu frame: panel <300px selalu 3 kolom walau kelas telat.
+   Lebar container (content-box .lt-right) terukur = lebar panel setelan - 4px,
+   jadi ambang container 295.98px = panel 300px. */
+.lt-right{container-type:inline-size}
+@container (max-width:295.98px){
+  #pg-watch .wt-col[data-col=vol],#pg-watch .wt-v{display:none!important}
+  html[data-layout=laptop] body #pg-watch.tbl .wt-cols,
+  html[data-layout=laptop] body #pg-watch.tbl .row{grid-template-columns:minmax(80px,1fr) 70px 60px!important}
+  html[data-layout=laptop] body #pg-watch.tbl.hide-last .wt-cols,
+  html[data-layout=laptop] body #pg-watch.tbl.hide-last .row{grid-template-columns:minmax(80px,1fr) 60px!important}
+  html[data-layout=laptop] body #pg-watch.tbl.hide-chg .wt-cols,
+  html[data-layout=laptop] body #pg-watch.tbl.hide-chg .row{grid-template-columns:minmax(80px,1fr) 70px!important}
+  html[data-layout=laptop] body #pg-watch.tbl.hide-last.hide-chg .wt-cols,
+  html[data-layout=laptop] body #pg-watch.tbl.hide-last.hide-chg .row{grid-template-columns:minmax(80px,1fr)!important}
+}

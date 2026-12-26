@@ -17,7 +17,7 @@ import type { LayoutMode } from './layout';
 import type { FeedStatus } from './feed';
 import { activeSyms } from './lists';
 import { Markets, TickerStore, catOf } from './market';
-import { DEFAULTS, cacheGet, cacheSet, loadState, saveState } from './store';
+import { DEFAULTS, cacheGet, cacheSet, loadState, saveState, stateNotice } from './store';
 import type { IndCfg, IndKey } from './indicators';
 import { IND_KEYS } from './indicators';
 import { IND_META, evalScript, metaOf, paramsOf } from './ind2';
@@ -33,7 +33,7 @@ import { autoDecimals, avatar, decimalsOf, fmtNum, fmtPct, h, setNumFmt, clockTe
 import { WatchPage } from './watchui';
 import { initI18n } from './i18n';
 
-const VERSION = '0.7.0';
+const VERSION = '1.6.0';
 const st = loadState();
 if (!tfById(st.tf)) st.tf = DEFAULTS.tf;
 if (!parseKey(st.symbol)) st.symbol = DEFAULTS.symbol;
@@ -41,7 +41,13 @@ if (!CHART_TYPES.some(t => t.id === st.type)) st.type = 'candles';
 
 setNumFmt(st.numfmt);
 initI18n(st.lang);
-const save = () => saveState(st);
+let saveWarnAt = 0;
+const save = (): void => {
+  if (!saveState(st) && Date.now() - saveWarnAt > 10000) {
+    saveWarnAt = Date.now();
+    toast('Perubahan tidak bisa disimpan (penyimpanan penuh/diblokir)');
+  }
+};
 const markets = new Markets();
 const tickers = new TickerStore();
 const feed = new Feed();
@@ -127,7 +133,10 @@ const redoBtn = h('button', { class: 'tool', 'aria-label': 'Redo last change', d
 const fsBtnBtm = h('button', { class: 'tool', 'aria-label': 'Toggle fullscreen', onClick: () => toggleFs() }, ico('full', 25, 2.2));
 const strip = h('div', { class: 'wheel strip' });
 const tfw = h('div', { class: 'wheel tfw' });
-const shareBtm = h('button', { class: 'tool', 'aria-label': 'Download chart', onClick: () => void downloadChart() }, ico('download', 22, 2));
+// Tombol terakhir toolbar bawah = Bagikan seperti acuan HP (spec
+// ui-spec-hp-acuan.md: ... layar penuh, bagikan); unduh tetap ada di header
+// kanan + baris "Simpan gambar grafik" di menu bagikan ini.
+const shareBtm = h('button', { class: 'tool', 'aria-label': 'Share', onClick: () => openShare() }, ico('share', 22, 2));
 const sep = () => h('span', { class: 'bsep' });
 const btmBar = h('div', { class: 'btm' }, strip, tfw, drawBtn, fxBtn, moreBtn, sep(), undoBtn, redoBtn, fsBtnBtm, sep(), shareBtm);
 const chartEl = h('div', { class: 'chart' });
@@ -187,10 +196,10 @@ const pgMenu = h(
 const exploreBody = h('div', { class: 'settings' });
 const pgExplore = h('section', { class: 'page', id: 'pg-explore' }, h('header', { class: 'top' }, h('b', { class: 'title' }, 'Explore')), exploreBody);
 const journalBody = h('div', { class: 'settings' });
-const pgJournal = h('section', { class: 'page', id: 'pg-journal' }, h('header', { class: 'top' }, h('b', { class: 'title' }, 'Journal')), journalBody);
+const pgJournal = h('section', { class: 'page', id: 'pg-journal' }, h('header', { class: 'top' }, h('b', { class: 'title' }, 'Community')), journalBody);
 const navBtn = (id: 'chart' | 'watch' | 'menu' | 'explore' | 'journal', label: string, icon: string) =>
-  h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => showPage(id) }, ico(icon, 24, 2), h('span', null, label));
-const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'tvwatch'), navBtn('chart', 'Chart', 'tvchart'), navBtn('explore', 'Explore', 'search'), navBtn('journal', 'Journal', 'note'), navBtn('menu', 'Profile', 'menu'));
+  h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => showPage(id) }, ico(icon, 24, 2), h('span', label === 'Chart' ? { 'data-noi18n': '' } : null, label));
+const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'tvwatch'), navBtn('chart', 'Chart', 'tvchart'), navBtn('explore', 'Explore', 'search'), navBtn('journal', 'Community', 'note'), navBtn('menu', 'Profile', 'menu'));
 
 app.append(pgChart, pgWatch, pgExplore, pgJournal, pgMenu, nav);
 
@@ -208,6 +217,8 @@ const view = new ChartView(chartEl, legendEl, {
   candle: st.candle,
 });
 view.setPrefs(st.prefs);
+// Sumbu harga: laptop lantai 70px (spec Pravex 68-72), HP otomatis (60 terukur).
+view.setAxisMin(layoutMode() === 'laptop' ? 70 : 0);
 view.setGrid(st.grid);
 if (st.tzName) view.setTzName(st.tzName);
 
@@ -380,6 +391,27 @@ function placeBar(): void {
     bar.style.top = '';
     return;
   }
+  /* Migrasi posisi era tray horizontal (tanpa v) ke rail vertikal HP:
+     tray lama selebar layar, jadi pecahan x hanya menggeser belasan px dan
+     tidak bermakna untuk rail 44px — memetakannya apa adanya menaruh rail
+     di tengah chart (x=0,5 -> x184) menelan pan/pilihan/seret garis.
+     Parkir di kolom sebelum sumbu harga seperti acuan (spec
+     ui-spec-hp-acuan.md: rail x79-87%, sumbu harga x88-100%): tepi kanan
+     rail berhenti 2px sebelum strip sumbu, jadi label harga tidak tertutup
+     (keputusan Leo 2026-12-26; sebelumnya parkir tepi kanan menutupi strip).
+     Lebar sumbu asli dari view.axisW() (fallback 74px = render terukur
+     412px bila chart belum ter-layout), pecahan y dipertahankan (parkir
+     bawah tetap bawah). Posisi v=2 hasil seretan pengguna dihormati apa
+     adanya, termasuk bila sengaja diparkir di tengah/tepi — tidak direset.
+     Bentuk horizontal (landscape >600px) tidak dimigrasi: di sana posisi
+     lama masih sah. */
+  if (st.dbar.v !== 2 && bh > bw) {
+    const ax = view.axisW();
+    const axis = ax > 0 && isFinite(ax) ? ax : 74;
+    const left = Math.max(0, W - axis - bw - 2);
+    st.dbar = { x: W > bw ? Math.min(1, left / (W - bw)) : 0, y: st.dbar.y, v: 2 };
+    save();
+  }
   bar.style.left = Math.round(st.dbar.x * Math.max(0, W - bw)) + 'px';
   bar.style.top = Math.round(st.dbar.y * Math.max(0, H - bh)) + 'px';
 }
@@ -398,7 +430,9 @@ function placeBar(): void {
     const W = w.width - bar.offsetWidth, H = w.height - bar.offsetHeight;
     const x = Math.min(Math.max(0, e.clientX - drag.dx - w.left), Math.max(0, W));
     const y = Math.min(Math.max(0, e.clientY - drag.dy - w.top), Math.max(0, H));
-    st.dbar = { x: W > 0 ? x / W : 0, y: H > 0 ? y / H : 0 };
+    /* v=2 hanya bila diseret dalam bentuk rail vertikal; seretan tray
+       horizontal (landscape) tetap era lama agar dimigrasi saat portrait. */
+    st.dbar = { x: W > 0 ? x / W : 0, y: H > 0 ? y / H : 0, ...(bar.offsetHeight > bar.offsetWidth ? { v: 2 } : {}) };
     bar.style.left = Math.round(x) + 'px';
     bar.style.top = Math.round(y) + 'px';
   });
@@ -861,14 +895,31 @@ function openLayout(): void {
 function updateHeader(): void {
   const perp = market.type === 'perp';
   const title = perp ? `${market.id} Perpetual Contract` : market.quote ? `${market.base} / ${market.quote}` : market.id;
-  // HP: nama pendek tebal + subjudul kecil (jenis kontrak + bursa) supaya tidak terpotong di layar sempit;
-  // laptop: .tvshort (BTCUSDT.P) di toolbar. Judul lengkap tetap di aria-label.
+  /* Format judul acuan HP (docs/ui-spec-hp-acuan.md): "SIMBOL.P · SIMBOL
+     Perpetual Contract" + ikon bursa. ".P" ditambah CSS .tvmain.perp::after
+     (reverse-ui.css, kelas perp hanya untuk perpetual agar judul spot
+     "BTC / USDT" tidak kena ".P"); segmen base di subjudul; bursa badge
+     sendiri (bukan logo bursa) dengan nama penuh di title/aria-label,
+     menggantikan teks "· BYBIT" yang membuat judul nabrak tombol kanan
+     begitu segmen base ditambah (terukur berakhir x301 dari batas x330).
+     Laptop: .tvshort (BTCUSDT.P) di toolbar, tvname disembunyikan CSS. */
   const main = perp || !market.quote ? market.id : `${market.base} / ${market.quote}`;
-  const sub = perp ? 'Perpetual Contract' : 'Spot';
+  const badge = h('span', {
+    class: 'tvsub-x',
+    title: EX_NAME[market.ex],
+    'aria-hidden': 'true',
+    // Badge ringkas: judul BTC natural ±9px lebih lebar dari ruang header
+    // 412px; badge lebar membuat main+sub kena ellipsis (terukur screenshot).
+    style: { display: 'inline-flex', marginLeft: '4px', padding: '0 3px', border: '1px solid currentColor', borderRadius: '3px', fontSize: '8px', fontWeight: '700', lineHeight: '1.35', verticalAlign: '2px', opacity: '0.85' },
+  }, { bybit: 'BY', bitget: 'BG', binance: 'BN', okx: 'OK' }[market.ex]);
   symBtn.setAttribute('aria-label', `${title} · ${EX_NAME[market.ex]}`);
   symBtn.replaceChildren(
     avatar(market.base || market.id, 18),
-    h('span', { class: 'tvname' }, h('span', { class: 'tvmain' }, main), h('span', { class: 'tvsub' }, h('span', null, sub), h('span', { class: 'tvsub-x' }, ` · ${EX_NAME[market.ex]}`))),
+    h('span', { class: 'tvname' },
+      h('span', { class: 'tvmain' + (perp ? ' perp' : '') }, main),
+      h('span', { class: 'tvsub' },
+        ...(perp ? [h('span', null, `${market.base || market.id} `), h('span', null, 'Perpetual Contract')] : [h('span', null, 'Spot')]),
+        badge)),
     h('span', { class: 'tvshort' }, nameOf(market)),
   );
 }
@@ -981,7 +1032,8 @@ async function renderExplore(): Promise<void> {
     if (!m) continue;
     const dk = `${m.base}:${m.type}`;
     const cur = best.get(dk);
-    if (!cur || t.vol > cur.t.vol) best.set(dk, { k, t });
+    // vol = notional ≈USDT (NaN bila tidak diketahui): NaN tidak pernah menang dari angka nyata.
+    if (!cur || (isFinite(t.vol) && !(t.vol <= cur.t.vol))) best.set(dk, { k, t });
   }
   const rows = [...best.values()];
   const mk = (title: string, list: typeof rows) => h('div', null, h('div', { class: 'cs-head' }, title),
@@ -999,7 +1051,7 @@ async function renderExplore(): Promise<void> {
 function renderJournalPage(): void {
   let notes = loadJournal();
   const ta = h('textarea', { class: 'txt-in journal-in', rows: '3', placeholder: 'Write a trade note…' }) as HTMLTextAreaElement;
-  journalBody.replaceChildren(ta, h('button', { class: 'btn pri', onClick: () => {
+  journalBody.replaceChildren(h('div', { class: 'empty' }, 'Local notes on this device. No account or public feed.'), ta, h('button', { class: 'btn pri', onClick: () => {
     const text = ta.value.trim(); if (!text) return;
     notes.unshift({ t: Date.now(), sym: keyOf(market), text });
     try { localStorage.setItem('apo.journal.v1', JSON.stringify(notes.slice(0, 200))); } catch { /* penuh */ }
@@ -1115,6 +1167,7 @@ function setRp(on: boolean): void {
 function applyLayoutMode(m: LayoutMode): void {
   const lap = m === 'laptop';
   draw.alwaysOn = lap;
+  view.setAxisMin(lap ? 70 : 0); // lantai sumbu laptop 68-72 spec Pravex; HP otomatis 60
   if (lap) {
     if (page === 'watch') page = 'chart'; // halaman Watchlist HP tidak ada di laptop (panel kanan)
     watchPage.setTable(true); // F6: panel kanan = tabel Simbol | Terakhir | Perub%
@@ -1125,7 +1178,13 @@ function applyLayoutMode(m: LayoutMode): void {
     // di HP tidak ada tombol kunci/sembunyikan: kembalikan; tray tertutup berarti tidak ada alat aktif
     draw.setLock(false);
     draw.setHide(false);
-    if (draw.tray.classList.contains('hide')) draw.reset();
+    /* Rail selalu tampil di HP portrait seperti acuan (spec
+       ui-spec-hp-acuan.md: rail x79-87% y14-72% saat chart diam):
+       terbuka sejak awal / saat kembali dari laptop, di kolom sebelum
+       sumbu harga. Pensil + Back tetap bisa menutupnya (escape buat pan
+       bebas); landscape >600px tray horizontal tidak dipaksa terbuka. */
+    if (window.innerWidth <= 600 && draw.tray.classList.contains('hide')) toggleDraw();
+    else if (draw.tray.classList.contains('hide')) draw.reset();
   }
   applyLegend();
   showPage(page);
@@ -1783,6 +1842,7 @@ updateHeader();
 uiReady = true;
 applyLayoutMode(layoutMode());
 showPage('chart');
+if (stateNotice) toast(stateNotice, 6000);
 void feed.open(market, tf);
 
 void markets

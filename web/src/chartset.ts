@@ -9,8 +9,10 @@ export const PREF_DEF = {
   title: true, ohlc: true, indv: true, lgBg: 0,
   lastLbl: true, lastLine: true, align: true,
   bg: '', gridV: true, gridH: true, gridC: '', cross: '', text: '', mark: false,
-  top: 10, bottom: 20, right: 6,
-  grad: false, sep: '', line: '', crossStyle: 3, fs: 14, prec: 0, gridHC: '',
+  // right/fs bawaan acuan HP (docs/ui-spec-hp-acuan.md): margin kanan 3 bar,
+  // font sumbu 11 -> lebar sumbu harga BTC terukur 60px (fs14 lama = 74px).
+  top: 10, bottom: 20, right: 3,
+  grad: false, sep: '', line: '', crossStyle: 3, fs: 11, prec: 0, gridHC: '',
   // Baris status
   stLogo: true, stInterval: true, stEx: true, stChg: true, lgVol: true,
   indTitle: true, indArgs: true, indVal: true,
@@ -25,7 +27,8 @@ export const PREF_DEF = {
   // Peristiwa
   dayMark: false, weekMark: false,
 };
-export type Prefs = typeof PREF_DEF;
+/** pv = versi migrasi pref (bukan setelan pengguna, tidak ada di panel). */
+export type Prefs = typeof PREF_DEF & { pv?: number };
 const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 
 export function cleanPrefs(v: unknown): Prefs {
@@ -37,6 +40,17 @@ export function cleanPrefs(v: unknown): Prefs {
     const R: Record<string, number> = { dateFmt: 3, timeFmt: 2, scaleSide: 1, crossStyle: 3, prec: 7 };
     o[k] = typeof x === 'number' && isFinite(x) ? Math.min(R[k] ?? 40, Math.max(0, Math.round(x))) : x;
   }
+  /* Migrasi sekali (pv<2, keputusan Leo 2026-12-26: sumbu/spacing rapat ala
+     acuan): hanya nilai BAWAAAN LAMA yang diganti (fs14 -> 11, right10 -> 3);
+     pilihan pengguna lain (fs12, right6, dst) utuh. Sesudah pv=2 tersimpan,
+     pengguna bebas memilih fs14/right10 lagi dan pilihan itu dihormati.
+     pv sengaja tidak di PREF_DEF: hanya pref tersimpan lama yang dimigrasi;
+     bawaan segar store.ts sudah right=3/fs11. */
+  if ((v as Record<string, unknown> | null)?.pv !== 2) {
+    if (o.fs === 14) o.fs = 11;
+    if (o.right === 10) o.right = 3;
+  }
+  o.pv = 2;
   return o as Prefs;
 }
 
@@ -219,7 +233,7 @@ export function chartSettingsBody(env: SetEnv): HTMLElement {
     root.replaceChildren(
       h('div', { class: 'cs-body' }, nav, main),
       h('div', { class: 'cs-foot' },
-        btn('Bawaan', 'cs-btn', () => (env.setPrefs({ ...PREF_DEF }), env.setCandle({ ...CANDLE_DEF }), render())),
+        btn('Bawaan', 'cs-btn', () => (env.setPrefs({ ...PREF_DEF, pv: 2 }), env.setCandle({ ...CANDLE_DEF }), render())),
         h('i'), btn('Batal', 'cs-btn', () => env.done(false)), btn('Ok', 'cs-btn ok', () => env.done(true))),
     );
     main.scrollTop = y;

@@ -46,8 +46,10 @@ export interface State {
   prefs: Prefs;
   /** Versi tampilan bawaan; naikkan untuk menerapkan sekali ke data lama. */
   look: number;
-  /** Posisi toolbar gambar melayang (mode HP), pecahan 0..1 dari area chart; null = bawaan. */
-  dbar: { x: number; y: number } | null;
+  /** Posisi toolbar gambar melayang (mode HP), pecahan 0..1 dari area chart; null = bawaan.
+   *  v=2: posisi dipilih saat bentuk rail vertikal; tanpa v = era tray horizontal
+   *  (pecahan x-nya tidak bermakna untuk rail, dimigrasi placeBar di main.ts). */
+  dbar: { x: number; y: number; v?: number } | null;
   /** Legend OHLC dilipat (mode HP). */
   lgOff: boolean;
   /** Panel kanan mode laptop terbuka (F5; tombol di rail kanan, F6). */
@@ -56,7 +58,7 @@ export interface State {
   rpTab: 'watch' | 'tree' | 'alerts' | 'paper' | 'support' | 'script' | 'backtest' | 'notify';
   /** Lebar panel kanan laptop dalam px (F6: diseret lewat splitter; dijepit RP_MIN..RP_MAX). */
   rpw: number;
-  /** Urutan tabel watchlist laptop (F6): "sym+" | "sym-" | "last+" | "last-" | "chg+" | "chg-" | "" (urutan daftar). */
+  /** Urutan tabel watchlist laptop (F6): "sym+" | "sym-" | "last+" | "last-" | "chg+" | "chg-" | "vol+" | "vol-" | "" (urutan daftar). */
   rps: string;
 }
 
@@ -94,7 +96,7 @@ export const DEFAULTS: State = {
   cd: true,
   zoom: 100,
   candle: CANDLE_REF,
-  prefs: { ...PREF_DEF, prev: true, ohlc: false, stChg: false, lgVol: false, top: 8, bottom: 8, right: 10 },
+  prefs: { ...PREF_DEF, prev: true, ohlc: false, stChg: false, lgVol: false, top: 8, bottom: 8, right: 3 },
   look: 2,
   dbar: null,
   lgOff: true,
@@ -104,7 +106,8 @@ export const DEFAULTS: State = {
   rps: '',
 };
 
-const KEY = 'apo.state.v1';
+export const STATE_KEY = 'apo.state.v1';
+const KEY = STATE_KEY;
 
 /** Tampilan sesuai setelan TradingView milik user (screenshot 2026-12-22). */
 function applyLook(o: State): void {
@@ -117,18 +120,44 @@ function applyLook(o: State): void {
   o.vol = false;
   o.grid = true;
   o.favTf = ['5m', '15m', '1h', '4h', '12h', '1D', '2D'];
-  o.prefs = { ...o.prefs, prev: true, ohlc: false, stChg: false, lgVol: false, bg: '', text: '', cross: '', gridC: '', gridHC: '', top: 8, bottom: 8, right: 10 };
+  // right tidak ditimpa: cleanPrefs sudah memigrasi bawaan lama right10 -> 3
+  // (pv, chartset.ts) dan pilihan custom pengguna harus tetap utuh.
+  o.prefs = { ...o.prefs, prev: true, ohlc: false, stChg: false, lgVol: false, bg: '', text: '', cross: '', gridC: '', gridHC: '', top: 8, bottom: 8 };
 }
 
-export function loadState(): State {
+/** Pesan jujur soal data rusak saat load (ditampilkan main.ts sebagai toast); null = sehat. */
+export let stateNotice: string | null = null;
+
+/** Salin state mentah yang rusak ke kunci karantina baru (tidak menimpa kunci lama).
+ *  Salinan identik yang sudah ada dipakai ulang agar boot berulang tidak menumpuk. */
+function quarantine(raw: string): boolean {
   try {
-    const j = JSON.parse(localStorage.getItem(KEY) || '{}');
-    const o: State = { ...DEFAULTS, ...j };
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('apo.state.corrupt.') && localStorage.getItem(k) === raw) return true;
+    }
+    localStorage.setItem('apo.state.corrupt.' + Date.now(), raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Pembersih state yang sama untuk load normal dan import backup: field tak dikenal
+ * dibuang, nilai rusak diganti bawaan per field, limit daftar ditegakkan normLists.
+ * `j` harus objek (pemanggil memvalidasi); `watch` format lama dimigrasi normLists.
+ */
+export function cleanState(j: Record<string, unknown>): State {
+  const o: State = { ...DEFAULTS };
+  for (const k of Object.keys(DEFAULTS) as Array<keyof State>) {
+    if (k in j) (o as unknown as Record<string, unknown>)[k] = j[k];
+  }
+  {
     // F4: daftar pantau; `watch` format lama (larik kunci) -> satu daftar "Watchlist"
     o.lists = normLists(j.lists, j.watch, DEFAULT_WATCH);
     o.list = typeof j.list === 'string' ? j.list : o.lists[0].id;
     o.flags = Array.isArray(j.flags) ? j.flags.filter((k: unknown) => typeof k === 'string') : [];
-    delete (o as unknown as Record<string, unknown>).watch;
     if (!Array.isArray(o.favTf) || !o.favTf.every(x => typeof x === 'string')) o.favTf = [...DEFAULTS.favTf];
     if (!['auto', 'log', 'pct'].includes(o.scale)) o.scale = 'auto';
     o.vol = o.vol === true;
@@ -156,19 +185,41 @@ export function loadState(): State {
     o.keepTool = o.keepTool === true;
     o.rpw = clampRpw(j.rpw);
     o.rps = cleanSort(j.rps);
-    const d = o.dbar as { x?: unknown; y?: unknown } | null;
-    o.dbar = d && typeof d.x === 'number' && typeof d.y === 'number' && isFinite(d.x) && isFinite(d.y) ? { x: Math.min(1, Math.max(0, d.x)), y: Math.min(1, Math.max(0, d.y)) } : null;
+    const d = o.dbar as { x?: unknown; y?: unknown; v?: unknown } | null;
+    o.dbar = d && typeof d.x === 'number' && typeof d.y === 'number' && isFinite(d.x) && isFinite(d.y) ? { x: Math.min(1, Math.max(0, d.x)), y: Math.min(1, Math.max(0, d.y)), ...(d.v === 2 ? { v: 2 } : {}) } : null;
     return o;
+  }
+}
+
+export function loadState(): State {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
   } catch {
+    raw = null; // penyimpanan diblokir: bawaan dipakai, saveState akan memberi peringatan
+  }
+  try {
+    const j = JSON.parse(raw || '{}');
+    if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error('state bukan objek');
+    return cleanState(j as Record<string, unknown>);
+  } catch {
+    // Jangan timpa diam-diam: karantina salinan mentah dulu, baru bawaan dipakai.
+    if (raw) {
+      stateNotice = quarantine(raw)
+        ? 'Data tersimpan rusak; salinannya disimpan dan pengaturan bawaan dipakai'
+        : 'Data tersimpan rusak dan salinannya tidak bisa disimpan; pengaturan bawaan dipakai';
+    }
     return { ...DEFAULTS, ind: cleanInd(null), lists: normLists(null, null, DEFAULT_WATCH), flags: [] };
   }
 }
 
-export function saveState(s: State): void {
+/** false bila gagal (kuota penuh/diblokir) agar pemanggil bisa memperingatkan, bukan diam. */
+export function saveState(s: State): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
+    return true;
   } catch {
-    /* penyimpanan penuh / diblok: abaikan */
+    return false;
   }
 }
 

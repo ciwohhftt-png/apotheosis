@@ -22,6 +22,42 @@ export interface Exchange {
 
 const num = (x: unknown): number => Number(x);
 
+/* ---- normalisasi Ticker.vol: notional 24j setara-USDT (≈) ----
+   Satuan mentah tiap bursa beda (quote / base / sudah-USDT), jadi diseragamkan di sini
+   supaya kolom Vol + pilihan bursa di Explore bisa dibandingkan lintas bursa & spot/perp.
+   Tidak diketahui -> NaN (tampil "–", sortir paling akhir), jangan 0. */
+const STABLE_QUOTES = ['FDUSD', 'USDT', 'USDC'];
+const CONV_QUOTES = ['BTC', 'ETH', 'BNB'];
+
+/** Quote dari akhir id simbol (BTCUSDT -> USDT, ETHBTC -> BTC); null bila tidak dikenal. */
+export function quoteOf(id: string): string | null {
+  for (const q of [...STABLE_QUOTES, ...CONV_QUOTES]) if (id.length > q.length && id.endsWith(q)) return q;
+  return null;
+}
+
+const okVol = (raw: number): boolean => isFinite(raw) && raw >= 0;
+
+/** Volume dalam quote -> setara-USDT. Quote BTC/ETH/BNB dikonversi via harga <QUOTE>USDT
+ *  dari peta ticker spot bursa yang sama; ticker konversi tidak ada -> NaN. */
+export function volQuoteUsdt(id: string, raw: number, lasts: ReadonlyMap<string, number>): number {
+  if (!okVol(raw)) return NaN;
+  const q = quoteOf(id);
+  if (!q) return NaN;
+  if (STABLE_QUOTES.includes(q)) return raw;
+  const p = lasts.get(q + 'USDT');
+  return p !== undefined && isFinite(p) && p > 0 ? raw * p : NaN;
+}
+
+/** Volume dalam base -> setara-USDT via harga terakhir (perkiraan: harga rata-rata 24j tidak tersedia). */
+export function volBaseUsdt(raw: number, last: number): number {
+  return okVol(raw) && isFinite(last) && last > 0 ? raw * last : NaN;
+}
+
+/** Volume yang sudah setara-USDT dari bursanya (Bitget usdtVolume). */
+export function volUsdtDirect(raw: number): number {
+  return okVol(raw) ? raw : NaN;
+}
+
 const mk = (t: unknown, o: unknown, h: unknown, l: unknown, c: unknown, v: unknown): Candle => ({
   time: num(t),
   open: num(o),
@@ -203,14 +239,16 @@ const bybit: Exchange = {
 
   async tickers(type) {
     const r = bybitResult(await getJSON(`/x/bybit/v5/market/tickers?category=${type === 'spot' ? 'spot' : 'linear'}`));
+    const rows = r.list as any[];
+    const lasts = new Map(rows.map(t => [String(t.symbol), num(t.lastPrice)] as const));
     const out = new Map<string, Ticker>();
-    for (const t of r.list as any[]) {
+    for (const t of rows) {
       out.set(t.symbol, {
         last: num(t.lastPrice),
         chg: num(t.price24hPcnt) * 100,
         high: num(t.highPrice24h),
         low: num(t.lowPrice24h),
-        vol: num(t.turnover24h),
+        vol: volQuoteUsdt(String(t.symbol), num(t.turnover24h), lasts), // turnover24h dalam quote
       });
     }
     return out;
@@ -270,7 +308,7 @@ const bitget: Exchange = {
         chg: num(t.change24h) * 100, // Bitget mengirim rasio (-0.0729 = -7.29%)
         high: num(t.high24h),
         low: num(t.low24h),
-        vol: num(t.usdtVolume),
+        vol: volUsdtDirect(num(t.usdtVolume)), // sudah setara-USDT dari Bitget
       });
     }
     return out;
@@ -345,15 +383,16 @@ const binance: Exchange = {
   },
 
   async tickers(type) {
-    const rows = bnCheck(await getJSON(type === 'spot' ? '/x/binance/api/v3/ticker/24hr' : '/x/binancef/fapi/v1/ticker/24hr')) as any[];
+    const rows = (bnCheck(await getJSON(type === 'spot' ? '/x/binance/api/v3/ticker/24hr' : '/x/binancef/fapi/v1/ticker/24hr')) as any[]) || [];
+    const lasts = new Map(rows.map(t => [String(t.symbol), num(t.lastPrice)] as const));
     const out = new Map<string, Ticker>();
-    for (const t of rows || []) {
+    for (const t of rows) {
       out.set(t.symbol, {
         last: num(t.lastPrice),
         chg: num(t.priceChangePercent), // Binance sudah persen (-7.29 = -7.29%)
         high: num(t.highPrice),
         low: num(t.lowPrice),
-        vol: num(t.quoteVolume),
+        vol: volQuoteUsdt(String(t.symbol), num(t.quoteVolume), lasts), // quoteVolume dalam quote (spot bisa BTC/ETH/BNB)
       });
     }
     return out;
@@ -437,9 +476,11 @@ const okx: Exchange = {
 
   async tickers(type) {
     const rows = okxData(await getJSON(`/x/okx/api/v5/market/tickers?instType=${type === 'spot' ? 'SPOT' : 'SWAP'}`)) as any[];
+    const idOf = (t: any): string => String(t.instId).replace(/-/g, '').replace(/SWAP$/, '');
+    const lasts = new Map(rows.map(t => [idOf(t), num(t.last)] as const));
     const out = new Map<string, Ticker>();
     for (const t of rows) {
-      const id = String(t.instId).replace(/-/g, '').replace(/SWAP$/, '');
+      const id = idOf(t);
       const last = num(t.last);
       const open = num(t.open24h);
       out.set(id, {
@@ -447,7 +488,10 @@ const okx: Exchange = {
         chg: open > 0 ? (last / open - 1) * 100 : 0,
         high: num(t.high24h),
         low: num(t.low24h),
-        vol: num(t.volCcy24h),
+        // volCcy24h: spot dalam quote, swap dalam base -> swap dikali harga terakhir.
+        // Simbol 1000x (1000PEPE-USDT-SWAP): satuan volCcy24h (PEPE vs 1000PEPE) belum
+        // terbukti live; faktor koreksi TIDAK ditebak di sini.
+        vol: type === 'spot' ? volQuoteUsdt(id, num(t.volCcy24h), lasts) : volBaseUsdt(num(t.volCcy24h), last),
       });
     }
     return out;

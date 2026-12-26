@@ -59,7 +59,8 @@ export const maxPts = (k: DrawKind): number => (k === 'brush' || k === 'highligh
 
 export const MAX_DRAW = 200;
 const MAX_UNDO = 50;
-const KEY = 'apo.draw.v2';
+export const DRAW_KEY = 'apo.draw.v2';
+const KEY = DRAW_KEY;
 /** Data lama hanya dibaca (tidak diubah) selama v2 belum ada. */
 const OLD_KEY = 'apo.draw.v1';
 

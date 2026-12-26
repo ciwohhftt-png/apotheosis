@@ -30,7 +30,7 @@ export interface Ticker {
   chg: number; // persen 24 jam
   high: number;
   low: number;
-  vol: number; // volume dalam quote
+  vol: number; // notional 24j setara-USDT (≈, perkiraan); NaN bila tidak diketahui — lihat normalisasi di exchanges.ts
 }
 
 export interface Tick {

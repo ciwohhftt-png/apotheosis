@@ -11,8 +11,10 @@ export interface LastEnv {
   on(): boolean;
 }
 
-/** Font sumbu chart = TV HP (dikukur dari foto: label harga/waktu 14 px). */
-export const AXIS_FS = 12; // Pravex/TV: label sumbu 11-12px, bukan 14
+/** Font sumbu bawaan bila pref fs kosong: 11px = sumbu harga BTC terukur 60px
+ *  di HP 412px (acuan ±49px untuk simbol harga kecil; 49px memotong label BTC),
+ *  tinggi sumbu waktu 28px (spec Pravex 27px). Pref pengguna tetap menang. */
+export const AXIS_FS = 11;
 
 /** Tinggi label sumbu LWC (px CSS) untuk fontSize AXIS_FS: rumus LWC (font + 2 x 2.5/12 x font) dibulatkan ke piksel bitmap genap/ganjil mengikuti tinggi tick. */
 export function axisLabelH(fontSize = AXIS_FS): number {

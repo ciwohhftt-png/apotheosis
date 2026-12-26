@@ -6,7 +6,8 @@ import { parseKey } from './types';
 import { openSheet, toast } from './ui';
 import { autoDecimals, fmtNum, h, numLocale } from './util';
 
-const KEY_V2 = 'apo.alerts.v2';
+export const ALERTS_KEY = 'apo.alerts.v2';
+const KEY_V2 = ALERTS_KEY;
 const KEY_V1 = 'apo.alerts.v1';
 const CHECK_MS = 10000;
 const MAX_ALERTS = 50;

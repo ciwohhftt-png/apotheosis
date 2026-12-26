@@ -20,3 +20,8 @@ Warna candle fleksibel pengaturan user, tidak dikunci dari acuan.
 4. Sumbu harga titik desimal, acuan koma; pill level belum bertumpuk.
 5. Sumbu waktu label tanggal pill kiri, acuan label jarang tengah.
 6. Toolbar/nav model sudah dekat.
+
+## Kemajuan 2026-12-25 malam (solo)
+- Nav bawah terbukti render HP 412x915 Bahasa Indonesia: Daftar Pantau, Chart, Jelajahi, Komunitas, Profil. Label Profil sebelumnya tertutup karena kotak ikon menu masih 23px walau SVG disembunyikan; diperbaiki di reverse-ui.css.
+- Komunitas = catatan lokal perangkat, tanpa akun/feed publik (tidak dipalsukan).
+- Drift sumber diperbaiki: index.html/style.css/dock.css/reverse-ui.css runtime kini juga di web/static, jadi `npm run build` tidak lagi menghapus dock/reverse UI. Typecheck lulus, render tanpa page error. Belum di-push: menunggu selesai total sesuai perintah Leo.
