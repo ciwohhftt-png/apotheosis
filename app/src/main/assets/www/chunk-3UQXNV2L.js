@@ -1,0 +1,1 @@
+var n=/^[-+−]/;function a(r,e,u){let t=r.replace(n,"");return t===u.replace(n,"")?t:e>0?`+${t}`:e<0?`-${t}`:t}function i(r){return r.startsWith("+")?"up":r.startsWith("-")?"down":null}export{a,i as b};
