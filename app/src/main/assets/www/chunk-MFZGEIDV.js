@@ -1,0 +1,1 @@
+function i(r,n,a){let e=r.params[n];if(typeof e=="number"&&Number.isFinite(e))return e;if(typeof e=="string"){let t=Number(e);if(Number.isFinite(t))return t}return a}function u(r,n,a,e=1){let t=i(r,n,a);return Math.max(e,Math.floor(t))}export{i as a,u as b};
