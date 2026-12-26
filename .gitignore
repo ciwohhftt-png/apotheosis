@@ -17,3 +17,5 @@ private/
 docs/render-*/work/
 *.zip
 *.apk
+web-tradecanvas/node_modules/
+web-tradecanvas/dist/

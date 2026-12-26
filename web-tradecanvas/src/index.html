@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apotheosis</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header id="hdr">
+  <span id="coinIcon" aria-hidden="true">₿</span>
+  <button id="symBtn" aria-label="Ganti simbol"><span id="symName">BTCUSDT.P · Bitcoin Perpetual · OKX</span></button>
+  <button id="btnShot" class="hdr-btn" aria-label="Unduh tangkapan layar chart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+  </button>
+  <button id="btnFull" class="hdr-btn" aria-label="Layar penuh">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>
+  </button>
+</header>
+
+<div id="dataBanner" hidden role="status"><span id="dataBannerTxt"></span>
+  <button id="dataFallbackOkx" hidden>OKX</button>
+  <button id="dataFallbackBitget" hidden>Bitget</button>
+  <button id="dataRetry">Coba lagi</button></div>
+
+<main id="chartWrap">
+  <div id="chart"></div>
+
+  <div id="legend">
+    <div id="ohlcRow" hidden></div>
+    <div id="legendList"></div>
+    <div id="legendHead">
+      <button id="legendFold" aria-label="Lipat daftar indikator">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg>
+        <span id="legendCount">0</span>
+      </button>
+      <span id="liveDot" class="dot" title="Status data live"></span>
+      <span id="liveTxt"></span>
+    </div>
+  </div>
+  <div id="paneLabels" aria-hidden="true"></div>
+
+  <div id="rail" role="toolbar" aria-label="Alat gambar">
+    <button class="rail-btn on" data-tool="cursor" aria-label="Kursor / pilih"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M6 3.5 18 12l-6.8 1.2L8.5 20z"/></svg></span></button>
+    <button class="rail-btn" data-tool="trendLine" aria-label="Garis tren"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.4 17.6 17.6 6.4"/></svg></span></button>
+    <button class="rail-btn" data-tool="horizontalLine" aria-label="Garis horizontal"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 12h18"/><circle cx="12" cy="12" r="2"/></svg></span></button>
+    <button class="rail-btn" data-tool="fibRetracement" aria-label="Fibonacci retracement"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 5h16M4 9.5h16M4 14h16M4 18.5h16"/><path d="M17 5 7 18.5" stroke-dasharray="2.5 2.5"/></svg></span></button>
+    <button class="rail-btn" data-tool="rectangle" aria-label="Persegi"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></span></button>
+    <button class="rail-btn" data-tool="text" aria-label="Teks"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5h14M12 5v14"/></svg></span></button>
+    <button class="rail-btn" data-tool="riskReward" aria-label="Long / short (risk reward)"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="4" width="14" height="6"/><rect x="5" y="14" width="14" height="6"/><path d="M5 12h14"/></svg></span></button>
+    <button class="rail-btn" data-tool="measure" aria-label="Ukur"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 17 17 4l3 3L7 20l-3-3z"/><path d="m8 13 1.8 1.8M11.5 9.5l1.8 1.8M15 6l1.8 1.8"/></svg></span></button>
+    <div class="rail-sep"></div>
+    <button class="rail-btn" id="railMagnet" aria-label="Magnet: mati"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M7 8v3.5a5 5 0 0 0 10 0V8"/><path d="M5.5 3.5h4V8h-4zM14.5 3.5h4V8h-4z" fill="currentColor" stroke="none"/></svg>
+      <span class="mag-dots"><i></i><i></i></span></span></button>
+    <button class="rail-btn" id="railAll" aria-label="Semua alat gambar"><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span></button>
+    <button class="rail-btn" id="railSettings" aria-label="Pengaturan gambar terpilih" disabled><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span></button>
+    <button class="rail-btn" id="railDelete" aria-label="Hapus gambar terpilih" disabled><span class="rail-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7"/></svg></span></button>
+  </div>
+</main>
+
+<div id="toolbar">
+  <button id="tfBtn" aria-label="Pilih timeframe"><span id="tfBtnTxt">BTCUSDT.P · 15m</span></button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn" id="tbInd" aria-label="Indikator">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 20V13M9.5 20V9M15 20v-5M20.5 20V6"/><path d="M3 10.5 9.5 6l5 3L21 4"/></svg></button>
+  <button class="tb-btn" id="tbAlert" aria-label="Alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg></button>
+  <button class="tb-btn" id="tbReplay" aria-label="Replay">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4v5h5"/><path d="m10.5 9.5 5 2.5-5 2.5z"/></svg></button>
+  <div class="tb-sep"></div>
+  <button class="tb-btn" id="tbUndo" aria-label="Urungkan">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 6 5 9.5 8.5 13"/><path d="M5 9.5h8a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="tb-btn" id="tbRedo" aria-label="Ulangi">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 6 3.5 3.5-3.5 3.5"/><path d="M19 9.5h-8a6 6 0 0 0 0 12h3"/></svg></button>
+  <button class="tb-btn" id="tbShare" aria-label="Bagikan tangkapan layar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0L8.5 7.5M12 4l3.5 3.5"/><path d="M5 12H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1"/></svg></button>
+</div>
+
+<nav id="nav">
+  <button id="navWatch"><span class="nav-ic">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M7 4h13M7 9h13M7 14h13M7 19h13"/><circle cx="3.5" cy="4" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="19" r="1" fill="currentColor" stroke="none"/></svg></span>
+    <span class="nav-lb">Daftar Pantau</span></button>
+  <button id="navChart" class="on"><span class="nav-ic">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.5 9 10l3.5 3L17 6.5"/><path d="M13.5 6.5H17V10"/></svg></span>
+    <span class="nav-lb">Chart</span></button>
+  <button id="navSearch"><span class="nav-ic">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
+    <span class="nav-lb">Jelajahi</span></button>
+  <button id="navAlert"><span class="nav-ic">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg></span>
+    <span class="nav-lb">Alert</span></button>
+  <button id="navMore"><span class="nav-ic">
+    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+    <span class="nav-lb">Lainnya</span></button>
+</nav>
+
+<div id="scrim" hidden></div>
+<div id="sheet"><div class="grab"></div>
+  <div class="sheet-h"><b id="sheetTitle"></b><button id="sheetClose" aria-label="Tutup">✕</button></div>
+  <div id="sheetBody"></div>
+</div>
+<div id="toast" hidden></div>
+<script src="bundle.js"></script>
+</body></html>
