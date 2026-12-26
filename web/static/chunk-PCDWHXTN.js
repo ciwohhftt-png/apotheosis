@@ -1,0 +1,1 @@
+import{a as o}from"./chunk-YTD3HYHM.js";var a=class extends o{descriptor={id:"pvt",name:"Price Volume Trend",placement:"panel",defaultConfig:{},shortName:"PVT",plots:[{key:"value",title:"PVT",color:0}]};settings(e){return e}begin(){return{pvt:0}}step(e,t,r){if(r===0)return{value:0};let l=t[r-1].close;return l!==0&&(e.pvt+=t[r].volume*(t[r].close-l)/l),{value:e.pvt}}};export{a};
