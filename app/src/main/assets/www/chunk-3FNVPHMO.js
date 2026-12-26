@@ -1,0 +1,1 @@
+var e=typeof navigator<"u"&&/mac|iphone|ipad|ipod/i.test(navigator.platform||navigator.userAgent)?"\u2318":"Ctrl",t=a=>a.toLowerCase().replace(/[\s+]+/g,"").replace(/[\u2010-\u2015\u2212]/g,"-");export{e as a,t as b};

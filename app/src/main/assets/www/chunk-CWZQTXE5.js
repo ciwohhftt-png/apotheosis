@@ -1,0 +1,1 @@
+import{w as u}from"./chunk-QT7PNN32.js";var c=class extends u{update(t,s,i,l){let a=this.reach(s);if(a===void 0||!this.canResume(t,i,l))return null;let r=l-a;if(r<=0)return null;let n=this.calculate(t.slice(r),s).series;if(!n)return null;for(let e=l;e<t.length;e++)this.writePoint(i,t,e,n[e-r]??null);return i}};export{c as a};

@@ -1,0 +1,1 @@
+import{a as l}from"./chunk-HZ3UJ657.js";var n=class extends l{descriptor={id:"tr",name:"True Range",placement:"panel",defaultConfig:{},shortName:"TR",plots:[{key:"value",title:"TR",color:0}]};read(a){return null}pointAt(a,t){let e=a[t];if(t===0)return{value:e.high-e.low};let r=a[t-1].close;return{value:Math.max(e.high-e.low,Math.abs(e.high-r),Math.abs(e.low-r))}}};export{n as a};

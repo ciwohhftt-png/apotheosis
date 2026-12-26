@@ -1,0 +1,99 @@
+PASS  boot: halaman siap + harga live tampil — harga=49409.9
+PASS  boot: tanpa error console aplikasi (resource geo-block dicatat terpisah) — 0 error aplikasi; 0 resource geo-block
+PASS  riwayat candle OKX BTCUSDT.P termuat — 300 bar
+PASS  kulit: 90-110 candle terlihat default — 100 candle
+PASS  tahap1: rail ramping ±29 persis acuan, selalu terlihat, kanan sebelum sumbu harga — lebar=29 x=313 jarak-kanan=70
+PASS  kulit: FAB pensil widget disembunyikan
+PASS  kulit: header judul satu baris format acuan, tanpa harga/pill TF — BTCUSDT.P · Bitcoin Perpetual · OKX
+PASS  kulit: nav bawah 5 label Indonesia — Daftar Pantau, Chart, Jelajahi, Alert, Lainnya
+PASS  tahap1: legend EMA 20/50/200 TANPA nilai, OHLC sembunyi tanpa crosshair — EMA 20 | EMA 50 | EMA 200 | 3
+PASS  koreksi Leo 01:45: logo tunggal — satu ikon koin header, tanpa watermark simbol dobel di kanvas — ikon=1 watermark=""
+PASS  legend bisa dilipat
+PASS  eye-off indikator pertama menyembunyikan garisnya
+PASS  eye-on mengembalikan indikator
+PASS  live OKX bergerak (tick/bar masuk) — tick 2 -> 4
+PASS  adapter OKX perp+spot riwayat — {"OKX:BTCUSDT.P":50,"OKX:BTCUSDT":50,"BITGET:BTCUSDT.P":50,"BITGET:BTCUSDT":50,"BINANCE:BTCUSDT":"ERR Binance HTTP 451","BYBIT:BTCUSDT.P":"ERR Bybit HTTP 403"}
+PASS  adapter Bitget perp+spot riwayat
+PASS  adapter bawaan Binance/Bybit dicoba (hasil dicatat apa adanya) — Binance=ERR Binance HTTP 451 Bybit=ERR Bybit HTTP 403
+PASS  tahap2: parse simbol 4 bursa spot+perp — {"BINANCE:BTCUSDT":{"ex":"BINANCE","base":"BTC","quote":"USDT","perp":false},"BINANCE:BTCUSDT.P":{"ex":"BINANCE","base":"BTC","quote":"USDT","perp":true},"BYBIT:BTCUSDT":{"ex":"BYBIT","base":"BTC","quote":"USDT","perp":false},"BYBIT:BTCUSDT.P":{"ex":"BYBIT","base":"BTC","quote":"USDT","perp":true},"OKX:ETHUSDT":{"ex":"OKX","base":"ETH","quote":"USDT","perp":false},"BITGET:ETHUSDT.P":{"ex":"BITGET","base":"ETH","quote":"USDT","perp":true}}
+PASS  tahap2: Binance/Bybit riwayat live ATAU error HTTP jujur (geo-block dicatat, bukan karangan) — {"BINANCE:BTCUSDT":"ERR Binance HTTP 451","BINANCE:BTCUSDT.P":"ERR Binance HTTP 451","BYBIT:BTCUSDT":"ERR Bybit HTTP 403","BYBIT:BTCUSDT.P":"ERR Bybit HTTP 403"}
+PASS  tahap2: pencarian mencakup Binance+Bybit spot+perp — BINANCE:BTCUSDT.P,BINANCE:BTCUSDT,BYBIT:BTCUSDT.P,BYBIT:BTCUSDT,BITGET:BTCUSDT.P,BITGET:BTCUSDT,OKX:BTCUSDT.P,OKX:BTCUSDT
+PASS  tahap2: banner Indonesia jujur saat Binance geo-block (atau live tanpa banner) — {"hidden":false,"text":"Data basi · terakhir diperbarui 02.07.28 WIB OKX BTCUSDT.P Bitget BTCUSDT.P Coba lagi","fallbackOkx":true,"fallbackBitget":true}
+PASS  tahap2: banner sembunyi lagi saat live OKX
+PASS  pan seret chart menggeser rentang waktu — {"from":1798222500000,"to":1798311600000} -> {"from":1798275600000,"to":1798311600000}
+PASS  wheel zoom mengubah lebar rentang — 36000000 -> 23400000
+PASS  pinch dua jari zoom — 23400000 -> 1800000
+PASS  crosshair long-press tampil (OHLC satu baris + % bertanda) — O 49.204,90 H 49.293,00 L 49.150,00 C 49.226,00 +0,04%
+PASS  rail: alat garis tren aktif
+PASS  gambar trendline dua klik — [{"time":1798241400000,"price":49644.83416435629},{"time":1798289100000,"price":49953.72701806243}]
+PASS  seret badan garis memindah kedua anchor — [{"time":1798241400000,"price":49476.34715324385},{"time":1798289100000,"price":49785.24000694999}]
+PASS  seret ujung garis mengubah anchor ujung — [{"time":1798241400000,"price":49476.34715324385},{"time":1798299000000,"price":49897.56468102495}]
+PASS  magnet lemah dinyalakan dari rail — label=Magnet: lemah
+PASS  magnet kuat dari siklus rail
+PASS  magnet snap anchor ke OHLC bar — [{"time":1798246800000,"price":49767.4},{"time":1798283700000,"price":49369}]
+PASS  magnet dimatikan dari siklus rail
+PASS  tombol hapus rail aktif saat gambar terpilih
+PASS  hapus gambar terpilih dari rail — 1 gambar tersisa
+PASS  undo toolbar aktif sesudah hapus
+PASS  undo mengembalikan gambar terhapus — 2 gambar
+PASS  redo menghapus lagi — 1 gambar
+PASS  semua alat membuka sidebar widget bawaan
+PASS  semua alat menutup sidebar widget
+PASS  indikator EMA tampil di legend — EMA 20 | EMA 50 | EMA 200 | EMA 20 | RSI 14 | 5
+PASS  indikator RSI tampil di legend
+PASS  tahap4.4: label pane RSI bahasa Indonesia — Indeks Kekuatan Relatif 14
+PASS  tahap4.4: tombol lipat legend di BAWAH daftar seperti acuan — {"foldY":176,"listY":54,"listH":120}
+PASS  tahap4.4: tambah indikator SMA dari katalog — 5 -> 6
+PASS  tahap4.4: undo membatalkan tambah indikator — jumlah=5
+PASS  tahap4.4: redo mengembalikan indikator — jumlah=6
+PASS  tahap4.4: hapus indikator dari sheet — jumlah=5
+PASS  tahap4.4: undo mengembalikan indikator terhapus — jumlah=6
+PASS  tahap4.4: menu Pengaturan Chart di Lainnya
+PASS  tahap4.4: dialog pengaturan Indonesia (tema/candle/grid/sumbu/skala) — Tema latar | Hitam | Abu gelap | Putih | Warna candle | Hijau/Merah | Putih/Pink | Biru/Oranye | Warna naik | Candle harga naik | Warna turun | Candle harga turun | Grid, sumbu & tampilan | Grid horiz
+PASS  tahap4.4: grid horizontal dimatikan dari pengaturan
+PASS  tahap4.4: skala logaritmik diterapkan
+PASS  tahap4.4: warna candle naik kustom diterapkan — {"themeBg":"hitam","preset":"kustom","up":"#00c2a8","down":"#f23645","gridH":true,"gridV":false,"volume":false,"lastPrice":true,"countdown":true,"scale":"regular","leftAxis":false,"crosshair":"normal"}
+PASS  tahap4.4: tombol pengaturan gambar di rail aktif saat terpilih
+PASS  tahap4.4: dialog gambar Indonesia (warna/tebal/gaya/hapus/batal/simpan) — Garis tren terpilih. Perubahan terlihat langsung; Batal mengembalikan seperti semula. |  | Warna garis | Tebal garis | 1px | 2px | 3px | 4px | Gaya garis | Padat | Putus-putus | Titik-titik | Simpan B
+PASS  tahap4.4: Batal dialog gambar mengembalikan gaya persis — {"color":"#4c8dff","lineWidth":1,"lineStyle":"solid","fillColor":"rgba(76, 141, 255, 0.1)","fillOpacity":0.12}
+PASS  tahap4.4: Simpan dialog gambar menerapkan warna+tebal — {"color":"#ff453a","lineWidth":4,"lineStyle":"solid","fillColor":"rgba(76, 141, 255, 0.1)","fillOpacity":0.12}
+PASS  tahap3: watchlist kolom Simbol/Bursa/Terakhir/Ubah%/Vol — Simbol Bursa Terakhir Ubah% Vol BTCUSDT.P OKX Perp 49.385,10 -0,08% 4,96 M × BTCUSDT.P Bitget Perp 49.379,30 -0,08% 1,9 M × BTCUSDT.P Binanc
+PASS  tahap3: baris OKX+Bitget+Binance+Bybit terbedakan bursa+tipe — OKX:BTCUSDT.P,BITGET:BTCUSDT.P,BINANCE:BTCUSDT.P,BYBIT:BTCUSDT.P,OKX:ETHUSDT.P,BITGET:ETHUSDT.P,BINANCE:ETHUSDT.P,BYBIT:ETHUSDT.P,OKX:SOLUSDT.P,OKX:BTCUSDT,BITGET:BTCUSDT
+PASS  tahap3: dedupe simbol+bursa+tipe (tidak ada kunci dobel) — 11 baris unik
+PASS  tahap3: Vol USDT-equivalent tampil angka untuk baris live — BTCUSDT.P OKX Perp 49.385,10 -0,08% 4,96 M × | BTCUSDT.P Bitget Perp 49.379,30 -0,08% 1,9 M × | BTCUSDT.P Binance Perp basi — — × | BTCUSDT.P Bybit Perp basi — — × | ETHUSDT.P OKX Perp 1.575,02 +0,03% 3,99 M × | ETHUSDT.
+PASS  tahap3: baris gagal (Binance/Bybit geo) berpenanda basi + tombol Coba lagi — stale=BINANCE:BTCUSDT.P,BYBIT:BTCUSDT.P,BINANCE:ETHUSDT.P,BYBIT:ETHUSDT.P
+PASS  tahap3: retry memuat ulang watchlist
+PASS  pencarian simbol mengganti chart ke ETH — ETHUSDT.P · Ethereum Perpetual · OKX
+PASS  ganti timeframe 1j — ETHUSDT.P · 1j
+PASS  live Bitget BTCUSDT.P bergerak — tick 19 -> 25, harga=49382.4
+PASS  tahap4.5: sheet Alert Indonesia (harga/kondisi/tambah) — Alert harga BTCUSDT.P · Bitcoin Perpetual · OKX · terakhir 49.382,40. Alert hanya berbunyi saat aplikasi terbuka. |  | Harga ambang | Kondisi | Harga di atas ambang | Harga di bawa
+PASS  tahap4.5: alert dibuat dan terdaftar — BTCUSDT.P di atas 51.852,00 | Aktif — menunggu harga | Nonaktifkan | Hapus
+PASS  tahap4.5: alert terpicu saat harga melewati ambang — BTCUSDT.P di atas 51.852,00 | Aktif — menunggu harga | Nonaktifkan | Hapus | BTCUSDT.P di atas 1,0000 | Sudah terpicu | Nonaktifkan | Hapus
+PASS  tahap4.5: alert bisa dinonaktifkan
+PASS  tahap4.5: alert bisa dihapus semua
+PASS  replay terbuka (panel pilihan bar) — Bar acak, Batal, Replay
+PASS  replay berjalan (kontrol putar/langkah tampil) — Ganti simbol | Unduh tangkapan layar chart | Layar penuh | Kembali ke waktu nyata | Mundur satu bar (Shift+←) | Putar | Maju satu bar (Shift+→) | Pilih bar | Warna | Ketebalan gari
+PASS  sheet Lainnya berisi Replay, Indikator, Pengaturan, Cadangan, Tentang — Pengaturan Chart | Tema, candle, grid, sumbu, skala | Indikator | Tambah / atur | Alert | Harga ambang | Replay | Putar ulang bar | Cadangan
+PASS  sheet tertutup ketuk di luar
+PASS  tahap4: Tentang menampilkan versi 1.9.0 + lisensi MIT TradeCanvas lengkap — Apotheosis versi 1.9.0 — analisa teknikal chart crypto (Binance, Bybit, Bitget, OKX; spot & perpetual, data publik). Tanpa order sungguhan, tanpa API key pribad
+PASS  tahap4: ekspor backup JSON terunduh berisi watchlist/gambar/alert/pengaturan — file=apotheosis-cadangan-2026-12-26.json wl=11 gambar=1 alert=1 ind=5
+PASS  tahap4: impor backup JSON memulihkan gambar+alert — kosong={"d":0,"a":0} pulih={"d":1,"a":1,"toast":"Backup dipulihkan: watchlist 11, pengaturan, indikator 5, gambar 1, alert 1"}
+PASS  tahap4: __apoBack menutup sheet terbuka
+PASS  tahap4: tambah watchlist tidak mendobel simbol yang sudah ada — OKX:BTCUSDT.P,BITGET:BTCUSDT.P,BINANCE:BTCUSDT.P,BYBIT:BTCUSDT.P,OKX:ETHUSDT.P,BITGET:ETHUSDT.P,BINANCE:ETHUSDT.P,BYBIT:ETHUSDT.P,OKX:SOLUSDT.P,OKX:BTCUSDT,BITGET:BTCUSDT
+PASS  tahap4: hapus baris watchlist
+PASS  tahap4: tambah lagi simbol saat ini ke watchlist
+PASS  tahap4: reload memulihkan simbol+gambar+watchlist tersimpan — {"title":"BTCUSDT.P · Bitcoin Perpetual · OKX","drawings":1,"wl":["OKX:BTCUSDT.P","BITGET:BTCUSDT.P","BINANCE:BTCUSDT.P","BYBIT:BTCUSDT.P","OKX:ETHUSDT.P","BITGET:ETHUSDT.P","BINANCE:ETHUSDT.P","BYBIT:ETHUSDT.P","OKX:BTCUSDT","BITGET:BTCUSDT","OKX:SOLUSDT.P"]}
+PASS  tahap4.6: Tentang berisi versi di atas 1.8.0 + atribusi MIT TradeCanvas — Apotheosis versi 1.9.0 — analisa teknikal chart crypto (Binance, Bybit, Bitget, OKX; spot & perpetual, data publik). Tanpa order sungguhan, tanpa API key pribadi. |  | Lisensi pihak ketiga |  | Mesin chart memakai TradeC
+PASS  tahap4.5: menu Cadangan di Lainnya
+PASS  tahap4.5: ekspor cadangan JSON (watchlist+pengaturan+gambar, tanpa secrets) — app,version,exportedAt,symbol,timeframe,settings,watchlist,drawings,alerts,indicators
+PASS  tahap4.5: pratinjau impor menampilkan hitungan — Pratinjau cadangan (2026-12-26T19:09:46.796Z): | Daftar pantau: 2 simbol · Gambar: 1 · Alert: 1 · Indikator: 5 | Simbol: OKX:BTCUSDT.P · Timeframe: 15m | Keadaan sekarang akan disimpan sebagai snapsho
+PASS  tahap4.5: impor menerapkan watchlist dari cadangan
+PASS  tahap4.5: snapshot pra-restore tersimpan
+PASS  tahap4.5: pulihkan snapshot mengembalikan watchlist semula
+PASS  tahap4.5: impor tidak valid ditolak dengan pesan Indonesia — Bukan cadangan Apotheosis (penanda app tidak cocok).
+PASS  tahap4.5: permukaan utama bahasa Indonesia (tanpa label Inggris) — bersih
+PASS  tombol header mengunduh tangkapan layar PNG — BTCUSDT.P-15m.png
+PASS  tanpa tombol order beli/jual — tidak ada
+PASS  akhir: tanpa error console aplikasi (resource Binance/Bybit geo/proxy dicatat terpisah) — 0 error aplikasi; 6 resource gagal (Binance/Bybit langsung)
+PASS  laptop 1440x900 boot + harga live — harga=49372.8, error=0
+HASIL: 98 PASS / 0 FAIL dari 98 cek
