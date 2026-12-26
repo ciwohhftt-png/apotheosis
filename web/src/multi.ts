@@ -3,11 +3,12 @@
 // pilihan layout + sync diatur lewat UI di dalam multi sendiri dan disimpan di kunci localStorage lama.
 import { CandlestickSeries, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
 import { DN, THEMES, UP, type ThemeName } from './chart';
+import type { CandleColors } from './candle';
 import { EXCHANGES } from './exchanges';
 import { tfById } from './tf';
 import { nameOf, type Candle, type Market } from './types';
 import { ico, openSheet, openTfSheet, toast } from './ui';
-import { h } from './util';
+import { dateLocale, fmtPx, h } from './util';
 
 const KEY = 'apo.multi.v1';
 const MAX_PANELS = 16;
@@ -15,6 +16,8 @@ export const MULTI_LAYOUTS = [1, 2, 3, 4, 6, 8, 9, 12, 16] as const;
 
 export interface MultiDeps {
   theme: ThemeName;
+  /** Warna candle pilihan pengguna (panel tidak lagi hijau/merah sendiri). */
+  candle?: CandleColors;
   localTime: boolean;
   start: { key: string; tf: string };
   resolve: (key: string) => Market;
@@ -35,12 +38,12 @@ export function gridDims(n: number, wide: boolean): { cols: number; rows: number
   return { cols, rows };
 }
 
-let closeFn: (() => void) | null = null;
+let closeFn: ((fromPop?: boolean) => void) | null = null;
 
 /** true bila multi-chart sedang terbuka lalu ditutup (tombol Back Android). */
-export function closeMulti(): boolean {
+export function closeMulti(fromPop = false): boolean {
   if (!closeFn) return false;
-  closeFn();
+  closeFn(fromPop);
   return true;
 }
 
@@ -85,7 +88,9 @@ function cell(slot: Slot, d: MultiDeps, hub: Hub, pollMs: number, firstDelay: nu
   const tfBtn = h('button', { class: 'mc-b mc-tf', title: 'Change interval' });
   const last = h('span', { class: 'mc-px' });
   const box = h('div', { class: 'mc-chart' });
-  const el = h('div', { class: 'mc-cell' }, h('div', { class: 'mc-h' }, symBtn, tfBtn, last), box);
+  // Panel tidak hitam kosong saat data belum datang: latar tema + label muat.
+  const loading = h('div', { class: 'mc-loading' }, 'Loading chart…');
+  const el = h('div', { class: 'mc-cell' }, h('div', { class: 'mc-h' }, symBtn, tfBtn, last), box, loading);
   const th = THEMES[d.theme];
   let chart: IChartApi | null = null;
   let series: ISeriesApi<'Candlestick'> | null = null;
@@ -110,22 +115,48 @@ function cell(slot: Slot, d: MultiDeps, hub: Hub, pollMs: number, firstDelay: nu
     symBtn.textContent = nameOf(m);
     tfBtn.textContent = tf.id;
     last.textContent = '…';
+    loading.classList.remove('hide');
     chart = createChart(box, {
       autoSize: true,
-      layout: { background: { color: th.bg }, textColor: th.mut, attributionLogo: true },
+      layout: { background: { color: th.bg }, textColor: th.mut, attributionLogo: false /* atribusi lisensi Lightweight Charts tetap di Tentang (main.ts) */ },
       grid: { vertLines: { color: th.grid }, horzLines: { color: th.grid } },
       rightPriceScale: { borderColor: th.border },
-      timeScale: { borderColor: th.border, timeVisible: tf.ms < 86400000 },
+      timeScale: {
+        borderColor: th.border, timeVisible: tf.ms < 86400000,
+        // Format waktu sendiri: bawaan LWC mengikuti locale browser
+        // ("18.00" titik di id-ID), bukan titik dua + nama bulan app.
+        // TickMarkType LWC: 0 tahun, 1 bulan, 2 hari, 3 jam, 4 jam+detik.
+        tickMarkFormatter: (time: number, type: number) => {
+          const d = new Date(time * 1000);
+          const p2 = (n: number) => String(n).padStart(2, '0');
+          if (type >= 3) return `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+          if (type === 1) return d.toLocaleDateString(dateLocale(), { month: 'short' });
+          if (type === 0) return String(d.getFullYear());
+          return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
+        },
+      },
+      localization: {
+        locale: dateLocale(),
+        timeFormatter: (time: number) => {
+          const d = new Date(time * 1000);
+          const p2 = (n: number) => String(n).padStart(2, '0');
+          const day = d.toLocaleDateString(dateLocale(), { day: '2-digit', month: 'short', year: '2-digit' });
+          return tf.ms < 86400000 ? `${day} ${p2(d.getHours())}:${p2(d.getMinutes())}` : day;
+        },
+      },
     });
     const prec = Math.max(0, Math.min(10, Math.ceil(-Math.log10(m.tick || 0.01) - 1e-9)));
+    const k = d.candle;
     const s = chart.addSeries(CandlestickSeries, {
-      upColor: UP, downColor: DN, wickUpColor: UP, wickDownColor: DN, borderVisible: false,
-      priceFormat: { type: 'price', precision: prec, minMove: m.tick || 0.01 },
+      upColor: k?.up ?? UP, downColor: k?.dn ?? DN,
+      wickUpColor: k?.wUp ?? UP, wickDownColor: k?.wDn ?? DN,
+      borderUpColor: k?.bUp ?? UP, borderDownColor: k?.bDn ?? DN, borderVisible: !!k,
+      priceFormat: { type: 'custom', minMove: m.tick || 0.01, formatter: (v: number) => fmtPx(v, prec) },
     });
     series = s;
     chart.subscribeCrosshairMove(p => hub.cross(api, typeof p.time === 'number' ? p.time : undefined));
     chart.timeScale().subscribeVisibleTimeRangeChange(r => hub.range(api, r ? { from: r.from as number, to: r.to as number } : null));
-    const show = (c: Candle) => { last.textContent = c.close.toFixed(prec); last.style.color = c.close >= c.open ? UP : DN; };
+    const show = (c: Candle) => { loading.classList.add('hide'); last.textContent = fmtPx(c.close, prec); last.style.color = c.close >= c.open ? (k?.bUp ?? UP) : (k?.bDn ?? DN); };
     let lastT = 0;
 
     const tick = async (): Promise<void> => {
@@ -147,15 +178,15 @@ function cell(slot: Slot, d: MultiDeps, hub: Hub, pollMs: number, firstDelay: nu
             }
           }
           if (cs.length) { lastT = cs[cs.length - 1].time; show(cs[cs.length - 1]); }
-          else if (!lastT) last.textContent = 'No data';
+          else if (!lastT) { loading.classList.add('hide'); last.textContent = 'No data'; }
         }
       } catch {
         if (my !== gen) return;
-        if (!lastT) last.textContent = 'Error, retrying…';
+        if (!lastT) { loading.classList.add('hide'); last.textContent = 'Error, retrying…'; }
       }
       timer = window.setTimeout(() => void tick(), pollMs);
     };
-    if (!EXCHANGES[m.ex].supports(m, tf)) { last.textContent = 'TF not supported'; return; }
+    if (!EXCHANGES[m.ex].supports(m, tf)) { loading.classList.add('hide'); last.textContent = 'TF not supported'; return; }
     if (firstDelay > 0) {
       timer = window.setTimeout(() => { if (my === gen) void tick(); }, firstDelay);
       firstDelay = 0;
@@ -345,12 +376,38 @@ export function openMulti(d: MultiDeps): void {
 
   const onResize = (): void => applyDims();
   window.addEventListener('resize', onResize);
+  // Escape menutup overlay (sheet di atasnya didahulukan: backdrop ada =
+  // Escape milik sheet). Back web: entri history sendiri, popstate menutup;
+  // tutup lewat tombol/Escape/Back Android membuang entri itu lagi supaya
+  // Back berikutnya tidak tertelan entri basi.
+  let suppressPop = false;
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || document.querySelector('.backdrop')) return;
+    e.preventDefault();
+    closeMulti();
+  };
+  const onPop = (): void => {
+    if (suppressPop) { suppressPop = false; return; }
+    // QA-13: sheet di atas multi (mis. Sinkron panel) yang ditutup Back
+    // lebih dulu; multi tetap terbuka, Back berikutnya baru menutupnya.
+    if (document.querySelector('.backdrop')) return;
+    closeMulti(true);
+  };
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('popstate', onPop);
+  try { history.pushState({ apoMulti: 1 }, ''); } catch { /* WebView tanpa history: Back Android tetap lewat bridge */ }
   document.body.append(root);
-  closeFn = () => {
+  closeFn = (fromPop?: boolean) => {
     closeFn = null;
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('popstate', onPop);
     cells.forEach(c => c.stop());
     root.remove();
+    if (!fromPop && (history.state as { apoMulti?: number } | null)?.apoMulti) {
+      suppressPop = true;
+      try { history.back(); } catch { suppressPop = false; }
+    }
   };
   build();
 }

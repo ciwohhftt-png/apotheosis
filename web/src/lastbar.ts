@@ -8,6 +8,8 @@ export interface LastEnv {
   color(): string;
   /** Sisa ms sampai bar terakhir tutup; null bila tidak diketahui. */
   remain(): number | null;
+  /** Teks label harga terakhir (untuk menyamakan lebar pil hitung mundur). */
+  priceText?(): string;
   on(): boolean;
 }
 
@@ -27,8 +29,7 @@ export function axisLabelH(fontSize = AXIS_FS): number {
 
 /**
  * Hitung mundur tutup bar: label kedua di sumbu harga, menempel tepat di bawah label harga terakhir bawaan LWC
- * (warna sama, tanpa tick), seperti pil dua baris di TradingView. fixedCoordinate = posisi tetap (tidak digeser
- * algoritma anti-tabrakan LWC). Repaint tiap 1 dtk lewat refresh() (ChartView mengatur timernya).
+ * (warna sama, tanpa tick), seperti pil dua baris di TradingView. Repaint tiap 1 dtk lewat refresh() (ChartView mengatur timernya).
  */
 export class LastBar implements ISeriesPrimitive<Time> {
   private p: any = null;
@@ -41,8 +42,10 @@ export class LastBar implements ISeriesPrimitive<Time> {
     return this.show ? this.txt : '';
   }
   private readonly v: ISeriesPrimitiveAxisView = {
-    coordinate: () => -1e6,
-    fixedCoordinate: () => this.fy,
+    // coordinate (bukan fixedCoordinate): label ikut algoritma anti-tabrakan
+    // sumbu LWC, jadi tick harga di belakang pil tidak mengintip bertumpuk.
+    // Posisi dasar tetap tepat di bawah label harga terakhir (fy).
+    coordinate: () => this.fy,
     text: () => this.txt,
     textColor: () => (parseInt(this.col.slice(1, 3), 16) * 0.3 + parseInt(this.col.slice(3, 5), 16) * 0.59 + parseInt(this.col.slice(5, 7), 16) * 0.11 > 160 ? '#000000' : '#FFFFFF'),
     backColor: () => this.col,
@@ -73,7 +76,13 @@ export class LastBar implements ISeriesPrimitive<Time> {
     const y = p.series.priceToCoordinate(pr);
     if (y === null || y < 0 || y > p.chart.paneSize(0).height) return;
     this.fy = y + axisLabelH(this.fs);
-    this.txt = fmtCountdown(rem);
+    // Lebar pil disamakan label harga: pil sempit membuat tick sumbu di
+    // belakangnya mengintip di kanan ("0" sisa 86000,0). Spasi ikut diukur
+    // LWC sebagai lebar label.
+    const cd = fmtCountdown(rem);
+    const w = e.priceText?.().length ?? 0;
+    const pad = Math.max(0, w - cd.length);
+    this.txt = ' '.repeat(Math.floor(pad / 2)) + cd + ' '.repeat(Math.ceil(pad / 2));
     this.col = e.color();
     this.show = true;
   }

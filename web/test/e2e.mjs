@@ -37,7 +37,8 @@ const waitFor = async (fn, ms = 8000) => {
   }
 };
 const section = s => console.log('# ' + s);
-// tampilan bawaan menyembunyikan nilai OHLC (applyLook); nyalakan seperti dari Chart settings > Legend
+// Tahap C: OHLC/%/Vol legend nyala bawaan; helper tetap untuk menyalakan
+// eksplisit di konteks yang prefnya diubah tes lain.
 const showOhlc = p => p.evaluate(() => { __apo.st.prefs.ohlc = true; __apo.view.setPrefs(__apo.st.prefs); });
 const finish = () => {
   console.log(`\n${pass} ok, ${failures.length} gagal`);
@@ -250,17 +251,18 @@ ok((await page.locator('.chart canvas').count()) >= 2, 'B7 canvas chart ada');
 ok((await page.locator('.sym .tvmain').innerText()) === 'BTCUSDT' && (await page.evaluate(() => getComputedStyle(document.querySelector('.sym .tvmain'), '::after').content)) === '".P"' && /BTC Perpetual Contract/.test(await page.locator('.sym .tvsub').innerText()) && (await page.locator('.sym .tvsub-x').innerText()) === 'BY' && (await page.locator('.sym .tvsub-x').getAttribute('title')) === 'BYBIT', 'B8 header HP: BTCUSDT(.P CSS khusus perp) · BTC Perpetual Contract + badge BYBIT (spec acuan)');
 ok(await page.evaluate(() => ['.tvmain', '.tvsub'].every(q => { const e = document.querySelector(q); return e.scrollWidth <= e.clientWidth + 1; })), 'A4 judul header tidak terpotong di 412 px');
 ok(!(await page.locator('.chart-wrap > .scales .sc').first().isVisible()) && !(await page.locator('.sc-gear').isVisible()), 'A5 Auto/Log/% + gerigi tersembunyi di HP (skala via Lainnya)');
-ok(!(await page.locator('.legend .lg-ohlc').isVisible()), 'B8b legend ciut di awal (ala TV)');
-await showOhlc(page);
-await page.click('.lg-tg');
+ok(await page.locator('.legend .lg-ohlc').isVisible(), 'B8b legend OHLC terbuka di awal (Tahap C audit fitur #7)');
 await sleep(150);
 const legend0 = await page.locator('.legend').innerText();
 console.log('  legend:', JSON.stringify(legend0));
-ok(legend0.replace(/,/g, '').includes(a.last.close.toFixed(1)), 'B9 legend memuat close bar terakhir');
+// Close bar berjalan bergerak oleh polling: bandingkan dengan feed saat ini
+// (toleransi 0,15), bukan snapshot a yang lebih lama.
+const legendC = Number((legend0.match(/C([\d,]+\.\d)/) || [])[1]?.replace(/,/g, ''));
+ok(isFinite(legendC) && Math.abs(legendC - (await A()).last.close) <= 0.15, 'B9 legend memuat close bar terakhir', legend0 + ' vs ' + (await A()).last.close);
 ok(/BTCUSDT/.test(await page.locator('.sym').innerText()), 'B10 tombol simbol');
 ok((await page.locator('.pill .pdot').count()) === 1, 'B11 pil status tampil');
 ok(sockets.bybit.length > 0 && (await waitFor(() => sockets.bybit.some(s => s.subs.includes('publicTrade.BTCUSDT')))), 'B12 WS subscribe publicTrade.BTCUSDT');
-ok(await waitFor(async () => (await A()).status === 'live'), 'B13 status live');
+ok(await waitFor(async () => (await A()).status === 'poll'), 'B13 status poll jujur: WS terbuka tanpa tick bukan live (D-08)');
 ok(await page.evaluate(() => __bars.length > 0 && __bars[0][1] === false), 'B14 jembatan Android setBars (tema gelap)');
 await shot('s1-chart-dark');
 
@@ -492,11 +494,18 @@ await page.click('.nav[data-p="menu"]');
 await page.locator('#pg-menu .seg button', { hasText: /^Light$/ }).click();
 ok((await page.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light' && (await A()).st.theme === 'light', 'J1 tema terang');
 ok(await page.evaluate(() => __bars.at(-1)[1] === true), 'J2 setBars dipanggil untuk tema terang');
-await page.locator('#pg-menu .seg button', { hasText: /^UTC$/ }).click();
+// Tahap E Fitur25: Zona waktu satu kontrol (picker), seg duplikat dibuang.
+await page.locator('#pg-menu .more-row', { hasText: 'Timezone' }).click();
+await sleep(300);
+await page.locator('.sheet .more-row', { hasText: /^UTC$/ }).click();
+await sleep(300);
 ok((await A()).st.tz === 'utc', 'J3 zona waktu UTC tersimpan');
 const t0 = Date.UTC(2026, 5, 15, 13, 45) / 1000;
 ok(/13:45/.test(await page.evaluate(t => __apo.view.crossFmt(t), t0)), 'J4 format crosshair UTC', await page.evaluate(t => __apo.view.crossFmt(t), t0));
-await page.locator('#pg-menu .seg button', { hasText: /^Device$/ }).click();
+await page.locator('#pg-menu .more-row', { hasText: 'Timezone' }).click();
+await sleep(300);
+await page.locator('.sheet .more-row', { hasText: /Device \(local\)/ }).click();
+await sleep(300);
 ok(/20:45/.test(await page.evaluate(t => __apo.view.crossFmt(t), t0)), 'J5 format crosshair zona perangkat (Asia/Jakarta = UTC+7)', await page.evaluate(t => __apo.view.crossFmt(t), t0));
 const rowOf = label => page.locator('#pg-menu .set-row', { hasText: label });
 await rowOf('Volume').locator('button', { hasText: /^Off$/ }).click();
@@ -581,7 +590,14 @@ for (const k of ['sma', 'bb', 'vwap', 'macd', 'atr']) {
   await page.locator(`.sheet .ind2-row[data-ind="${k}"] .ind2-main`).click();
   await sleep(200);
 }
-ok(/Added to chart/.test(await page.locator('.toast').innerText()), 'B1 toast Ditambahkan ke grafik saat indikator dinyalakan');
+// QA Tahap C: toast Undo "Removed RSI" (6 dtk) dari M2 masih tampil dan
+// toast Added mengantre di belakangnya; tunggu antrean toast cukup lama
+// (asersi tetap: toast Added harus benar-benar tampil).
+const b1Toast = await waitFor(async () => {
+  const t = await page.locator('.toast').innerText().catch(() => '');
+  return /Added to chart/.test(t) ? t : null;
+}, 15000);
+ok(!!b1Toast, 'B1 toast Ditambahkan ke grafik saat indikator dinyalakan', JSON.stringify(b1Toast));
 x = await ind();
 ok(x.panes === 5 && /SMA 20\d/.test(x.txt) && /BB 20 2\d/.test(x.txt) && /VWAP\d/.test(x.txt) && /MACD 12 26 9-?\d/.test(x.txt) && /ATR 14\d/.test(x.txt), 'B2-B6 SMA+BB+VWAP+MACD+ATR tampil di legend, MACD/ATR pane sendiri (5 pane)', JSON.stringify(x));
 for (const [k, label, val] of [['sma', 'SMA lengths', '10, 30'], ['bb', 'BB deviation', '2.5'], ['macd', 'MACD fast length', '8'], ['atr', 'ATR length', '7']]) {
@@ -635,7 +651,11 @@ const p0 = await ps();
 await drag(box.x + box.width - 20, box.y + 150, 100);
 const p1 = await ps();
 ok(p0.auto && !p1.auto && Math.abs(p1.span / p0.span - 1) > 0.1 && !p1.btn, 'N1 geser sumbu harga mengubah skala', JSON.stringify([p0, p1]));
-await drag(box.x + 150, box.y + 200, 80);
+// QA Tahap A (2026-12-26): titik lama (142,200) jatuh di legend terbuka
+// 296x132 (indikator B2-B6 masih tampil), jadi seret ditelan legend, bukan
+// bug pan chart. Mulai di bawah legend; asersi N2 tidak dilonggarkan.
+const lgBox = await page.locator('.legend').boundingBox();
+await drag(box.x + 150, Math.max(box.y + 320, (lgBox ? lgBox.y + lgBox.height + 40 : 0)), 80);
 const p2 = await ps();
 ok(p2.top !== p1.top && Math.abs(p2.span / p1.span - 1) < 0.02, 'N2 chart bisa digeser atas-bawah', JSON.stringify([p1, p2]));
 await setScaleViaMore('Auto');
@@ -748,6 +768,10 @@ async function fSuite() {
     await sleep(200);
     ok(await page.locator('.set-row:has-text("Layout") .seg button').count() === 3, 'setelan Layout 3 pilihan');
     await page.click('.set-row:has-text("Layout") .seg button:has-text("Laptop")');
+    await sleep(400);
+    // Tahap A: Laptop di HP wajib konfirmasi peringatan dulu.
+    const anyway = page.locator('.sheet button', { hasText: /Use Laptop anyway|Tetap pakai Laptop/ });
+    if (await anyway.count()) await anyway.first().click();
     await sleep(900);
     i = await info(page);
     ok(i.lay === 'laptop', 'tombol setelan Laptop bekerja', JSON.stringify(i));
@@ -805,7 +829,7 @@ async function fSuite() {
   um.setNumFmt('en');
   {
     const { ctx, page, errors } = await mk({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
-    const cdText = () => page.evaluate(() => { __apo.view.lastBar.refresh(); return __apo.view.lastBar.text(); });
+    const cdText = () => page.evaluate(() => { __apo.view.lastBar.refresh(); return __apo.view.lastBar.text().trim(); }); // pil countdown di-pad spasi selebar label harga (Tahap D)
     const t1 = await waitFor(async () => { const t = await cdText(); return /^\d\d:\d\d$/.test(t) ? t : null; }, 4000);
     ok(!!t1, 'countdown 1h tampil MM:SS', String(t1));
     await sleep(2300);
@@ -1204,9 +1228,12 @@ async function drawSuite() {
     ok((await items()).length === 1, 'Delete menghapus yang terpilih');
     await UNDO.click();
     ok((await ids()) === before3, 'Undo mengembalikan gambar yang dihapus (urutan sama)');
-    // hapus semua
+    // hapus semua (Tahap A KRITIS: wajib konfirmasi dulu, tidak langsung terhapus)
     await CLR.click();
-    ok((await items()).length === 0 && !(await saved()), 'Clear menghapus semua dan tersimpan');
+    ok((await items()).length === 2, 'Clear tidak langsung menghapus (menunggu konfirmasi)');
+    await page.locator('.sheet button.dng').click();
+    await sleep(120);
+    ok((await items()).length === 0 && !(await saved()), 'Clear sesudah konfirmasi menghapus semua dan tersimpan');
     ok(await CLR.isDisabled() && (await sel()) === null && await DEL.isDisabled(), 'Clear mati saat kosong, pilihan lepas');
     await UNDO.click();
     ok((await ids()) === before3, 'Undo setelah Clear mengembalikan semuanya');
@@ -1257,8 +1284,9 @@ async function drawSuite() {
     const unsel = () => page.evaluate(() => { __apo.draw.layer.sel = null; __apo.draw.layer.refresh(); __apo.draw.sync(); });
     // dua screenshot (dengan / tanpa gambar) dibandingkan di titik uji (koordinat halaman): besar = ada goresan gambar di sana
     const ink = async pts => {
-    await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 8000 }); await sleep(450);
-      await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 8000 }); await sleep(450);
+      // QA Tahap C: antrean toast bisa belasan detik; tunggu >=15 dtk
+      // sampai toast benar-benar hilang sebelum screenshot pembanding.
+      await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 20000 }); await sleep(450);
       const a = (await page.screenshot()).toString('base64');
       await page.evaluate(() => { const s = __apo.draw.store; window.__keepItems = s.items; s.items = []; __apo.draw.layer.refresh(); });
       await sleep(250);
@@ -1359,7 +1387,9 @@ async function drawSuite() {
   const savedList = () => page.evaluate(() => (JSON.parse(localStorage.getItem('apo.draw.v2')) || {})['BYBIT:BTCUSDT.P'] || []);
   // dua screenshot (dengan / tanpa gambar) dibandingkan di titik uji (koordinat halaman): besar = ada goresan gambar di sana
   const ink = async pts => {
-    await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 8000 }); await sleep(450);
+    // QA Tahap C: antrean toast bisa belasan detik; tunggu >=15 dtk
+    // sampai toast benar-benar hilang sebelum screenshot pembanding.
+    await page.waitForFunction(() => !document.querySelector('.toast.on'), null, { timeout: 20000 }); await sleep(450);
     const a = (await page.screenshot()).toString('base64');
     await page.evaluate(() => { const s = __apo.draw.store; window.__keepItems = s.items; s.items = []; __apo.draw.layer.refresh(); });
     await sleep(250);
@@ -1599,11 +1629,18 @@ async function drawSuite() {
     ok((await dist(0, { x: xm, y: (lv[1].y + lv[2].y) / 2 })) === 0, 'fibext: bagian dalam (antar level) = 0');
     ok((await dist(0, { x: x1 + 60, y: lv[3].y })) > 25 && (await dist(0, { x: xm, y: yBot + 60 })) > 25, 'fibext: hit-test jauh di luar');
     await unsel();
+    // QA Tahap C: titik ink fibext (xr, lv[1..2].y) jatuh di bawah legend
+    // terbuka sehingga garis tertutup legend, bukan tidak tergambar.
+    // Lipat legend khusus pengukuran ink ini, buka lagi sesudahnya;
+    // asersi ink tidak dilonggarkan.
+    const lgWasOff = await page.evaluate(() => __apo.st.lgOff);
+    if (!lgWasOff) { await page.click('.lg-tg'); await sleep(300); }
     const ck = await ink([{ x: xr, y: lv[1].y }, { x: xr, y: lv[2].y }, { x: xr, y: lv[5].y }, { x: xr, y: (lv[1].y + lv[2].y) / 2 }, { x: xr, y: yBot + 40 }, { x: x1 + 40, y: lv[3].y }].map(pg));
     ok(ck[0] > 50 && ck[1] > 50 && ck[2] > 50, 'fibext: garis level tergambar', JSON.stringify(ck));
     ok(ck[3] > 8 && ck[3] < 90, 'fibext: isi tipis antar level', JSON.stringify(ck));
     ok(ck[4] < 8 && ck[5] < 8, 'fibext: tidak ada goresan di luar', JSON.stringify(ck));
     await page.screenshot({ path: OUT + '/d8-fibext.png' });
+    if (!lgWasOff) { await page.click('.lg-tg'); await sleep(300); }
     // pilih lewat ketukan pada garis level; 3 pegangan; seret pegangan 3 (mouse)
     await sleep(700);
     await page.mouse.click(pg({ x: xm, y: lv[3].y }).x, pg({ x: xm, y: lv[3].y }).y); await sleep(200);
@@ -1986,7 +2023,7 @@ async function f3Suite() {
   const box = sel => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, sel);
 
   // nav: Watchlist | Chart | Menu
-  ok(JSON.stringify(await page.$$eval('nav.bottom .nav', b => b.map(x => x.dataset.p))) === '["watch","chart","explore","journal","menu"]', 'nav urut Watchlist, Chart, Explore, Journal, Profile');
+  ok(JSON.stringify(await page.$$eval('nav.bottom .nav', b => b.map(x => x.dataset.p))) === '["watch","chart","explore","journal","menu"]', 'nav urut Watchlist, Chart, Explore, Journal, Menu (Tahap E label jujur)');
   // header
   ok(await vis('.sym .avatar'), 'header: avatar simbol tampil');
   ok((await page.locator('.sym .tvmain').innerText()) === 'BTCUSDT' && /Perpetual Contract/.test(await page.locator('.sym .tvsub').innerText()), 'header: nama pendek + subjudul (A4)');
@@ -2085,14 +2122,15 @@ async function f3Suite() {
   ok(Math.abs(b3.x - b2.x) < 3 && Math.abs(b3.y - b2.y) < 3, 'posisi toolbar melayang bertahan setelah reload', JSON.stringify([b2, b3]));
   await page.click('button[aria-label="Drawing tools"]');
   // legend
-  ok(!(await vis('.lg-ohlc')) && (await vis('.lg-tg')), 'legend ciut di awal, tombol v N tampil');
-  await showOhlc(page);
+  ok((await vis('.lg-ohlc')) && (await vis('.lg-tg')), 'legend terbuka di awal, tombol v N tampil (Tahap C)');
   await page.click('.lg-tg');
   await sleep(150);
-  ok((await vis('.lg-ohlc')) && (await page.evaluate(() => __apo.st.lgOff === false)), 'legend dibuka lewat tombol v N');
+  ok(!(await vis('.lg-ohlc')) && (await page.evaluate(() => __apo.st.lgOff === true)), 'legend dilipat lewat tombol v N dan disimpan');
   await page.click('.lg-tg');
   await sleep(150);
-  ok(!(await vis('.lg-ohlc')) && (await page.evaluate(() => __apo.st.lgOff === true)), 'legend dilipat lagi dan disimpan');
+  ok((await vis('.lg-ohlc')) && (await page.evaluate(() => __apo.st.lgOff === false)), 'legend dibuka lagi lewat tombol v N');
+  await page.click('.lg-tg');
+  await sleep(150);
   // More
   await page.click('.btm button[aria-label="More"]');
   await sleep(300);
@@ -2446,7 +2484,7 @@ async function f5Suite() {
     // --- toolbar atas ---
     ok((await page.locator('.sym').count()) === 1 && (await page.locator('.lt-top .sym').count()) === 1, 'satu tombol simbol, dipasang di toolbar (dipakai ulang, bukan digandakan)');
     ok(/BTCUSDT\.P/.test(await page.locator('.lt-top .sym').innerText()) && !/Perpetual/.test(await page.locator('.lt-top .sym').innerText()), 'tombol simbol: nama pendek BTCUSDT.P');
-    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["5m","15m","1h","4h","12h","1D","2D"]', 'TF cepat = favorit');
+    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["15m","1h","4h","1D"]', 'TF cepat = favorit bawaan ramping (Tahap E Fitur23)');
     ok((await page.$eval('.lt-tfs .tfb.on', e => e.dataset.tf)) === '1h', 'TF aktif disorot');
     ok(/BTCUSDT\.P · BTC \/ TetherUS PERPETUAL CONTRACT · 1h · BYBIT/.test(await page.locator('.legend .lg-title').innerText()), 'legend: judul tampil di laptop');
     await showOhlc(page);
@@ -2472,7 +2510,7 @@ async function f5Suite() {
     await sleep(200);
     await page.click('.lt-tfs [data-tf="1h"]');
     await sleep(300);
-    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["5m","15m","30m","1h","4h","12h","1D","2D"]', 'favorit baru tampil di bar cepat, urut seperti daftar TF');
+    ok(JSON.stringify(await page.$$eval('.lt-tfs .tfb', b => b.map(x => x.dataset.tf))) === '["15m","30m","1h","4h","1D"]', 'favorit baru tampil di bar cepat, urut seperti daftar TF');
     // tipe chart
     ok((await page.getAttribute('.lt-top button[aria-label="Chart type"]', 'data-type')) === 'candles', 'tombol tipe chart: candles');
     await page.click('.lt-top button[aria-label="Chart type"]');
@@ -2615,7 +2653,10 @@ async function f5Suite() {
     ok((await page.$eval('.lt-fly [data-k=del]', e => e.disabled)) === true && (await page.$eval('.lt-fly [data-k=clear]', e => e.disabled)) === false, 'tanpa pilihan: "hapus terpilih" mati, "hapus semua" tetap aktif');
     await page.click('.lt-fly [data-k=clear]');
     await sleep(200);
-    ok((await S(page)).items === 0, 'hapus semua -> 0 gambar');
+    ok((await S(page)).items === 1, 'hapus semua laptop tidak langsung menghapus (konfirmasi dulu)');
+    await page.locator('.sheet button.dng').click();
+    await sleep(200);
+    ok((await S(page)).items === 0, 'hapus semua sesudah konfirmasi -> 0 gambar');
     await page.click('.lt-left [data-act=trash]');
     ok((await page.$eval('.lt-fly [data-k=del]', e => e.disabled)) && (await page.$eval('.lt-fly [data-k=clear]', e => e.disabled)), 'tanpa gambar: dua-duanya mati');
     await page.keyboard.press('Escape');
@@ -2651,13 +2692,18 @@ async function f5Suite() {
     ok(c2 !== c1, 'jam berjalan tiap detik', c1 + ' -> ' + c2);
     await page.click('.lt-top button[aria-label="Menu"]');
     await sleep(250);
-    await page.click('.set-row:has-text("Time zone") button:has-text("UTC")');
-    await sleep(250);
+    // Tahap E Fitur25: satu kontrol Zona waktu (picker), bukan seg duplikat.
+    await page.click('#pg-menu .more-row:has-text("Timezone")');
+    await sleep(300);
+    await page.locator('.sheet .more-row', { hasText: /^UTC$/ }).click();
+    await sleep(300);
     const c3 = await page.locator('.lt-clock').innerText();
     const uh = await page.evaluate(() => new Date().getUTCHours());
     ok(/^\d\d:\d\d:\d\d UTC$/.test(c3) && [(uh + 23) % 24, uh, (uh + 1) % 24].includes(Number(c3.slice(0, 2))), 'jam ikut setelan zona waktu UTC', c3 + ' / utc ' + uh);
-    await page.click('.set-row:has-text("Time zone") button:has-text("Device")');
-    await sleep(250);
+    await page.click('#pg-menu .more-row:has-text("Timezone")');
+    await sleep(300);
+    await page.locator('.sheet .more-row', { hasText: /Device \(local\)/ }).click();
+    await sleep(300);
     ok(/UTC\+7$/.test(await page.locator('.lt-clock').innerText()), 'kembali ke zona perangkat');
     await page.click('#pg-menu .pm-x');
     await sleep(200);
@@ -2728,7 +2774,7 @@ async function f5Suite() {
     ok(!(await vis(page, '.chart-wrap > .scales .sc')) && !(await vis(page, '.sc-gear')), 'A5 Auto/Log/% + gerigi tetap tersembunyi setelah kembali ke HP');
     s = await S(page);
     ok(s.lock === false && s.hide === false && s.tool === null && (await page.evaluate(() => __apo.draw.alwaysOn)) === false, 'kunci / sembunyikan direset saat keluar laptop; tray HP kembali dikendalikan sendiri', JSON.stringify(s));
-    ok((await page.evaluate(() => document.querySelector('.legend').classList.contains('lg-off'))) === true, 'legend HP dilipat lagi');
+    ok((await page.evaluate(() => document.querySelector('.legend').classList.contains('lg-off'))) === false, 'legend HP tetap terbuka bawaan (Tahap C)');
     await page.click('.nav[data-p=watch]');
     await sleep(300);
     ok(await vis(page, '#pg-watch'), 'halaman Watchlist HP berfungsi lagi');
@@ -2739,9 +2785,9 @@ async function f5Suite() {
     ok((await page.evaluate(() => document.documentElement.getAttribute('data-layout'))) === 'laptop' && (await page.locator('.lt-top').count()) === 1 && (await page.locator('.sym').count()) === 1 && (await page.locator('.lt-top .sym').count()) === 1, 'Laptop lagi: toolbar terpasang kembali, tetap satu tombol simbol');
     ok((await vis(page, '#pg-menu')) && (await page.locator('.lt-bottom .scales').count()) === 1 && (await page.locator('.lt-right #pg-watch').count()) === 1, 'Menu tetap terbuka sebagai dialog; bar skala + watchlist di slot laptop');
     await page.click('#pg-menu .pm-x');
-    await page.click('.lt-tfs [data-tf="5m"]');
+    await page.click('.lt-tfs [data-tf="15m"]'); // fav bawaan ramping Tahap E
     await sleep(400);
-    ok((await page.evaluate(() => __apo.st.tf)) === '5m' && (await page.evaluate(() => __apo.feed.candles.length)) >= 500, 'setelah bolak-balik layout: TF cepat + data tetap bekerja');
+    ok((await page.evaluate(() => __apo.st.tf)) === '15m' && (await page.evaluate(() => __apo.feed.candles.length)) >= 500, 'setelah bolak-balik layout: TF cepat + data tetap bekerja');
     await page.screenshot({ path: OUT + '/f5-desktop.png' });
 
     // --- persist ---
@@ -3177,7 +3223,7 @@ async function f6Suite() {
     await sleep(400);
     const iw = await page.evaluate(() => innerWidth);
     const R = await geo(page, '.lt-right'), RL = await geo(page, '.lt-rail');
-    ok(R.w === 325 && RL.x + RL.w <= iw + 1 && Math.abs(R.x + R.w - RL.x) <= 1, 'landscape: panel kanan 325 + rail kanan muat di viewport virtual', JSON.stringify([R, RL, iw]));
+    ok(R.w === 260 && RL.x + RL.w <= iw + 1 && Math.abs(R.x + R.w - RL.x) <= 1, 'landscape: panel kanan terjepit 260 (Tahap C) + rail kanan muat di viewport virtual', JSON.stringify([R, RL, iw]));
     await page.tap('.wt-col[data-col=chg]');
     await sleep(250);
     ok((await St(page)).rps === 'chg-', 'ketuk header kolom = sort (sentuh)');
@@ -3200,7 +3246,7 @@ async function f6Suite() {
     for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 10, y }] }); await sleep(30); }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await sleep(300);
-    ok((await geo(page, '.lt-right')).w === 405 && (await St(page)).rpw === 405 && (await fit(page)) <= 2, 'seret splitter dengan jari: 325 -> 405 px, tersimpan');
+    ok((await geo(page, '.lt-right')).w === 260 && (await St(page)).rpw === 260 && (await fit(page)) <= 2, 'seret splitter landscape: panel tetap terjepit 260 (Tahap C, CSS coarse pendek)', JSON.stringify([(await geo(page, '.lt-right')).w, (await St(page)).rpw]));
     await page.tap('.lt-rail [data-act=watch]');
     await sleep(300);
     ok(!(await vis(page, '.lt-right')) && (await vis(page, '.lt-rail')), 'ketuk rail Watchlist menutup panel (sentuh)');
@@ -3481,7 +3527,9 @@ async function f7Suite() {
     ok(await settle(page, 'All', 90000), 'All pada 1m: berhenti dan menerapkan');
     s = await S(page);
     ok(s.n === 20000 && s.vn === 20000, 'All pada 1m: berhenti tepat di batas 20000 bar (tidak ratusan ribu, tidak ada halaman ekstra)', String(s.n));
-    ok(/^Loaded 20,000 bars \(limit\)\. Use a larger timeframe for All\.$/.test(await toastText(page)), 'All pada 1m: pemberitahuan batas', await toastText(page));
+    // Toast antre FIFO (D-09): tunggu pemberitahuan batas benar-benar tampil.
+    const limitToast = await waitFor(async () => /^Loaded 20,000 bars \(limit\)\. Use a larger timeframe for All\.$/.test(await toastText(page)) ? await toastText(page) : null, 8000);
+    ok(!!limitToast, 'All pada 1m: pemberitahuan batas', await toastText(page));
     v = await V(page);
     ok(v.i === 0 && v.from < 0 && v.to - v.from > 19000, 'All pada 1m: ke-20000 bar terlihat sekaligus (batas zoom-out diturunkan)', JSON.stringify(v));
     ok((await page.evaluate(() => __apo.view.chart.timeScale().options().minBarSpacing)) < 0.3, 'minBarSpacing diturunkan agar rentang tidak terpotong');
@@ -3967,7 +4015,7 @@ async function f10Suite() {
       await sleep(300);
       const b = await box();
       const h = await page.evaluate(() => __apo.draw.layer.pane().h);
-      const x = b.x + 80, y = b.y + h / 2;
+      const x = b.x + 150, y = b.y + h / 2; // area chart bebas (x+80 kini di bawah tombol mata legend 44px Tahap E)
       // SL sengaja diketuk di sisi yang SALAH: harus dibalik
       await page.mouse.click(x, y);
       await sleep(700);
@@ -4005,7 +4053,7 @@ async function f10Suite() {
     }
     const tp = page.locator('.selbar').getByRole('button', { name: 'Take profit levels' });
     await page.evaluate(() => __apo.draw.select(__apo.draw.store.items[0].id));
-    ok((await tp.textContent()) === 'TP 3', name + ' tombol TP 3');
+    ok(/TP 3/.test(await tp.textContent()), name + ' tombol TP 3', await tp.textContent());
     await tp.click();
     ok((await items())[0].tps === 4, name + ' TP jadi 4');
     ok((await page.evaluate(() => __apo.draw.layer.axisTags().length)) === 6, name + ' 6 tag');
@@ -4154,9 +4202,9 @@ async function f13Suite() {
   await page.goto(mock.url);
   await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 100);
   await page.waitForTimeout(600);
-  // Ekspektasi diperbarui Tahap 8 2026-12-26: bukti tertulis kenaikan versi 1.6.0/23 -> 1.7.0/24
-  // (app/build.gradle versionName '1.7.0'/versionCode 24, web/src/main.ts VERSION='1.7.0', README status v1.7.0).
-  ok((await page.evaluate(() => __apo.version)) === '1.7.0', 'versi 1.7.0 (versionCode 24, di atas v1.6.0/23)');
+  // Ekspektasi diperbarui QA final audit total 2026-12-26: bukti tertulis kenaikan versi 1.7.0/24 -> 1.8.0/25
+  // (app/build.gradle versionName '1.8.0'/versionCode 25, web/src/main.ts VERSION='1.8.0', README status v1.8.0).
+  ok((await page.evaluate(() => __apo.version)) === '1.8.0', 'versi 1.8.0 (versionCode 25, di atas v1.7.0/24)');
   await page.evaluate(() => __apo.openIndicators());
   await page.waitForTimeout(300);
   const rows = await page.locator('.ind2-row').count();
@@ -4630,10 +4678,10 @@ async function f16Suite() {
   await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 100);
   await page.waitForTimeout(600);
 
-  // Ekspektasi diperbarui Tahap 8 2026-12-26: bukti tertulis kenaikan versi 1.6.0/23 -> 1.7.0/24
-  // (app/build.gradle versionName '1.7.0'/versionCode 24, web/src/main.ts VERSION='1.7.0', README status
-  // v1.7.0, cek f13 'versi 1.7.0'); ekspektasi 1.6.0 era sebelumnya basi.
-  ok(await page.evaluate(() => __apo.version) === '1.7.0', 'versi 1.7.0 (bukti app/build.gradle versionName 1.7.0/versionCode 24)');
+  // Ekspektasi diperbarui QA final audit total 2026-12-26: bukti tertulis kenaikan versi 1.7.0/24 -> 1.8.0/25
+  // (app/build.gradle versionName '1.8.0'/versionCode 25, web/src/main.ts VERSION='1.8.0', README status
+  // v1.8.0, cek f13 'versi 1.8.0'); ekspektasi 1.7.0 era sebelumnya basi.
+  ok(await page.evaluate(() => __apo.version) === '1.8.0', 'versi 1.8.0 (bukti app/build.gradle versionName 1.8.0/versionCode 25)');
   ok(await page.evaluate(() => !__apo.st.ind.ema && !__apo.st.ind.rsi && !__apo.st.ind.stoch), 'boot pertama chart bersih tanpa EMA/RSI/Stoch bawaan');
   ok(await page.evaluate(() => !document.body.textContent.includes('Chart Pro')), 'tidak ada menu Chart Pro (satu chart)');
   ok(await page.evaluate(() => !window.__apoOpenChart), 'tidak ada pembuka chart pihak ketiga');
@@ -4694,7 +4742,8 @@ async function f16Suite() {
   await page.evaluate(() => { __apo.st.ind.hide = { ema: true }; __apo.openIndicators(); });
   await page.waitForTimeout(500);
   const emaRow = page.locator('.ind2-row[data-ind="ema"] .ind2-main');
-  if (await emaRow.count()) await emaRow.first().tap();
+  // Tahap C: tap baris aktif = matikan; tap lagi = nyalakan (hide dibersihkan).
+  if (await emaRow.count()) { await emaRow.first().tap(); await page.waitForTimeout(300); await emaRow.first().tap(); }
   await page.waitForTimeout(500);
   ok(await page.evaluate(() => __apo.st.ind.ema === true && !__apo.st.ind.hide?.ema), 'tambah indikator yang ter-hide membuatnya terlihat');
   await page.keyboard.press('Escape');

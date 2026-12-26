@@ -32,6 +32,10 @@ export class Feed {
   private older: 'idle' | 'busy' | 'done' = 'idle';
   private olderAfter = 0;
   private lastTickAt = 0;
+  /** REST awal gagal, chart hidup dari tick WS saja (D-02) sampai REST pulih. */
+  private wsOnly = false;
+  private statusT = 0;
+  private lastFullTry = 0;
   private failing = false;
   /** open() terakhir gagal (bukan poll): pulih lewat retry/online, bukan poll. */
   private openFailed = false;
@@ -67,6 +71,8 @@ export class Feed {
       this.notified = 0;
     }
     this.staleData = keep;
+    this.wsOnly = false;
+    this.lastTickAt = 0;
     this.needRefresh = false;
     this.older = 'idle';
     this.olderAfter = 0;
@@ -100,8 +106,20 @@ export class Feed {
       this.failing = true;
       this.openFailed = true;
       this.setStatus('error', navigator.onLine ? `${String(e?.message || e)}${keep ? ' — showing previous data,' : ' —'} retrying automatically` : offlineMsg(keep));
+      // D-02: REST gagal (mis. geo-block) tapi WS bursa yang sama sering
+      // tetap mengalir. Tanpa candle sama sekali, nyalakan WS sekarang:
+      // tick pertama menanam bar berjalan (onTicks) dan chart hidup,
+      // polling REST tetap mencoba memulihkan riwayat. Dengan data lama
+      // (keep/ganti TF) jangan campur tick TF baru ke candle lama.
+      if (!this.candles.length && navigator.onLine) {
+        this.wsOnly = true;
+        this.lastFullTry = Date.now();
+        this.startLive(gen);
+      }
       this.openT = window.setTimeout(() => {
-        if (gen === this.gen) void this.open(m, tf, true);
+        // WS sudah memberi data: jangan bunuh soket tiap 4 dtk; pemulihan
+        // riwayat penuh dicoba dari doPoll saat REST menjawab lagi.
+        if (gen === this.gen && !(this.wsOnly && this.candles.length && !this.staleData)) void this.open(m, tf, true);
       }, 4000);
     }
   }
@@ -109,6 +127,7 @@ export class Feed {
   stop(): void {
     clearTimeout(this.pollT);
     clearTimeout(this.openT);
+    clearInterval(this.statusT);
     if (this.ws) this.ws.stop();
     this.ws = null;
     this.wsOpen = false;
@@ -192,6 +211,10 @@ export class Feed {
     );
     this.ws.start();
     this.schedulePoll(gen, 1500);
+    // D-08 watchdog: label live gugur sendiri bila tick berhenti mengalir,
+    // walau soket masih terbuka dan polling masih jalan.
+    clearInterval(this.statusT);
+    this.statusT = window.setInterval(() => { if (gen === this.gen) this.refreshStatus(); }, 5000);
   }
 
   private schedulePoll(gen: number, ms: number): void {
@@ -214,18 +237,42 @@ export class Feed {
       this.failing = false;
       this.merge(cs, t0);
       this.refreshStatus();
+      // REST menjawab lagi sesudah mode WS-saja: muat riwayat penuh sekali
+      // (cooldown 30 dtk supaya tidak berputar bila muatan penuh gagal).
+      if (this.wsOnly && this.candles.length < 50 && Date.now() - this.lastFullTry > 30000) {
+        this.lastFullTry = Date.now();
+        void this.open(m, tf, true);
+        return;
+      }
     } catch (e: any) {
       if (gen !== this.gen) return;
       this.failing = true;
-      this.setStatus('error', String(e?.message || e));
+      // Tick WS yang masih mengalir = data hidup; kegagalan polling saja
+      // tidak boleh menimpa label live jadi error (D-02/D-08).
+      if (this.tickFlowing()) this.refreshStatus();
+      else this.setStatus('error', String(e?.message || e));
     }
     this.schedulePoll(gen, this.failing ? 5000 : this.wsOpen ? 4000 : 1800);
   }
 
   private onTicks(ticks: Tick[], gen: number): void {
-    if (gen !== this.gen || !this.candles.length || !this.tf) return;
+    if (gen !== this.gen || !this.tf || this.staleData) return;
     const tf = this.tf;
     const cs = this.candles;
+    // D-02: belum ada candle (REST gagal) -- tick sah pertama menanam bar
+    // berjalan supaya chart tidak kosong selama WS mengalir.
+    if (!cs.length) {
+      const t = ticks.find(x => x.price > 0 && isFinite(x.size) && x.size >= 0 && x.time <= Date.now() + Math.max(120000, tf.ms || 0));
+      if (!t) return;
+      cs.push({ time: barStartFor(t.time, t.time, tf), open: t.price, high: t.price, low: t.price, close: t.price, volume: t.size });
+      this.notified = 1;
+      this.lastTickAt = Date.now();
+      this.openFailed = false;
+      clearTimeout(this.openT);
+      this.onReset(cs);
+      this.refreshStatus();
+      return;
+    }
     let touched = false;
     for (const t of ticks) {
       if (!(t.price > 0) || !isFinite(t.size) || t.size < 0 || t.time > Date.now() + Math.max(120000, tf.ms || 0)) continue; // tick rusak/masa depan jangan meracuni feed
@@ -242,7 +289,7 @@ export class Feed {
         last.volume += t.size;
       }
     }
-    if (touched) this.queueFlush();
+    if (touched) { this.queueFlush(); this.refreshStatus(); }
   }
 
   /** Gabungkan candle dari REST (otoritatif) ke data lokal. */
@@ -331,8 +378,19 @@ export class Feed {
     if (this.ws) this.ws.nudge();
   }
 
+  /** Tick WS benar-benar mengalir baru-baru ini (bukan sekadar soket terbuka). */
+  private tickFlowing(): boolean {
+    return this.wsOpen && this.lastTickAt > 0 && Date.now() - this.lastTickAt < 15000;
+  }
+
   private refreshStatus(): void {
-    this.setStatus(this.failing ? 'error' : this.wsOpen ? 'live' : 'poll');
+    // D-08: 'live' hanya bila pesan WS mengalir <15 dtk terakhir. Soket
+    // terbuka tanpa tick (mis. Binance perp 0 pesan) = 'poll' selama
+    // polling sehat; polling gagal + tick basi = 'error'.
+    if (this.tickFlowing()) this.setStatus('live');
+    else if (this.failing && this.openFailed && !this.candles.length) this.setStatus('error');
+    else if (this.failing) this.setStatus('error'); // termasuk wsOnly: WS+REST sama-sama mati = error jujur
+    else if (this.candles.length) this.setStatus('poll');
   }
 
   private setStatus(s: FeedStatus, msg?: string): void {

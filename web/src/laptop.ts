@@ -539,9 +539,9 @@ export class LaptopUi {
     const draw = this.c.draw;
     this.openFly(btn, [
       { icon: 'trash', label: 'Delete selected drawing', k: 'del', kb: 'Del', disabled: !draw.layer.sel, run: () => draw.del() },
-      { icon: 'clear', label: 'Remove all drawings', k: 'clear', disabled: !draw.store.items.length, run: () => draw.clearAll() },
+      { icon: 'clear', label: 'Remove all drawings', k: 'clear', disabled: !draw.store.items.length, run: () => draw.clearAllConfirm() },
       { icon: 'clear', label: 'Remove all indicators', k: 'clearind', run: () => this.c.act.clearIndicators() },
-      { icon: 'trash', label: 'Remove drawings and indicators', k: 'clearall', run: () => { draw.clearAll(); this.c.act.clearIndicators(); } },
+      { icon: 'trash', label: 'Remove drawings and indicators', k: 'clearall', run: () => draw.clearAllConfirm(() => this.c.act.clearIndicators()) },
     ]);
   }
 
@@ -620,7 +620,7 @@ export class LaptopUi {
       { icon: 'tree', label: 'Object tree', k: 'tree', run: () => act.tree() },
       { icon: 'gear', label: 'Settings', k: 'settings', run: () => act.chartSettings() },
       { icon: 'reset', label: 'Reset chart view', k: 'reset', sep: true, run: () => act.resetView() },
-      { icon: 'clear', label: 'Remove all drawings', k: 'clear', sep: true, disabled: !draw.store.items.length, run: () => draw.clearAll() },
+      { icon: 'clear', label: 'Remove all drawings', k: 'clear', sep: true, disabled: !draw.store.items.length, run: () => draw.clearAllConfirm() },
       { icon: draw.locked ? 'unlock' : 'lock', label: draw.locked ? 'Unlock all drawings' : 'Lock all drawings', k: 'lock', run: () => draw.setLock(!draw.locked, true) },
       { icon: draw.hideAll ? 'eye' : 'eyeoff', label: draw.hideAll ? 'Show all drawings' : 'Hide all drawings', k: 'hide', run: () => draw.setHide(!draw.hideAll, true) },
     ]);

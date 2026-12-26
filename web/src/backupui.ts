@@ -1,11 +1,11 @@
 // Layar Backup & restore (menu watchlist). Mekanisme file: unduh blob + input file
-// standar web (jalur yang sama dengan unduh gambar di browser). Di WebView Android
-// app ini tidak punya DownloadListener/file-chooser native, jadi unduh/pilih file
-// belum terbukti di HP asli — salin/tempel JSON disediakan sebagai jalan yang pasti.
+// standar web; di Android hook native (Tahap B) menangkap unduhan blob dan
+// pemilih file sistem, belum terbukti di HP asli — salin/tempel JSON tetap
+// disediakan sebagai jalan yang pasti.
 import { BACKUP_MAX_BYTES, applyRestore, buildBackup, parseBackup, prerestoreInfo, restorePrerestore } from './backup';
 import type { PreparedRestore } from './backup';
 import { openSheet, toast } from './ui';
-import { h } from './util';
+import { dateLocale, h } from './util';
 
 const appVersion = (): string => {
   const v = (window as unknown as { __apo?: { version?: unknown } }).__apo?.version;
@@ -67,7 +67,7 @@ export function openBackup(opts: { priceOf?: (key: string) => number | undefined
   };
 
   const checkText = (text: string, sizeBytes: number, status: HTMLElement): void => {
-    const r = parseBackup(text, { sizeBytes, priceOf: opts.priceOf });
+    const r = parseBackup(text, { sizeBytes, priceOf: opts.priceOf, current: kv });
     if (!r.ok) {
       status.textContent = r.error;
       return;
@@ -137,7 +137,7 @@ export function openBackup(opts: { priceOf?: (key: string) => number | undefined
         pre
           ? h('div', null,
               h('h3', { class: 'bk-h' }, 'Jalan pulang'),
-              h('p', null, `Ada snapshot keadaan sebelum restore terakhir${pre.savedAt ? ` (${new Date(pre.savedAt).toLocaleString()})` : ''}.`),
+              h('p', null, `Ada snapshot keadaan sebelum restore terakhir${pre.savedAt ? ` (${new Date(pre.savedAt).toLocaleString(dateLocale())})` : ''}.`),
               h('div', { class: 'txt-btns bk-btns' },
                 h('button', {
                   class: 'btn',

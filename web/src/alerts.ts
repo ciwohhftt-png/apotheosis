@@ -4,7 +4,7 @@
 import { EXCHANGES } from './exchanges';
 import { parseKey } from './types';
 import { openSheet, toast } from './ui';
-import { autoDecimals, fmtNum, h, numLocale } from './util';
+import { autoDecimals, dateLocale, fmtNum, h } from './util';
 
 export const ALERTS_KEY = 'apo.alerts.v2';
 const KEY_V2 = ALERTS_KEY;
@@ -133,7 +133,20 @@ export function migrateAlerts(raw: unknown): { alerts: PriceAlert[]; log: AlertL
       });
     }
   }
-  return { alerts: out.slice(0, MAX_ALERTS), log };
+  // D-11: id duplikat (file restore buatan tangan) diberi id baru supaya
+  // hapus-satu tidak menghapus keduanya; batas 50 mempertahankan yang aktif
+  // dan terbaru, bukan 50 pertama (yang terbaru justru terbuang).
+  const seen = new Set<number>();
+  let bump = 0;
+  for (const a of out) {
+    while (seen.has(a.id)) a.id = Date.now() + ++bump;
+    seen.add(a.id);
+  }
+  const kept = out.length <= MAX_ALERTS ? out
+    : [...out].sort((x, y) => Number(y.status === 'active') - Number(x.status === 'active') || y.createdAt - x.createdAt)
+        .slice(0, MAX_ALERTS)
+        .sort((x, y) => out.indexOf(x) - out.indexOf(y));
+  return { alerts: kept, log };
 }
 
 /** Apakah satu kondisi terpenuhi pada harga `last`. Memperbarui a.side[i] untuk cross tanpa base. */
@@ -257,12 +270,16 @@ export function deleteAlert(id: number): void {
   notifyChanged();
 }
 
+let saveWarned = false;
 function save(): boolean {
   try {
     localStorage.setItem(KEY_V2, JSON.stringify({ v: 2, alerts: list, log }));
+    saveWarned = false;
     return true;
   } catch {
-    toast('Alert could not be saved');
+    // D-11: kuota penuh jangan spam toast tiap cek; peringatkan sekali
+    // sampai penyimpanan berhasil lagi.
+    if (!saveWarned) { saveWarned = true; toast('Alert could not be saved'); }
     return false;
   }
 }
@@ -610,16 +627,19 @@ export function openAlertDialog(key: string, last: () => number | undefined, pre
       h('div', { class: 'al-label' }, 'Message'),
       msgInput,
       autoMsg),
-    h('small', { class: 'al-note al-honest' }, 'Alerts only fire while the app is open.'),
-    h('div', { class: 'txt-btns' },
-      h('button', { type: 'button', class: 'btn', onClick: () => sheet.close() }, 'Cancel'),
-      h('button', { type: 'button', class: 'btn pri', onClick: submit }, 'Set alert'))),
+    // Footer lengket (audit fitur #11): catatan jujur + tombol pasang
+    // selalu terlihat tanpa scroll, form bisa diselesaikan dari mana pun.
+    h('div', { class: 'al-foot sheet-foot' },
+      h('small', { class: 'al-note al-honest' }, 'Alerts only fire while the app is open.'),
+      h('div', { class: 'txt-btns' },
+        h('button', { type: 'button', class: 'btn', onClick: () => sheet.close() }, 'Cancel'),
+        h('button', { type: 'button', class: 'btn pri', onClick: submit }, 'Set alert')))),
     { tall: true });
 }
 
 /* ------------------------------ panel Peringatan / Log ------------------------------ */
 
-const when = (t: number): string => new Date(t).toLocaleString(numLocale());
+const when = (t: number): string => new Date(t).toLocaleString(dateLocale());
 
 function alertRow(a: PriceAlert, onPickSymbol?: (key: string) => void): HTMLElement {
   const status = a.status === 'active' ? 'Active' : a.status === 'done' ? 'Done' : 'Expired';

@@ -12,7 +12,7 @@ import { LaptopUi } from './laptop';
 import { RangeCtl } from './rangectl';
 import { Replay } from './replay';
 import { Zoom, clampZoom } from './zoom';
-import { initLayout, layoutMode, setLayoutPref } from './layout';
+import { initLayout, layoutMode, physicalWidth, setLayoutPref } from './layout';
 import type { LayoutMode } from './layout';
 import type { FeedStatus } from './feed';
 import { activeSyms } from './lists';
@@ -23,24 +23,25 @@ import { IND_KEYS } from './indicators';
 import { IND_META, evalScript, metaOf, paramsOf } from './ind2';
 import { TFS, tfById } from './tf';
 import { keyOf, nameOf, parseKey, EX_NAME } from './types';
-import type { ChartType, Market } from './types';
+import type { ChartType, ExId, Market } from './types';
 import { PREF_DEF, chartSettingsBody, cleanPrefs } from './chartset';
 import { CANDLE_DEF, cleanCandle } from './candle';
 import { composeShot, saveShot, snap4k } from './shot';
 import { ObjTree } from './objtree';
 import type { TreeCtx } from './objtree';
 import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast, toastAction } from './ui';
-import { autoDecimals, avatar, decimalsOf, fmtNum, fmtPct, h, setNumFmt, clockText } from './util';
+import { autoDecimals, avatar, dateLocale, decimalsOf, fmtNum, fmtPct, h, setAppLang, setNumFmt, clockText } from './util';
 import { WatchPage } from './watchui';
 import { initI18n } from './i18n';
 
-const VERSION = '1.7.0';
+const VERSION = '1.8.0';
 const st = loadState();
 if (!tfById(st.tf)) st.tf = DEFAULTS.tf;
 if (!parseKey(st.symbol)) st.symbol = DEFAULTS.symbol;
 if (!CHART_TYPES.some(t => t.id === st.type)) st.type = 'candles';
 
 setNumFmt(st.numfmt);
+setAppLang(st.lang);
 initI18n(st.lang);
 let saveWarnAt = 0;
 const save = (): void => {
@@ -131,7 +132,7 @@ const fxBtn = h('button', { class: 'tool fx', 'aria-label': 'Indicators', onClic
 const moreBtn = h('button', { class: 'tool', 'aria-label': 'More', onClick: () => openMore() }, ico('more3', 24, 2.2));
 const undoBtn = h('button', { class: 'tool', 'aria-label': 'Undo last change', disabled: true, onClick: () => draw.undo(true) }, ico('tvundo', 18, 3.2));
 const redoBtn = h('button', { class: 'tool', 'aria-label': 'Redo last change', disabled: true, onClick: () => draw.redo(true) }, ico('tvredo', 18, 3.2));
-const fsBtnBtm = h('button', { class: 'tool', 'aria-label': 'Toggle fullscreen', onClick: () => toggleFs() }, ico('full', 25, 2.2));
+const fsBtnBtm = h('button', { class: 'tool fs-btm', 'aria-label': 'Toggle fullscreen', onClick: () => toggleFs() }, ico('full', 25, 2.2));
 const strip = h('div', { class: 'wheel strip' });
 const tfw = h('div', { class: 'wheel tfw' });
 // Tombol terakhir toolbar bawah = Bagikan seperti acuan HP (spec
@@ -143,6 +144,13 @@ const btmBar = h('div', { class: 'btm' }, strip, tfw, drawBtn, fxBtn, moreBtn, s
 const chartEl = h('div', { class: 'chart' });
 const legendEl = h('div', { class: 'legend' });
 const msgEl = h('div', { class: 'chart-msg' });
+/* Jalan pulang mode Laptop di HP (Tahap A KRITIS): pil besar yang selalu tampil
+   selama mode laptop aktif di layar sempit, supaya pemakai tidak terjebak di
+   UI mungil 1280px. Ukuran font/padding sengaja raksasa dalam px layout
+   (diskala ~0,32x di HP 412px) agar tetap terbaca & bisa diketuk. */
+const laptopWarn = h('div', { class: 'laptop-warn laptop-warn-pill hide', role: 'alert' },
+  h('span', null, 'Mode Laptop di HP: tampilan sangat kecil.'),
+  h('button', { class: 'laptop-warn-back', onClick: () => { st.layout = 'phone'; save(); setLayoutPref('phone'); } }, 'Kembali ke mode HP'));
 const jumpBtn = h('button', { class: 'jump hide', 'aria-label': 'Go to latest bar', onClick: () => view.scrollToEnd() }, ico('jump', 18));
 
 const scaleBtns = (['auto', 'log', 'pct'] as const).map(s =>
@@ -151,7 +159,8 @@ const scaleBtns = (['auto', 'log', 'pct'] as const).map(s =>
 const scaleGear = h('button', { class: 'sc-gear', 'aria-label': 'Scale settings', title: 'Scale settings', onClick: () => scaleBar.classList.toggle('open') }, ico('gear', 15));
 const scaleBar = h('div', { class: 'scales' }, ...scaleBtns, scaleGear);
 
-const chartWrap = h('div', { class: 'chart-wrap' }, chartEl, legendEl, tvHead, msgEl, scaleBar, jumpBtn);
+const feedBanner = h('div', { class: 'feed-banner hide', role: 'alert' });
+const chartWrap = h('div', { class: 'chart-wrap' }, chartEl, legendEl, tvHead, msgEl, feedBanner, scaleBar, jumpBtn);
 const pgChart = h(
   'section',
   { class: 'page on', id: 'pg-chart' },
@@ -176,6 +185,12 @@ const watchPage = new WatchPage({
     renderStrip();
     if (fetch) void refreshTickers();
   },
+  retryCat: async cat => {
+    await tickers.refresh([cat]);
+    updateHeader();
+    renderStrip();
+    watchPage.render();
+  },
 });
 const pgWatch = watchPage.el;
 
@@ -197,10 +212,10 @@ const pgMenu = h(
 const exploreBody = h('div', { class: 'settings' });
 const pgExplore = h('section', { class: 'page', id: 'pg-explore' }, h('header', { class: 'top' }, h('b', { class: 'title' }, 'Explore')), exploreBody);
 const journalBody = h('div', { class: 'settings' });
-const pgJournal = h('section', { class: 'page', id: 'pg-journal' }, h('header', { class: 'top' }, h('b', { class: 'title' }, 'Community')), journalBody);
+const pgJournal = h('section', { class: 'page', id: 'pg-journal' }, h('header', { class: 'top' }, h('b', { class: 'title' }, 'Journal')), journalBody);
 const navBtn = (id: 'chart' | 'watch' | 'menu' | 'explore' | 'journal', label: string, icon: string) =>
-  h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => { try { navigator.vibrate?.(8); } catch { /* abaikan */ } showPage(id); } }, ico(icon, 24, 2), h('span', label === 'Chart' ? { 'data-noi18n': '' } : null, label));
-const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'tvwatch'), navBtn('chart', 'Chart', 'tvchart'), navBtn('explore', 'Explore', 'search'), navBtn('journal', 'Community', 'note'), navBtn('menu', 'Profile', 'menu'));
+  h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => { try { navigator.vibrate?.(8); } catch { /* abaikan */ } showPage(id); } }, ico(icon, 24, 2), h('span', null, label));
+const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'tvwatch'), navBtn('chart', 'Chart', 'tvchart'), navBtn('explore', 'Explore', 'search'), navBtn('journal', 'Journal', 'note'), navBtn('menu', 'Menu', 'menu'));
 
 app.append(pgChart, pgWatch, pgExplore, pgJournal, pgMenu, nav);
 
@@ -522,6 +537,103 @@ const replay: Replay = new Replay({
   paperPrefs: () => ({ btns: st.prefs.paperBtns, line: st.prefs.paperLine, pnl: st.prefs.paperPnl }),
 });
 
+/* ---- Banner kegagalan bursa + fallback otomatis saat boot (Tahap A KRITIS) ----
+ * Bursa bawaan gagal (geo-block/jaringan) dulu = chart hitam + error mentah
+ * Inggris tanpa jalan keluar. Sekarang: banner Bahasa Indonesia (atau Inggris
+ * bersih bila bahasa en) berisi alasan yang bisa dimengerti + tombol Coba lagi
+ * + Ganti bursa; khusus boot, sesudah 1,5 dtk chart dialihkan otomatis ke
+ * OKX lalu Bitget (simbol/jenis sama) dengan pemberitahuan, bukan diam-diam.
+ * Pilihan manual pemakai selalu membatalkan fallback. Error mentah server
+ * (JSON/HTML) tidak pernah ditampilkan. */
+const EX_LABEL: Record<ExId, string> = { bybit: 'Bybit', bitget: 'Bitget', binance: 'Binance', okx: 'OKX' };
+let internalOpen = false;
+let bootFallback: { orig: Market; queue: ExId[]; timer: number; userRetry?: boolean } | null = null;
+let bannerKind: '' | 'error' | 'switched' = '';
+let bannerHideT = 0;
+
+function cancelBootFallback(hideBanner: boolean): void {
+  if (bootFallback) clearTimeout(bootFallback.timer);
+  bootFallback = null;
+  if (hideBanner && bannerKind === 'error') hideFeedBanner();
+}
+function hideFeedBanner(): void {
+  bannerKind = '';
+  clearTimeout(bannerHideT);
+  feedBanner.classList.add('hide');
+  feedBanner.replaceChildren();
+}
+/** Alasan gagal yang aman ditampilkan: tidak pernah meneruskan teks mentah server. */
+function cleanFeedReason(msg?: string): string {
+  const id = st.lang === 'id';
+  const m = String(msg || '');
+  if (!navigator.onLine || /offline/i.test(m)) return id ? 'Tidak ada koneksi internet.' : 'No internet connection.';
+  const http = /HTTP (\d{3})/.exec(m);
+  if (http) {
+    const c = Number(http[1]);
+    if (c === 403 || c === 451) return id ? `Bursa menolak akses dari jaringan ini (HTTP ${c}), biasanya karena blokir wilayah.` : `The exchange refused access from this network (HTTP ${c}), usually a regional block.`;
+    if (c === 429 || c === 418) return id ? 'Bursa membatasi permintaan sementara (terlalu sering). Tunggu sebentar lalu coba lagi.' : 'The exchange is rate-limiting requests. Wait a moment and try again.';
+    if (c >= 500) return id ? `Server bursa sedang bermasalah (HTTP ${c}).` : `The exchange server has a problem (HTTP ${c}).`;
+    return id ? `Bursa menolak permintaan (HTTP ${c}).` : `The exchange refused the request (HTTP ${c}).`;
+  }
+  if (/Tidak ada data candle/.test(m)) return id ? 'Bursa tidak mengirim data candle untuk simbol ini.' : 'The exchange sent no candle data for this symbol.';
+  return id ? 'Koneksi ke bursa gagal. Cek internet lalu coba lagi.' : 'Connection to the exchange failed. Check your internet and try again.';
+}
+function marketOn(ex: ExId, like: Market): Market {
+  const key = keyOf({ ex, type: like.type, id: like.id });
+  return markets.byKey.get(key) || resolveMarket(key);
+}
+function bannerBtn(label: string, pri: boolean, fn: () => void): HTMLElement {
+  return h('button', { class: 'feed-banner-btn' + (pri ? ' pri' : ''), onClick: fn }, label);
+}
+function showFeedError(reason: string): void {
+  const id = st.lang === 'id';
+  bannerKind = 'error';
+  clearTimeout(bannerHideT);
+  const next = bootFallback && !bootFallback.userRetry ? bootFallback.queue[0] : undefined;
+  const alts = (['okx', 'bitget', 'bybit', 'binance'] as ExId[]).filter(e => e !== market.ex).slice(0, 2);
+  feedBanner.replaceChildren(
+    h('b', { class: 'feed-banner-t' }, id ? `Chart ${market.id} di ${EX_LABEL[market.ex]} gagal dimuat` : `${market.id} chart on ${EX_LABEL[market.ex]} failed to load`),
+    h('p', { class: 'feed-banner-p' }, reason + (next
+      ? (id ? ` Akan dialihkan otomatis ke ${EX_LABEL[next]}…` : ` Switching automatically to ${EX_LABEL[next]}…`)
+      : (id ? ' Coba lagi, atau ganti bursa.' : ' Try again, or switch exchange.'))),
+    h('div', { class: 'feed-banner-btns' },
+      bannerBtn(id ? 'Coba lagi' : 'Try again', true, () => {
+        if (bootFallback) { clearTimeout(bootFallback.timer); bootFallback.userRetry = true; } // pemakai memilih menunggu bursa ini: jangan jadwalkan fallback lagi
+        hideFeedBanner();
+        msgEl.textContent = 'Loading…';
+        void feed.open(market, tf);
+      }),
+      ...alts.map(e => bannerBtn(id ? `Ganti ke ${EX_LABEL[e]}` : `Switch to ${EX_LABEL[e]}`, false, () => openMarket(marketOn(e, market))))),
+  );
+  feedBanner.classList.remove('hide');
+}
+function showSwitchedNotice(orig: Market): void {
+  const id = st.lang === 'id';
+  bannerKind = 'switched';
+  feedBanner.replaceChildren(
+    h('b', { class: 'feed-banner-t' }, id ? `Dialihkan ke ${EX_LABEL[market.ex]}` : `Switched to ${EX_LABEL[market.ex]}`),
+    h('p', { class: 'feed-banner-p' }, id
+      ? `${EX_LABEL[orig.ex]} gagal dimuat, jadi chart ${market.id} sekarang dari ${EX_LABEL[market.ex]}. Gambar di simbol ${EX_LABEL[orig.ex]} tidak ikut tampil.`
+      : `${EX_LABEL[orig.ex]} failed to load, so the ${market.id} chart now comes from ${EX_LABEL[market.ex]}. Drawings on the ${EX_LABEL[orig.ex]} symbol are not shown.`),
+    h('div', { class: 'feed-banner-btns' },
+      bannerBtn(id ? `Coba ${EX_LABEL[orig.ex]} lagi` : `Try ${EX_LABEL[orig.ex]} again`, false, () => openMarket(orig)),
+      bannerBtn(id ? 'Tutup' : 'Close', true, hideFeedBanner)),
+  );
+  feedBanner.classList.remove('hide');
+  clearTimeout(bannerHideT);
+  bannerHideT = window.setTimeout(hideFeedBanner, 20000);
+}
+function scheduleBootFallback(): void {
+  if (!bootFallback || bootFallback.userRetry || !bootFallback.queue.length) return;
+  clearTimeout(bootFallback.timer);
+  bootFallback.timer = window.setTimeout(() => {
+    if (!bootFallback || feed.candles.length) return;
+    const ex = bootFallback.queue.shift()!;
+    internalOpen = true;
+    try { openMarket(marketOn(ex, bootFallback.orig)); } finally { internalOpen = false; }
+  }, 1500);
+}
+
 feed.onReset = cs => {
   ranges.cancel();
   replay.exit(false);
@@ -542,9 +654,28 @@ feed.onUpdate = c => {
 feed.onStatus = (s: FeedStatus, msg?: string) => {
   view.setStatus(s);
   pdot.className = 'pdot ' + s;
-  if (s === 'error') msgEl.textContent = msg ? `Connection problem: ${msg}` : 'Connection problem';
-  else if (s === 'loading') msgEl.textContent = 'Loading…';
-  else msgEl.textContent = '';
+  if (s === 'error') {
+    if (!feed.candles.length) {
+      msgEl.textContent = '';
+      showFeedError(cleanFeedReason(msg));
+      scheduleBootFallback();
+    } else {
+      // Data lama masih tampil: pesan singkat bersih saja, tanpa teks mentah server.
+      msgEl.textContent = st.lang === 'id'
+        ? 'Masalah koneksi — data terakhir tetap ditampilkan, mencoba lagi otomatis.'
+        : 'Connection problem — showing last data, retrying automatically.';
+    }
+  } else if (s === 'loading') {
+    msgEl.textContent = 'Loading…';
+  } else {
+    msgEl.textContent = '';
+    if (bootFallback && feed.candles.length) {
+      const orig = bootFallback.orig;
+      cancelBootFallback(false);
+      if (market.ex !== orig.ex) showSwitchedNotice(orig);
+      else hideFeedBanner();
+    } else if (bannerKind === 'error') hideFeedBanner();
+  }
 };
 view.onNeedOlder = () => void feed.loadOlder();
 view.onAtEnd = atEnd => jumpBtn.classList.toggle('hide', atEnd);
@@ -802,7 +933,7 @@ function openShare(): void {
       void (async () => {
         try {
           const chart = await snap4k($chart(), () => view.snapshot());
-          const img = composeShot(chart, { date: new Date().toLocaleString(), title: text, bg: THEMES[resolveTheme(st.theme)].bg, fg: '#D1D4DC', border: THEMES[resolveTheme(st.theme)].border });
+          const img = composeShot(chart, { date: new Date().toLocaleString(dateLocale()), title: text, bg: THEMES[resolveTheme(st.theme)].bg, fg: '#D1D4DC', border: THEMES[resolveTheme(st.theme)].border });
           const blob = await new Promise<Blob | null>(res => img.toBlob(res, 'image/png'));
           if (!blob || !(navigator.clipboard as any)?.write) throw new Error('no clipboard image');
           await (navigator.clipboard as any).write([new (window as any).ClipboardItem({ 'image/png': blob })]);
@@ -855,7 +986,7 @@ function openJournal(): void {
   const save = (): void => { try { localStorage.setItem(KEY, JSON.stringify(notes.slice(0, 200))); } catch { /* penuh */ } };
   const render = (): void => {
     list.replaceChildren(...(notes.length ? notes.map((n, i) => h('div', { class: 'row' },
-      h('div', { class: 'row-main' }, h('b', null, n.sym), h('small', null, new Date(n.t).toLocaleString()), h('div', null, n.text)),
+      h('div', { class: 'row-main' }, h('b', null, n.sym), h('small', null, new Date(n.t).toLocaleString(dateLocale())), h('div', null, n.text)),
       h('button', { class: 'del', 'aria-label': 'Delete note', onClick: () => { notes.splice(i, 1); save(); render(); } }, ico('trash', 16)),
     )) : [h('div', { class: 'empty' }, 'No journal notes yet.')]));
   };
@@ -878,7 +1009,7 @@ function openPalette(): void {
     ['Chart settings', 'gear', () => openChartSettings()], ['Screenshot', 'camera', () => void downloadChart()],
     ['Share', 'share', () => openShare()], ['Calculator', 'measure', () => openCalculator()],
     ['Journal', 'note', () => openJournal()], ['Object tree', 'tree', () => openTree()],
-    ['Search symbol', 'search', () => openSearch({ markets, mode: 'chart', inWatch: () => false, keyOfMarket: keyOf, onPick: m => openMarket(m) })],
+    ['Search symbol', 'search', () => openSearch({ markets, mode: 'chart', inWatch: () => false, keyOfMarket: keyOf, onPick: m => openMarket(m), ...searchPrices })],
     ['Guide', 'help', () => showGuide()], ['Indicator templates', 'grid', () => openIndTemplates()],
     ['Layouts', 'layout', () => openLayouts()], ['Paper trading', 'chart', () => openPaper()],
     ['Script editor', 'pen', () => openScript()], ['Backtest', 'measure', () => openBacktest()],
@@ -902,13 +1033,33 @@ function openPalette(): void {
 }
 
 function openMore(): void {
-  const body = h('div', { class: 'settings' });
+  // Fitur21: sheet Lainnya ±25 baris -> pencarian lengket di atas + kepala
+  // kelompok + sheet tinggi, supaya item bawah tidak perlu scroll jauh.
+  const list = h('div', { class: 'settings more-list' });
+  const search = h('input', {
+    class: 'search-in more-search', type: 'text', placeholder: 'Search menu',
+    'aria-label': 'Search menu', autocomplete: 'off', spellcheck: 'false',
+  }) as HTMLInputElement;
+  const body = h('div', { class: 'settings more-body' },
+    h('div', { class: 'search-box more-search-box' }, ico('search', 18), search), list);
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    // Cocokkan teks yang tampil (sudah diterjemahkan i18n), bukan label Inggris.
+    list.querySelectorAll<HTMLElement>('.more-row, .set-row').forEach(el => {
+      el.style.display = !q || el.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+    list.querySelectorAll<HTMLElement>('.more-head').forEach(el => {
+      el.style.display = q ? 'none' : '';
+    });
+  });
   let sh: { close: () => void } | null = null;
+  const head = (t: string) => h('div', { class: 'cs-head more-head' }, t);
   const row = (label: string, icon: string, fn: () => void) =>
     h('button', { class: 'set-row more-row', onClick: () => { sh?.close(); fn(); } }, h('span', { class: 'more-l' }, ico(icon, 18), h('span', null, label)));
   const onOff: Array<['on' | 'off', string]> = [['on', 'On'], ['off', 'Off']];
   const render = (): void =>
-    body.replaceChildren(
+    list.replaceChildren(
+      head('Chart'),
       row('Chart type', 'candles', () => openTypeSheet(st.type, setType)),
       seg<'auto' | 'log' | 'pct'>('Price scale', [['auto', 'Auto'], ['log', 'Log'], ['pct', '%']], st.scale, v => (setScale(v), render())),
       seg('Volume', onOff, st.vol ? 'on' : 'off', v => {
@@ -917,12 +1068,7 @@ function openMore(): void {
         view.setVolume(st.vol);
         render();
       }),
-      seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => {
-        st.layout = v;
-        save();
-        setLayoutPref(v);
-        render();
-      }),
+      seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => chooseLayout(v, render)),
       row('Bar Replay', 'replay', () => replay.toggle()),
       zoomRow(),
       row('Technicals', 'gauge', () => showTechnicals()),
@@ -932,6 +1078,7 @@ function openMore(): void {
       row('Object tree', 'tree', () => openTree()),
       row('Chart settings', 'gear', () => openChartSettings()),
       row('Reset chart view', 'reset', () => { view.resetView(); view.setScale(st.scale); syncAuto(); }),
+      head('Tools'),
       row('Screenshot', 'camera', () => void downloadChart()),
       row('Share', 'share', () => openShare()),
       row('Calculator', 'measure', () => openCalculator()),
@@ -939,6 +1086,7 @@ function openMore(): void {
       row('Find a tool or action', 'search', () => openPalette()),
       row('Fullscreen', 'full', () => toggleFs()),
       row('How to use', 'help', () => showGuide()),
+      head('Advanced'),
       row('Indicator templates', 'grid', () => openIndTemplates()),
       row('Layouts', 'layout', () => openLayouts()),
       row('Paper trading', 'chart', () => openPaper()),
@@ -951,7 +1099,7 @@ function openMore(): void {
       row('App settings', 'menu', () => showPage('menu')),
     );
   render();
-  sh = openSheet('More', body);
+  sh = openSheet('More', body, { tall: true });
 }
 
 function openAllTf(): void {
@@ -973,12 +1121,7 @@ function openLayout(): void {
   const body = h('div', { class: 'settings' });
   const sh = openSheet('Layout', body);
   body.replaceChildren(
-    seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => {
-      st.layout = v;
-      save();
-      setLayoutPref(v);
-      sh.close();
-    }),
+    seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => chooseLayout(v, () => sh.close())),
   );
 }
 
@@ -1015,6 +1158,7 @@ function updateHeader(): void {
 }
 
 function openMarket(m: Market, nextTf?: string): void {
+  if (!internalOpen) cancelBootFallback(true);
   replay.exit();
   market = m;
   const want = tfById(nextTf || tf.id)!;
@@ -1065,12 +1209,19 @@ function toggleDraw(): void {
   else placeBar();
 }
 
+/** Fitur17: harga hasil pencarian dari TickerStore + refresh kategori hasil. */
+const searchPrices = {
+  priceOf: (k: string) => tickers.map.get(k),
+  refreshPrices: (cats: string[]) => tickers.refresh(cats),
+};
+
 function pickSymbol(): void {
   openSearch({
     markets,
     mode: 'chart',
     inWatch: k => activeSyms(st).includes(k),
     keyOfMarket: keyOf,
+    ...searchPrices,
     onPick: m => {
       showPage('chart');
       openMarket(m);
@@ -1112,29 +1263,69 @@ function scheduleTickers(): void {
 /* --------------------------- halaman --------------------------- */
 
 
+let exploreSeq = 0;
 async function renderExplore(): Promise<void> {
-  exploreBody.replaceChildren(h('div', { class: 'empty' }, 'Loading…'));
+  const seq = ++exploreSeq;
+  // Fitur18: skeleton baris selagi memuat (bukan "Memuat…" kosong ±6 detik).
+  exploreBody.replaceChildren(
+    h('div', { class: 'cs-head' }, 'Top gainers 24h'),
+    ...Array.from({ length: 6 }, () =>
+      h('div', { class: 'skel', 'aria-hidden': 'true' }, h('i', { class: 'sk-av' }), h('i', { class: 'sk-ln' }), h('i', { class: 'sk-px' }))),
+  );
   await tickers.refresh(['bybit:perp', 'bybit:spot', 'bitget:perp', 'bitget:spot', 'binance:perp', 'binance:spot', 'okx:perp', 'okx:spot']);
-  // Satu baris per koin+jenis (bursa dengan volume terbesar), bukan duplikat 4 bursa.
+  if (seq !== exploreSeq || page !== 'explore') return; // hasil basi jangan menimpa halaman lain
+  // QA-08: satu baris per koin+quote (spot DAN perp koin sama tidak lagi
+  // memenuhi daftar); pemenang = volume notional terbesar, jenisnya
+  // ditampilkan di label baris. vol NaN tidak pernah menang dari angka nyata.
   const best = new Map<string, { k: string; t: (typeof tickers.map extends Map<string, infer T> ? T : never) }>();
   for (const [k, t] of tickers.map.entries()) {
     const m = markets.byKey.get(k);
-    if (!m) continue;
-    const dk = `${m.base}:${m.type}`;
+    if (!m || !isFinite(t.chg)) continue;
+    const dk = `${m.base}:${m.quote}`;
     const cur = best.get(dk);
-    // vol = notional ≈USDT (NaN bila tidak diketahui): NaN tidak pernah menang dari angka nyata.
     if (!cur || (isFinite(t.vol) && !(t.vol <= cur.t.vol))) best.set(dk, { k, t });
   }
   const rows = [...best.values()];
+  // Fitur18: semua bursa gagal/kosong = pesan + Coba lagi, bukan memuat selamanya.
+  if (!rows.length) {
+    exploreBody.replaceChildren(h('div', { class: 'empty' },
+      st.lang === 'id' ? 'Harga belum bisa dimuat. Cek koneksi lalu coba lagi.' : 'Prices could not be loaded. Check your connection and try again.'),
+      h('button', { class: 'btn pri', onClick: () => void renderExplore() }, 'Retry'));
+    return;
+  }
+  // D-04: harga Explore tidak boleh tampil seolah live bila refresh
+  // kategorinya gagal/basi -- badge Basi per baris + banner Coba lagi.
+  const isStale = (k: string): boolean => {
+    const p = parseKey(k);
+    if (!p) return true;
+    const cat = `${p.ex}:${p.type}`;
+    const upd = tickers.updatedAt.get(cat);
+    const fail = tickers.failedAt.get(cat);
+    return upd === undefined || tickers.stale([cat]) || (fail !== undefined && fail > upd);
+  };
+  const anyStale = rows.some(r => isStale(r.k));
   const mk = (title: string, list: typeof rows) => h('div', null, h('div', { class: 'cs-head' }, title),
-    ...list.slice(0, 15).map(r => h('div', { class: 'row', onClick: () => { showPage('chart'); openMarket(markets.byKey.get(r.k)!); } },
-      avatar(markets.byKey.get(r.k)!.base, 30),
-      h('div', { class: 'row-main' }, h('b', null, r.k.split(':')[1]), h('small', null, r.k.split(':')[0])),
-      h('div', { class: 'wl-p' }, fmtNum(r.t.last, autoDecimals(r.t.last))),
-      h('div', { class: r.t.chg >= 0 ? 'up' : 'dn' }, fmtPct(r.t.chg)))));
+    ...(list.length ? list.slice(0, 15).map(r => {
+      const m = markets.byKey.get(r.k)!;
+      const stale = isStale(r.k);
+      return h('div', { class: 'row' + (stale ? ' stale' : ''), 'data-key': r.k, onClick: () => { showPage('chart'); openMarket(m); } },
+        avatar(m.base, 30),
+        h('div', { class: 'row-main' }, h('b', null, r.k.split(':')[1]), h('small', null, `${r.k.split(':')[0]} · ${m.quote} · ${m.type === 'perp' ? 'Perp' : 'Spot'}`)),
+        stale ? h('span', { class: 'ex-stale' }, 'Stale') : null,
+        h('div', { class: 'wl-p' }, fmtNum(r.t.last, autoDecimals(r.t.last))),
+        h('div', { class: r.t.chg >= 0 ? 'up' : 'dn' }, fmtPct(r.t.chg)));
+    }) : [h('div', { class: 'empty' }, st.lang === 'id' ? 'Tidak ada koin di kelompok ini saat ini.' : 'No coins in this group right now.')]));
+  // QA-08: gainers hanya yang naik, losers hanya yang turun, dan koin yang
+  // sama tidak muncul di kedua daftar.
+  const gainers = rows.filter(r => r.t.chg > 0).sort((a, b) => b.t.chg - a.t.chg).slice(0, 15);
+  const gainKeys = new Set(gainers.map(r => r.k));
+  const losers = rows.filter(r => r.t.chg < 0 && !gainKeys.has(r.k)).sort((a, b) => a.t.chg - b.t.chg).slice(0, 15);
   exploreBody.replaceChildren(
-    mk('Top gainers 24h', [...rows].sort((a, b) => b.t.chg - a.t.chg)),
-    mk('Top losers 24h', [...rows].sort((a, b) => a.t.chg - b.t.chg)),
+    ...(anyStale ? [h('div', { class: 'ex-banner', role: 'status' },
+      h('span', { class: 'wstale-t' }, st.lang === 'id' ? 'Sebagian harga basi/gagal dimuat' : 'Some prices are stale or failed to load'),
+      h('button', { class: 'wretry', 'aria-label': 'Retry prices', onClick: () => void renderExplore() }, 'Retry'))] : []),
+    mk('Top gainers 24h', gainers),
+    mk('Top losers 24h', losers),
   );
 }
 
@@ -1147,7 +1338,7 @@ function renderJournalPage(): void {
     try { localStorage.setItem('apo.journal.v1', JSON.stringify(notes.slice(0, 200))); } catch { /* penuh */ }
     renderJournalPage();
   } }, 'Add note'),
-  ...(notes.length ? notes.map(n => h('div', { class: 'row' }, h('div', { class: 'row-main' }, h('b', null, n.sym), h('small', null, new Date(n.t).toLocaleString()), h('div', null, n.text)))) : [h('div', { class: 'empty' }, 'No journal notes yet.')]));
+  ...(notes.length ? notes.map(n => h('div', { class: 'row' }, h('div', { class: 'row-main' }, h('b', null, n.sym), h('small', null, new Date(n.t).toLocaleString(dateLocale())), h('div', null, n.text)))) : [h('div', { class: 'empty' }, 'No journal notes yet.')]));
 }
 
 function showPage(p: 'chart' | 'watch' | 'menu' | 'explore' | 'journal'): void {
@@ -1199,7 +1390,7 @@ function showCompare(): void {
     scale: () => st.scale,
     setScale,
   });
-  openSearch({ markets, mode: 'chart', title: 'Compare with', inWatch: () => false, keyOfMarket: keyOf, onPick: m => compare!.add(m) });
+  openSearch({ markets, mode: 'chart', title: 'Compare with', inWatch: () => false, keyOfMarket: keyOf, onPick: m => compare!.add(m), ...searchPrices });
 }
 
 function showAlerts(): void {
@@ -1209,11 +1400,12 @@ function showAlerts(): void {
 function showMulti(): void {
   openMulti({
     theme: resolveTheme(st.theme),
+    candle: st.candle,
     localTime: st.tz === 'local',
     start: { key: keyOf(market), tf: tf.id },
     resolve: resolveMarket,
     keyOf,
-    pickSymbol: onPick => openSearch({ markets, mode: 'chart', inWatch: () => false, keyOfMarket: keyOf, onPick }),
+    pickSymbol: onPick => openSearch({ markets, mode: 'chart', inWatch: () => false, keyOfMarket: keyOf, onPick, ...searchPrices }),
     favTf: () => st.favTf,
     onFavTf: id => { st.favTf = st.favTf.includes(id) ? st.favTf.filter(x => x !== id) : [...st.favTf, id]; save(); renderStrip(); },
   });
@@ -1253,9 +1445,34 @@ function setRp(on: boolean): void {
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
+/**
+ * Pilih tata letak dari UI. Mode Laptop di layar sempit (<900px fisik) tidak
+ * langsung diterapkan: viewport virtual 1280px membuat teks ±3px dan pemakai
+ * terjebak (audit fitur KRITIS 4). Peringatkan dulu dalam UI HP yang terbaca;
+ * yang tetap memilih dapat pil jalan pulang persisten (laptopWarn).
+ */
+function chooseLayout(v: 'auto' | 'phone' | 'laptop', after: () => void): void {
+  const apply = (): void => { st.layout = v; save(); setLayoutPref(v); };
+  if (v !== 'laptop' || physicalWidth() >= 900 || layoutMode() === 'laptop') { apply(); after(); return; }
+  const id = st.lang === 'id';
+  const body = h('div', { class: 'txt laptop-warn' },
+    h('p', { class: 'cf-msg' }, id
+      ? 'Mode Laptop di HP menampilkan tampilan selebar 1280px yang diperkecil ke layar HP, jadi tulisan dan tombol jadi sangat kecil dan sulit diketuk. Mode HP jauh lebih nyaman di layar ini.'
+      : 'Laptop mode on a phone shrinks a 1280px-wide layout onto the phone screen, making text and buttons very small and hard to tap. Phone mode is much more comfortable here.'),
+    h('div', { class: 'txt-btns' },
+      h('button', { class: 'btn pri', onClick: () => { sh.close(); after(); } }, id ? 'Batal, tetap mode HP' : 'Cancel, stay in Phone mode'),
+      h('button', { class: 'btn', onClick: () => { sh.close(); while (closeTopSheet()) { /* sheet asal (Lainnya/Layout) jangan ikut menutupi UI laptop mungil */ } apply(); after(); } }, id ? 'Tetap pakai Laptop' : 'Use Laptop anyway')));
+  const sh = openSheet(id ? 'Mode Laptop di HP?' : 'Laptop mode on a phone?', body);
+}
+window.addEventListener('resize', () => {
+  laptopWarn.classList.toggle('hide', !(layoutMode() === 'laptop' && physicalWidth() < 900));
+});
+
 /** Ganti tata letak: pasang/lepas UI laptop, selaraskan toolbar gambar, legend dan halaman. */
 function applyLayoutMode(m: LayoutMode): void {
   const lap = m === 'laptop';
+  if (!laptopWarn.isConnected) document.body.append(laptopWarn);
+  laptopWarn.classList.toggle('hide', !(lap && physicalWidth() < 900));
   draw.alwaysOn = lap;
   view.setAxisMin(lap ? 70 : 0); // lantai sumbu laptop 68-72 spec Pravex; HP otomatis 60
   if (lap) {
@@ -1341,15 +1558,11 @@ function renderSettings(): void {
         onClick: () => { st.accent = c; save(); applyTheme(resolveTheme(st.theme)); renderSettings(); },
       })))),
     h('button', { class: 'set-row more-row', onClick: () => openTimezone() },
-      h('span', { class: 'more-l' }, ico('menu', 18), h('span', null, 'Timezone'))),
+      h('span', { class: 'more-l' }, ico('menu', 18), h('span', null, 'Timezone')),
+      h('span', { class: 'set-val' }, TZ_CITIES.find(([tz]) => tz === st.tzName)?.[1] || (st.tz === 'utc' ? 'UTC' : 'Device (local)'))),
     h('button', { class: 'set-row more-row', onClick: () => openShortcuts() },
       h('span', { class: 'more-l' }, ico('help', 18), h('span', null, 'Keyboard shortcuts'))),
-    seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => {
-      st.layout = v;
-      save();
-      setLayoutPref(st.layout);
-      renderSettings();
-    }),
+    seg<'auto' | 'phone' | 'laptop'>('Layout', [['auto', 'Auto'], ['phone', 'Phone'], ['laptop', 'Laptop']], st.layout, v => chooseLayout(v, renderSettings)),
     ...(droid && droid.setLandscape
       ? [
           seg<'auto' | 'land'>('Orientation', [['auto', 'Auto'], ['land', 'Landscape']], st.landscape ? 'land' : 'auto', v => {
@@ -1361,13 +1574,6 @@ function renderSettings(): void {
         ]
       : []),
     zoomRow(),
-    seg<'local' | 'utc'>('Time zone', [['local', 'Device'], ['utc', 'UTC']], st.tz, v => {
-      st.tz = v;
-      save();
-      view.setTz(v);
-      lt.sync();
-      renderSettings();
-    }),
     seg<'on' | 'off'>('Volume', [['on', 'On'], ['off', 'Off']], st.vol ? 'on' : 'off', v => {
       st.vol = v === 'on';
       save();
@@ -1501,13 +1707,18 @@ function openIndicators(): void {
           class: 'ind-fav' + (favs.has(d.key) ? ' on' : ''), 'aria-label': `Favorite ${d.name}`, 'aria-pressed': String(favs.has(d.key)),
           onClick: (e: Event) => { e.stopPropagation(); favs.has(d.key) ? favs.delete(d.key) : favs.add(d.key); cacheSet('apo.indfav.v1', [...favs]); render(); },
         }, ico('star', 16)),
-        h('button', { class: 'ind2-main', 'aria-label': d.name, onClick: () => {
-          if (on) { if (d.key !== 'vol') openIndSettings(d.key); return; }
-          if (d.key === 'vol') { st.vol = true; save(); view.setVolume(true); }
-          else applyInd({ [d.key]: true } as Partial<IndCfg>);
-          toast(`Added to chart: ${d.name}`);
+        // Tap baris = toggle (audit fitur #10): aktif -> mati (toast + Undo
+        // untuk indikator biasa), mati -> nyala. Pengaturan tetap lewat
+        // tombol gerigi di baris yang sama, bukan tap baris.
+        h('button', { class: 'ind2-main', 'aria-label': d.name, 'aria-pressed': String(on), onClick: () => {
+          if (on) {
+            if (d.key === 'vol') { st.vol = false; save(); view.setVolume(false); toast('Removed Volume'); }
+            else removeIndUndo(d.key);
+          } else if (d.key === 'vol') { st.vol = true; save(); view.setVolume(true); toast(`Added to chart: ${d.name}`); }
+          else { applyInd({ [d.key]: true } as Partial<IndCfg>); toast(`Added to chart: ${d.name}`); }
           render();
         } }, h('b', null, d.name), h('small', null, d.desc)),
+        on ? h('span', { class: 'ind-on-badge' }, 'Active') : null,
         on && d.key !== 'vol' ? h('button', { class: 'ind2-gear', 'aria-label': `Settings ${d.name}`, onClick: () => openIndSettings(d.key as IndKey) }, ico('gear', 16)) : h('span', { class: 'ind2-gear' }),
         on ? h('button', { class: 'ind2-gear', 'aria-label': `Remove ${d.name}`, onClick: () => {
           if (d.key === 'vol') { st.vol = false; save(); view.setVolume(false); }
@@ -1763,6 +1974,7 @@ function openTimezone(): void {
         lt.sync();
         toast(`Timezone: ${label}`);
         sh?.close();
+        if (page === 'menu') renderSettings();
       } }, h('span', { class: 'more-l' }, h('span', null, label)), h('span', { class: 'chk' }, st.tzName === tz ? ico('check', 18) : ''))));
   };
   body.append(h('div', { class: 'search-box' }, ico('search', 18), input), list);
@@ -1897,7 +2109,7 @@ function openNotify(): void {
   const log = raw?.log || [];
   openSheet('Notifications', h('div', { class: 'settings' },
     ...(log.length ? log.slice(0, 50).map(n => h('div', { class: 'row' },
-      h('div', { class: 'row-main' }, h('b', null, n.key || 'Alert'), h('small', null, new Date(n.time).toLocaleString()), h('div', null, n.message || n.condition || ''))))
+      h('div', { class: 'row-main' }, h('b', null, n.key || 'Alert'), h('small', null, new Date(n.time).toLocaleString(dateLocale())), h('div', null, n.message || n.condition || ''))))
       : [h('div', { class: 'empty' }, 'No notifications yet. Alert log appears here.')])), { tall: true });
 }
 
@@ -1959,10 +2171,13 @@ uiReady = true;
 applyLayoutMode(layoutMode());
 showPage('chart');
 if (stateNotice) toast(stateNotice, 6000);
+bootFallback = { orig: market, queue: (['okx', 'bitget', 'bybit'] as ExId[]).filter(e => e !== market.ex).slice(0, 2), timer: 0 };
 void feed.open(market, tf);
 
 void markets
-  .load((ex, e) => toast(`${EX_NAME[ex]} symbol list unavailable: ${String((e as Error)?.message || e).slice(0, 80)}`))
+  .load(ex => toast(st.lang === 'id'
+    ? `Daftar simbol ${EX_LABEL[ex]} belum bisa dimuat. Chart tetap bisa dipakai; cek koneksi lalu buka lagi pencarian simbol.`
+    : `${EX_LABEL[ex]} symbol list could not be loaded. The chart still works; check your connection and reopen symbol search.`, 6000))
   .then(() => {
     const real = markets.byKey.get(keyOf(market));
     if (real && real.tick !== market.tick) {
@@ -1972,7 +2187,10 @@ void markets
       updateHeader();
     }
     if (watchOn()) watchPage.render();
-  });
+  })
+  .catch(() => toast(st.lang === 'id'
+    ? 'Daftar simbol gagal dimuat. Chart tetap bisa dipakai; cek koneksi lalu buka lagi pencarian simbol.'
+    : 'Symbol list failed to load. The chart still works; check your connection and reopen symbol search.', 6000));
 void refreshTickers();
 
 (window as any).__apo = { zoom, replay, feed, view, st, draw, markets, tickers, watch: watchPage, lt, ranges, openMarket, setTf, setType, showPage, setRp, openIndicators, openIndSettings, openLayouts, openPaper, openScript, openBacktest, version: VERSION, toggleFs, layoutMode, setLayout: (p: 'auto' | 'phone' | 'laptop') => { st.layout = p; save(); setLayoutPref(p); } };

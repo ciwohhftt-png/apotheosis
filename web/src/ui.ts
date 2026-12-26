@@ -3,7 +3,7 @@ import { TFS, addCustomTf, isCustomTf, removeCustomTf } from './tf';
 import type { TfUnit } from './tf';
 import { EX_NAME, nameOf } from './types';
 import type { ChartType, ExId, Market, MType } from './types';
-import { avatar, h } from './util';
+import { autoDecimals, avatar, fmtNum, fmtPct, h } from './util';
 import { LUCIDE, nodeToSvg } from './icons';
 
 /** Ikon khusus alat gambar (garis + simpul) dan fx/clear: tidak ada padanannya di Lucide. Lainnya = Lucide (icons.ts). */
@@ -35,37 +35,89 @@ export function ico(name: keyof typeof PATHS | string, size = 20, sw = 1.8): HTM
 
 let toastEl: HTMLElement | null = null;
 let toastT = 0;
-export function toast(msg: string, ms = 2600): void {
+/* D-09: toast antre, tidak saling menimpa. Kegagalan dua bursa beruntun
+   keduanya terbaca bergantian; pesan identik yang sedang tampil/antre
+   tidak diduplikat; antrean dibatasi.
+   Pengecualian grup (hint alat): hint baru menimpa hint segrup yang sedang
+   tampil (timer diulang) dan membuang hint segrup yang mengantre, supaya
+   memilih banyak alat beruntun tidak mengantre hint basi belasan detik.
+   Toast tanpa grup (penting) tidak pernah ditimpa hint: hint menunggu
+   sebagai satu-satunya antrean segrup di belakangnya. */
+interface ToastItem { msg: string; ms: number; label?: string; fn?: () => void; group?: string }
+const toastQ: ToastItem[] = [];
+let toastNow: ToastItem | null = null;
+function toastRender(it: ToastItem): void {
   if (!toastEl) {
     toastEl = h('div', { class: 'toast' });
     document.body.append(toastEl);
   }
   const el = toastEl;
-  el.textContent = msg;
+  if (it.label && it.fn) {
+    const fn = it.fn;
+    const btn = h('button', {
+      class: 'toast-act',
+      onClick: () => { clearTimeout(toastT); toastNow = null; el.classList.remove('on'); fn(); toastShowNext(); },
+    }, it.label);
+    el.replaceChildren(h('span', null, it.msg), btn);
+  } else {
+    el.textContent = it.msg;
+  }
+  el.classList.toggle('hint', !!it.group); // Fitur20: hint alat di bawah, bukan menutupi legend
   el.classList.add('on');
   clearTimeout(toastT);
-  toastT = window.setTimeout(() => el.classList.remove('on'), ms);
+  toastT = window.setTimeout(() => { toastNow = null; el.classList.remove('on'); toastShowNext(); }, it.ms);
+}
+function toastShowNext(): void {
+  const it = toastQ.shift();
+  toastNow = it ?? null;
+  if (!it) { toastEl?.classList.remove('on'); return; }
+  toastRender(it);
+}
+function toastPush(it: ToastItem): void {
+  if (!it.msg) return;
+  if (toastNow?.msg === it.msg || toastQ.some(q => q.msg === it.msg)) return;
+  if (it.group) {
+    for (let i = toastQ.length - 1; i >= 0; i--) if (toastQ[i].group === it.group) toastQ.splice(i, 1);
+    if (toastNow?.group === it.group && !toastNow.fn) {
+      toastNow = it; // timpa hint segrup yang tampil, bukan mengantre di belakangnya
+      toastRender(it);
+      return;
+    }
+  }
+  if (toastQ.length >= 4) toastQ.shift(); // buang antrean tertua, bukan yang baru
+  toastQ.push(it);
+  if (!toastNow) toastShowNext();
+}
+export function toast(msg: string, ms = 2600): void {
+  toastPush({ msg, ms });
+}
+/** Hint alat gambar: segrup, yang terbaru menimpa yang lama (lihat di atas). */
+export function toastHint(msg: string, ms = 1800): void {
+  toastPush({ msg, ms, group: 'tool-hint' });
 }
 
-/** Toast dengan satu tombol aksi nyata (mis. Undo hapus indikator); klik = jalankan + tutup. */
-export function toastAction(msg: string, label: string, fn: () => void, ms = 6000): void {
-  if (!toastEl) {
-    toastEl = h('div', { class: 'toast' });
-    document.body.append(toastEl);
+/** QA-16: gambar selesai/terpilih -> hint alat tidak lagi relevan, tutup sekarang. */
+export function dismissToastHint(): void {
+  for (let i = toastQ.length - 1; i >= 0; i--) if (toastQ[i].group) toastQ.splice(i, 1);
+  if (toastNow?.group && !toastNow.fn) {
+    clearTimeout(toastT);
+    toastNow = null;
+    toastEl?.classList.remove('on');
+    toastShowNext();
   }
-  const el = toastEl;
-  const btn = h('button', {
-    class: 'toast-act',
-    onClick: () => {
-      clearTimeout(toastT);
-      el.classList.remove('on');
-      fn();
-    },
-  }, label);
-  el.replaceChildren(h('span', null, msg), btn);
-  el.classList.add('on');
+}
+
+/** Toast dengan satu tombol aksi nyata (mis. Undo hapus indikator); klik = jalankan + tutup.
+ *  Aksi peka waktu: tampil segera mendahului antrean; toast polos yang sedang
+ *  tampil dikembalikan ke depan antrean supaya tidak hilang. */
+export function toastAction(msg: string, label: string, fn: () => void, ms = 6000): void {
+  // Hint segrup yang terpotong aksi tidak dikembalikan: konteksnya sudah basi.
+  if (toastNow && !toastNow.fn && !toastNow.group) toastQ.unshift(toastNow);
+  for (let i = toastQ.length - 1; i >= 0; i--) if (toastQ[i].group) toastQ.splice(i, 1);
   clearTimeout(toastT);
-  toastT = window.setTimeout(() => el.classList.remove('on'), ms);
+  toastNow = null;
+  toastQ.unshift({ msg, ms, label, fn });
+  toastShowNext();
 }
 
 /* ------------------------------ sheet ------------------------------ */
@@ -74,6 +126,29 @@ const stack: Array<() => void> = [];
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && stack.length) { e.preventDefault(); stack[stack.length - 1](); }
 });
+/* QA-13: Back browser/web menutup sheet teratas, bukan keluar aplikasi.
+   Satu entri history sentinel untuk seluruh tumpukan sheet: dibuka saat
+   sheet pertama muncul, dipakai ulang selama belum ter-pop. Back mem-pop
+   sentinel -> tutup sheet teratas -> bila masih ada sheet, sentinel
+   dipasang lagi. Tutup programatik membiarkan sentinel (Back berikutnya
+   tertelan sekali, app tidak keluar) -- jauh lebih aman daripada
+   history.back() async yang balapan dengan sheet pengganti yang dibuka
+   sinkron sesudahnya (pola Lainnya -> Pengaturan). Back Android asli
+   tetap lewat bridge __apoBack -> closeTopSheet(). */
+let sheetSentinel = false;
+window.addEventListener('popstate', () => {
+  if (!sheetSentinel) return;
+  sheetSentinel = false;
+  if (!stack.length) return;
+  stack[stack.length - 1]();
+  if (stack.length) {
+    try { history.pushState({ apoSheet: 1 }, ''); sheetSentinel = true; } catch { /* WebView tanpa history */ }
+  }
+});
+function armSheetSentinel(): void {
+  if (sheetSentinel) return;
+  try { history.pushState({ apoSheet: 1 }, ''); sheetSentinel = true; } catch { /* WebView tanpa history */ }
+}
 
 export function openSheet(title: string, body: HTMLElement, o: { onClose?: () => void; tall?: boolean; wide?: boolean; grace?: number } = {}): { close: () => void } {
   const back = h('div', { class: 'backdrop' });
@@ -143,6 +218,7 @@ export function openSheet(title: string, body: HTMLElement, o: { onClose?: () =>
     if (o.onClose) o.onClose();
   }
   stack.push(close);
+  armSheetSentinel();
   return { close };
 }
 
@@ -230,6 +306,9 @@ export function openSearch(o: {
   inWatch: (key: string) => boolean;
   keyOfMarket: (m: Market) => string;
   onPick: (m: Market) => void;
+  /** Fitur17: harga 24j per kunci bila diketahui + pemicu refresh kategori hasil. */
+  priceOf?: (key: string) => { last: number; chg: number } | undefined;
+  refreshPrices?: (cats: string[]) => Promise<void>;
 }): void {
   let ex: ExId | '' = '';
   let type: MType | '' = '';
@@ -265,12 +344,34 @@ export function openSearch(o: {
     );
   }
 
+  function paintPx(el: HTMLElement, key: string): void {
+    const t = o.priceOf?.(key);
+    el.replaceChildren(
+      h('b', null, t && isFinite(t.last) ? fmtNum(t.last, autoDecimals(t.last)) : '—'),
+      h('small', { class: t && t.chg >= 0 ? 'up' : 'dn' }, t && isFinite(t.chg) ? fmtPct(t.chg) : ''),
+    );
+  }
+  let pxT = 0;
+  function schedulePrices(res: Market[]): void {
+    if (!o.refreshPrices || !o.priceOf) return;
+    clearTimeout(pxT);
+    const cats = [...new Set(res.map(m => `${m.ex}:${m.type}`))];
+    pxT = window.setTimeout(() => {
+      void o.refreshPrices!(cats).then(() => {
+        // Perbarui sel harga di tempat: render ulang daftar akan menggeser
+        // scroll dan bisa mencuri fokus input.
+        list.querySelectorAll<HTMLElement>('.sr-px[data-px]').forEach(el => paintPx(el, el.dataset.px!));
+      });
+    }, 250);
+  }
+
   function renderList(): void {
     if (!o.markets.list.length) {
       list.replaceChildren(h('div', { class: 'empty' }, 'Symbol list is not loaded yet. Check your connection and reopen this panel.'));
       return;
     }
     const res = o.markets.search(input.value, { ex: ex || undefined, type: type || undefined, quote: quote || undefined });
+    schedulePrices(res);
     if (!res.length) {
       list.replaceChildren(h('div', { class: 'empty' }, 'No symbols found.'));
       return;
@@ -278,6 +379,8 @@ export function openSearch(o: {
     list.replaceChildren(
       ...res.map(m => {
         const key = o.keyOfMarket(m);
+        const px = h('div', { class: 'sr-px', 'data-px': key });
+        paintPx(px, key);
         const mark = h('span', { class: 'chk' });
         const paint = () => mark.replaceChildren(o.mode === 'watch' ? ico(o.inWatch(key) ? 'check' : 'plus', 18) : '');
         paint();
@@ -293,6 +396,7 @@ export function openSearch(o: {
           },
           avatar(m.base || m.id, 30),
           h('div', { class: 'row-main' }, h('b', null, nameOf(m)), h('small', null, `${m.base} / ${m.quote} · ${EX_NAME[m.ex]} · ${m.type === 'perp' ? 'Perpetual' : 'Spot'}`)),
+          px,
           h('div', { class: 'row-tags' }, h('span', { class: 'tag' }, m.type === 'perp' ? 'PERP' : 'SPOT'), h('span', { class: 'tag ex' }, EX_NAME[m.ex])),
           mark,
         );
@@ -391,7 +495,10 @@ export function openTfSheet(cur: string, supported: (id: string) => boolean, fav
       },
       favSet.has(id) ? '★' : '☆',
     );
-    const main = h('button', { class: 'tfc-main' }, id);
+    const main = h('button', {
+      class: 'tfc-main',
+      ...(ok ? {} : { disabled: true, 'aria-disabled': 'true', title: 'Timeframe not supported for this symbol' }),
+    }, id);
     const wrap = h(
       'div',
       { class: 'tfc' + (id === cur ? ' on' : '') + (ok ? '' : ' off') + (favSet.has(id) ? ' fav' : '') + (custom ? ' custom' : '') },
@@ -445,7 +552,9 @@ export function openTfSheet(cur: string, supported: (id: string) => boolean, fav
   }
 
   function render(): void {
-    const kids: HTMLElement[] = [];
+    const kids: HTMLElement[] = [
+      h('div', { class: 'hint tf-hint' }, 'Tap a timeframe to open it. Tap the star (or press and hold) to add or remove it from the quick bar.'),
+    ];
     for (const g of TF_GROUPS) {
       const items = TFS.filter(t => t.unit === g.unit).sort((a, b) => a.n - b.n);
       if (!items.length) continue;
@@ -457,7 +566,6 @@ export function openTfSheet(cur: string, supported: (id: string) => boolean, fav
         { class: 'btn tf-add', onClick: () => openCustomTfDialog() },
         '+ Add custom timeframe',
       ),
-      h('div', { class: 'hint' }, 'Tap a timeframe to open it. Tap the star (or press and hold) to add or remove it from the quick bar.'),
     );
     body.replaceChildren(...kids);
   }

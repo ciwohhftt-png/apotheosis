@@ -157,7 +157,8 @@ export class Replay {
   private readonly menu = h(
     'div',
     { class: 'rp-menu hide' },
-    h('button', { class: 'rp-menu-b', onClick: () => this.pick() }, 'Pick a candle'),
+    h('span', { class: 'rp-hint' }, 'Tap a candle, or choose another way to start below.'),
+    h('button', { class: 'rp-menu-b rp-menu-main', onClick: () => this.pick() }, 'Pick a candle'),
     h('button', { class: 'rp-menu-b', onClick: () => this.openDate() }, 'Pick a date…'),
     h('button', { class: 'rp-menu-b', onClick: () => this.startAt(0) }, 'Earliest date'),
     h('button', { class: 'rp-menu-b', onClick: () => this.startRandom() }, 'Random candle'),
@@ -250,7 +251,11 @@ export class Replay {
       true,
     );
     e.view.chart.subscribeClick(p => {
-      if (this.mode === 'pick' && p.time != null) this.start((p.time as number) * 1000);
+      // Menu mulai terbuka pun ketukan candle langsung memulai replay;
+      // dulu ketukan itu diam saja sampai "Pilih candle" ditekan dulu.
+      if ((this.mode === 'pick' || this.mode === 'menu') && p.time != null && !this.dateOpen) {
+        this.start((p.time as number) * 1000);
+      }
     });
   }
 
@@ -329,7 +334,7 @@ export class Replay {
     this.paperRow.classList.toggle('hide', !on || !pp.btns);
     this.paperInfo.classList.toggle('hide', !on || !pp.pnl);
     if (!on || !pp.line) this.e.view.setPaperLine(null);
-    if (this.mode === 'menu') this.label.textContent = 'Start from:';
+    if (this.mode === 'menu') this.label.textContent = 'Start replay from:';
     else if (this.mode === 'pick') this.label.textContent = 'Tap a candle to start replay';
   }
 

@@ -4,7 +4,7 @@ import { atr, bbVals, bollinger, ema, maVals, macd, rsi, sma, srcVals, stoch, vw
 import type { IndCfg, IndKey, Vals } from './indicators';
 import { IND_META, computeInd, evalScript, metaOf, paramsOf } from './ind2';
 import type { Candle } from './types';
-import { fmtNum } from './util';
+import { fmtNum, fmtPx } from './util';
 
 const EMA_COL = ['#FF9800', '#2962FF', '#E91E63', '#9C27B0', '#00BCD4'];
 const SMA_COL = ['#42A5F5', '#AB47BC', '#26A69A', '#FFCA28', '#EF5350'];
@@ -177,10 +177,18 @@ const point = (c: Candle, v: number | undefined) => {
 };
 
 /** Desimal sumbu pane MACD/ATR mengikuti besar nilai (koin murah butuh desimal lebih banyak). */
-const paneDec = (v: number | undefined): number => {
-  const a = Math.abs(v ?? 0);
-  return a >= 10 ? 2 : a >= 1 ? 3 : a >= 0.01 ? 5 : 8;
+export const paneDec = (v: number | undefined): number => {
+  if (v === undefined || !isFinite(v)) return 2;
+  const a = Math.abs(v);
+  return a >= 10 ? 2 : a >= 1 ? 3 : a >= 0.01 ? 5 : a > 0 ? 8 : 2;
 };
+/* Format label sumbu pane: custom formatter supaya koma desimal locale app
+   dipakai (type 'price' LWC selalu titik: RSI "60.00" vs harga "86.363,5"). */
+const paneFmt = (dec: number) => ({
+  type: 'custom' as const,
+  minMove: Math.pow(10, -dec),
+  formatter: (v: number) => fmtPx(v, dec),
+});
 
 export class Indicators {
   private lines = new OverlayLines();
@@ -271,7 +279,7 @@ export class Indicators {
       // Histogram dulu supaya garis MACD/sinyal tergambar di atasnya.
       const hist = this.chart.addSeries(
         HistogramSeries,
-        { priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } },
+        { priceLineVisible: false, lastValueVisible: false, priceFormat: paneFmt(2) },
         pane,
       );
       this.macdS = [hist, this.paneLine(this.col('macd', MACD_COL), pane, this.wid('macd', 1)), this.paneLine(MACD_SIG, pane, this.wid('macd', 1))];
@@ -289,7 +297,7 @@ export class Indicators {
       const nSeries = SERIES_N[k] || 1;
       for (let j = 0; j < nSeries; j++) {
         if (meta.hist === j) {
-          series.push(this.chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: !!cfg.pin?.[k], priceFormat: { type: 'price', precision: 2, minMove: 0.01 } }, pane));
+          series.push(this.chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: !!cfg.pin?.[k], priceFormat: paneFmt(2) }, pane));
         } else {
           const line = meta.bands && meta.bands.length === 2
             ? this.osc(GEN_COL[j % GEN_COL.length], pane, Math.min(...meta.bands), Math.max(...meta.bands), this.wid(k, 1))
@@ -298,6 +306,7 @@ export class Indicators {
           series.push(line);
         }
       }
+      for (const s of series) s.applyOptions({ priceFormat: paneFmt(meta.dec ?? 2) });
       this.genS.set(k, series);
       const first = series.find(x => x !== series[meta.hist ?? -1]) as ISeriesApi<'Line'> | undefined;
       if (first) this.decor(first, pane, `${meta.name.split(' (')[0]} ${paramsOf(meta, cfg.p?.[k]).join(' ')}`.trim(), cfg.hide?.[k] ? [] : meta.bands || []);
@@ -313,7 +322,7 @@ export class Indicators {
         color,
         lineWidth: width as 1 | 2 | 3 | 4,
         priceLineVisible: false,
-        priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
+        priceFormat: paneFmt(2),
         autoscaleInfoProvider: (orig: () => any) => {
           const r = orig()?.priceRange;
           return { priceRange: { minValue: Math.min(r?.minValue ?? lo, lo), maxValue: Math.max(r?.maxValue ?? hi, hi) } };
@@ -327,7 +336,7 @@ export class Indicators {
   private paneLine(color: string, pane: number, width = 1): ISeriesApi<'Line'> {
     return this.chart.addSeries(
       LineSeries,
-      { color, lineWidth: width as 1 | 2 | 3 | 4, priceLineVisible: false, priceFormat: { type: 'price', precision: 2, minMove: 0.01 } },
+      { color, lineWidth: width as 1 | 2 | 3 | 4, priceLineVisible: false, priceFormat: paneFmt(2) },
       pane,
     );
   }
@@ -412,10 +421,22 @@ export class Indicators {
   /** Samakan desimal sumbu MACD/ATR dengan besar nilai terakhir (sekali per perubahan orde). */
   private syncFmt(i: number): void {
     if (!this.macdS.length && !this.atrS) return;
-    const dec = Math.max(paneDec(this.macdV[0][i]), paneDec(this.atrV[i]));
+    // Orde besaran dari rentang nilai yang tampil, bukan nilai terakhir:
+    // MACD terakhir dekat 0 dengan sumbu ±400 dulu memberi 8 desimal
+    // ("400.00000000"). ATR mati tidak ikut menentukan (paneDec undefined=2).
+    let mag = 0;
+    const scan = (vals: Vals) => {
+      for (let j = Math.max(0, i - 299); j <= i; j++) {
+        const v = vals[j];
+        if (v !== undefined && isFinite(v)) mag = Math.max(mag, Math.abs(v));
+      }
+    };
+    if (this.macdS.length) { scan(this.macdV[0]); scan(this.macdV[1]); scan(this.macdV[2]); }
+    if (this.atrS) scan(this.atrV);
+    const dec = paneDec(mag);
     if (dec === this.fmtDec) return;
     this.fmtDec = dec;
-    const priceFormat = { type: 'price' as const, precision: dec, minMove: Math.pow(10, -dec) };
+    const priceFormat = paneFmt(dec);
     for (const s of this.macdS) s.applyOptions({ priceFormat });
     this.atrS?.applyOptions({ priceFormat });
   }
@@ -489,19 +510,20 @@ export class Indicators {
     const ico = (path: string) => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
     const EYE = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
     const EYEOFF = '<path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.9M6.6 6.9C3.6 8.7 2 12 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/>';
-    const GEAR = '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M18 6l-1.8 1.8M7.8 16.2L6 18"/>';
-    const TRASH = '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>';
     const MORE = '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>';
     const NAMES = { ema: 'EMA', sma: 'SMA', bb: 'Bollinger Bands', vwap: 'VWAP', rsi: 'RSI', stoch: 'Stochastic', macd: 'MACD', atr: 'ATR' } as Record<IndKey, string>;
     for (const m of IND_META) NAMES[m.key] = m.name;
-    /* Satu baris per indikator (acuan HP): nama, lalu mata/gear/hapus/more
-       tepat sesudah nama, baru nilai-nilai; nowrap + ellipsis di CSS. */
+    /* Satu baris per indikator (acuan HP): nama, lalu mata+more tepat
+       sesudah nama, baru nilai-nilai; nowrap + ellipsis di CSS.
+       UI-11/19: gear+sampah 22px rapat rawan salah sentuh dicabut dari
+       baris -- keduanya sudah ada di menu more (Pengaturan/Hapus) --
+       sehingga mata+more bisa target 44px tanpa mendorong nilai wrap. */
     const row = (k: IndKey, name: string, vals: string): string => {
       if (!this.shown(k)) return '';
       const hidden = !!g.hide?.[k];
       const btn = (act: string, label: string, path: string) =>
         `<button class="lg-act${act === 'eye' && hidden ? ' off' : ''}" data-ind-act="${act}" data-ind-key="${k}" aria-label="${label} ${NAMES[k]}" title="${label} ${NAMES[k]}">${ico(path)}</button>`;
-      return `<div class="lg-row${hidden ? ' dim' : ''}"><span class="lg-main"><i>${name}</i>${btn('eye', hidden ? 'Show' : 'Hide', hidden ? EYEOFF : EYE)}${btn('gear', 'Settings', GEAR)}${btn('trash', 'Remove', TRASH)}${btn('more', 'More', MORE)}${vals}</span></div>`;
+      return `<div class="lg-row${hidden ? ' dim' : ''}"><span class="lg-main"><i>${name}</i>${btn('eye', hidden ? 'Show' : 'Hide', hidden ? EYEOFF : EYE)}${btn('more', 'More', MORE)}${vals}</span></div>`;
     };
     const hist = this.macdV[2][i];
     const multi = (lens: number[], vs: Vals[], cols: string[], k: IndKey) =>
@@ -513,12 +535,12 @@ export class Indicators {
       row('vwap', 'VWAP', val(this.vwapV[i], this.col('vwap', VWAP_COL), dec)) +
       row('rsi', `RSI ${g.rsiLen}`, `${val(this.rsiV[i], this.col('rsi', RSI_COL), 2)}${g.rsiShowMa !== false ? val(this.rsiMaV[i], g.rsiMaCol || '#FFCA28', 2) : ''}`) +
       row('stoch', 'Stoch', `${val(this.kd[0][i], this.col('stoch', K_COL), 2)}${val(this.kd[1][i], D_COL, 2)}`) +
-      row('macd', `MACD ${g.macdFast} ${g.macdSlow} ${g.macdSignal}`, `${val(this.macdV[0][i], this.col('macd', MACD_COL), dec)}${val(this.macdV[1][i], MACD_SIG, dec)}${val(hist, hist !== undefined && hist < 0 ? '#F23645' : '#089981', dec)}`) +
-      row('atr', `ATR ${g.atrLen}`, val(this.atrV[i], this.col('atr', ATR_COL), dec)) +
+      row('macd', `MACD ${g.macdFast} ${g.macdSlow} ${g.macdSignal}`, `${val(this.macdV[0][i], this.col('macd', MACD_COL), paneDec(this.macdV[0][i]))}${val(this.macdV[1][i], MACD_SIG, paneDec(this.macdV[1][i]))}${val(hist, hist !== undefined && hist < 0 ? '#F23645' : '#089981', paneDec(hist))}`) +
+      row('atr', `ATR ${g.atrLen}`, val(this.atrV[i], this.col('atr', ATR_COL), paneDec(this.atrV[i]))) +
       IND_META.map(meta => {
         const vals = this.genV.get(meta.key) || [];
         const label = `${meta.name.split(' (')[0]} ${paramsOf(meta, g.p?.[meta.key]).join(' ')}`.trim();
-        return row(meta.key, label, vals.map((v, j) => val(v[i], j === 0 ? this.col(meta.key, GEN_COL[0]) : GEN_COL[j % GEN_COL.length], meta.dec ?? dec)).join(''));
+        return row(meta.key, label, vals.map((v, j) => val(v[i], j === 0 ? this.col(meta.key, GEN_COL[0]) : GEN_COL[j % GEN_COL.length], meta.pane ? (meta.dec ?? paneDec(v[i])) : dec)).join(''));
       }).join('')
     );
   }

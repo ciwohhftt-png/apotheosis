@@ -28,7 +28,7 @@ import { MIN_VISIBLE, NEAR_EDGE, lowerBound } from './ranges';
 import { nextStart } from './tf';
 import type { Candle, ChartType, Market, ScaleMode, TF } from './types';
 import { EX_NAME, keyOf, nameOf } from './types';
-import { decimalsOf, fmtCompact, fmtNum, fmtPct, fmtPx, getNumFmt } from './util';
+import { dateLocale, decimalsOf, fmtCompact, fmtNum, fmtPct, fmtPx, getNumFmt } from './util';
 
 export type ThemeName = 'dark' | 'light';
 
@@ -208,6 +208,7 @@ export class ChartView {
       return end - Date.now();
     },
     on: () => this.cdOn,
+    priceText: () => { const pr = this.lastPrice(); return pr === null ? '' : fmtPx(pr, this.dec); },
   });
   private cdOn: boolean;
   /** Bar Replay aktif: hitung mundur jam asli tidak berlaku. */
@@ -248,6 +249,8 @@ export class ChartView {
   private holdOlder = false;
 
   private ha: Candle[] = [];
+  /** true selama crosshair inspeksi sentuh aktif (crossAt..crossClear). */
+  private inspecting = false;
   private atEnd = true;
   private tzName = '';
   private fmts = new Map<string, Intl.DateTimeFormat>();
@@ -265,7 +268,7 @@ export class ChartView {
 
     this.chart = createChart(el, {
       autoSize: true,
-      layout: { background: background(t), textColor: t.mut, fontSize: AXIS_FS, attributionLogo: true, panes: { separatorColor: t.border } },
+      layout: { background: background(t), textColor: t.mut, fontSize: AXIS_FS, attributionLogo: false /* atribusi lisensi Lightweight Charts tetap di Tentang (main.ts) */, panes: { separatorColor: t.border } },
       grid: { vertLines: { color: t.grid, visible: o.grid }, horzLines: { color: t.grid, visible: o.grid } },
       crosshair: { mode: CrosshairMode.Normal, vertLine: cross, horzLine: cross },
       rightPriceScale: { borderColor: t.border, scaleMargins: { top: 0.1, bottom: 0.2 } },
@@ -331,7 +334,18 @@ export class ChartView {
     });
 
     this.buildOverlays(el);
+    el.addEventListener('pointerleave', e => {
+      if (e.pointerType === 'mouse' && !this.inspecting) {
+        this.chart.clearCrosshairPosition();
+        this.showBar(this.data.length - 1);
+      }
+    });
     this.chart.subscribeCrosshairMove(p => {
+      // Event programatik LWC (data/resize, crosshair di tepi kiri) tidak
+      // punya sourceEvent: jangan timpa legend bar terakhir dengan bar
+      // pertama yang terlihat. Hover/ sentuh asli selalu punya sourceEvent;
+      // crosshair inspeksi sentuh lewat crossAt() yang memanggil showBar.
+      if (!p.sourceEvent) return;
       if (p.time == null || !p.point) {
         this.showBar(this.data.length - 1);
         return;
@@ -520,6 +534,10 @@ export class ChartView {
     this.ind.setData(cs);
     this.updateBaseline();
     this.syncLast();
+    // Label crosshair basi: LWC menyisakan pil tanggal/harga dari posisi
+    // crosshair lama sesudah setData (terlihat sejak boot di kiri bawah,
+    // menimpa label sumbu). Bersihkan kecuali inspeksi sentuh sedang aktif.
+    if (!this.inspecting) this.chart.clearCrosshairPosition();
     this.showBar(cs.length - 1);
   }
 
@@ -615,7 +633,10 @@ export class ChartView {
     this.lg.title.style.display = p.title ? '' : 'none';
     this.lg.ohlc.style.display = p.ohlc || p.stChg ? '' : 'none';
     this.lg.ohlc.parentElement!.classList.toggle('lg-ohlc-on', !!(p.ohlc || p.stChg));
-    this.lg.vol.style.display = this.volOn && p.lgVol ? '' : 'none';
+    // Vol legend berdiri sendiri: pref lgVol saja yang mengatur, bukan pane
+    // volume (volOn) -- dulu pane mati = angka Vol legend ikut hilang.
+    this.lg.vol.style.display = p.lgVol ? '' : 'none';
+    this.lg.vol.parentElement!.classList.toggle('lg-vol-on', !!p.lgVol);
     this.lg.ind.style.display = p.indv ? '' : 'none';
     this.lg.dot.style.display = p.stDot ? '' : 'none';
     // Warna teks baris status: var untuk strata HP (!important), inline untuk laptop.
@@ -872,12 +893,14 @@ export class ChartView {
         i = lo > 0 && Math.abs(this.data[lo - 1].time - tSec * 1000) < Math.abs(this.data[lo].time - tSec * 1000) ? lo - 1 : lo;
       }
     }
+    this.inspecting = true;
     this.chart.setCrosshairPosition(price, toT(this.data[i].time), this.main);
     this.showBar(i);
   }
 
   /** Lepas crosshair inspeksi: legend kembali ke bar terakhir. */
   crossClear(): void {
+    this.inspecting = false;
     this.chart.clearCrosshairPosition();
     this.showBar(this.data.length - 1);
   }
@@ -1162,7 +1185,7 @@ export class ChartView {
   }
 
   private fmt(o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-    const loc = getNumFmt() === 'id' ? 'id-ID' : 'en-GB';
+    const loc = dateLocale();
     const key = JSON.stringify(o) + this.tz + this.tzName + loc;
     let f = this.fmts.get(key);
     if (!f) {

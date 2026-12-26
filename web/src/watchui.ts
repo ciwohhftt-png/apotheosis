@@ -26,6 +26,8 @@ export interface WatchCtx {
    * Bila koordinator belum menyambungkannya, item menu tidak ditampilkan (bukan tombol mati).
    */
   addAlert?: (key: string) => void;
+  /** Coba lagi harga satu kategori (bursa:jenis) lalu gambar ulang; tombol per baris + banner. */
+  retryCat?: (cat: string) => Promise<void>;
 }
 
 /** Setelan tampilan watchlist (lokal, bukan State): kolom, avatar, grup lipat.
@@ -232,7 +234,17 @@ export class WatchPage {
     const parts: string[] = [];
     if (isFinite(oldest)) parts.push('Harga basi · terakhir diperbarui ' + clock(oldest));
     if (failed) parts.push('Sebagian harga gagal dimuat');
-    this.staleBar.textContent = parts.join(' · ');
+    // Banner selalu punya jalan keluar: Coba lagi memuat ulang kategori
+    // yang gagal/basi saja (bukan diam menunggu siklus 15 dtk).
+    const cats = [...new Set(syms.map(k => parseKey(k)).filter(Boolean).map(p => `${p!.ex}:${p!.type}`))]
+      .filter(cat => { const u = this.c.tickers.updatedAt.get(cat); const f = this.c.tickers.failedAt.get(cat); return f !== undefined && (u === undefined || f > u) || this.c.tickers.stale([cat]); });
+    this.staleBar.replaceChildren(
+      h('span', { class: 'wstale-t' }, parts.join(' · ')),
+      ...(parts.length && this.c.retryCat ? [h('button', {
+        class: 'wretry', 'aria-label': 'Retry prices',
+        onClick: () => { void Promise.all(cats.map(cat => this.c.retryCat!(cat))); },
+      }, 'Retry')] : []),
+    );
     this.staleBar.classList.toggle('hide', !parts.length);
   }
 
@@ -286,7 +298,10 @@ export class WatchPage {
         h('div', { class: 'wl-c ' + (t ? (t.chg >= 0 ? 'up' : 'dn') : fresh === 'failed' ? 'wt-err' : '') }, t ? `${abs >= 0 ? '+' : ''}${fmtNum(abs, dec)} ${fmtPct(t.chg)}${fresh === 'stale' ? ' · basi' : ''}` : fresh === 'failed' ? 'Gagal dimuat' : fresh === 'loading' ? 'Memuat…' : 'Tidak ada data'),
       );
     }
-    const row = h('div', { class: 'row' + (fresh === 'stale' ? ' stale' : ''), 'data-key': k, title: desc + note, 'aria-label': k + note }, flagged ? h('span', { class: 'wflag' }) : null, this.prefs.avatar ? avatar(m.base || m.id, 34) : null, h('div', { class: 'row-main' }, h('b', null, nameOf(p)), h('small', null, desc)), right);
+    const retryBtn = !this.editing && this.c.retryCat && (fresh === 'failed' || fresh === 'stale' || fresh === 'nodata')
+      ? h('button', { class: 'wl-retry', 'aria-label': 'Retry ' + k, onClick: (e: Event) => { e.stopPropagation(); void this.c.retryCat!(`${p.ex}:${p.type}`); } }, 'Retry')
+      : null;
+    const row = h('div', { class: 'row' + (fresh === 'stale' ? ' stale' : ''), 'data-key': k, title: desc + note, 'aria-label': k + note }, flagged ? h('span', { class: 'wflag' }) : null, this.prefs.avatar ? avatar(m.base || m.id, 34) : null, h('div', { class: 'row-main' }, h('b', null, nameOf(p)), h('small', null, desc)), right, retryBtn);
     this.wire(row, k, inFlag);
     return row;
   }
@@ -308,7 +323,10 @@ export class WatchPage {
     const del = !this.editing && !inFlag
       ? h('button', { class: 'wt-del', 'aria-label': 'Remove ' + k + ' from list', title: 'Remove from list', onClick: (e: Event) => (e.stopPropagation(), this.remove(k)) }, ico('close', 14, 2.2))
       : null;
-    const row = h('div', { class: 'row' + (k === this.c.st.symbol ? ' sel' : '') + (fresh === 'stale' ? ' stale' : ''), 'data-key': k, title: desc + note, 'aria-label': k + note }, flagged ? h('span', { class: 'wflag' }) : null, h('div', { class: 'wt-s' }, h('b', null, nameOf(p)), h('span', { class: 'wt-x' }, EX_NAME[p.ex])), ...cells, del);
+    const retryBtnT = !this.editing && this.c.retryCat && (fresh === 'failed' || fresh === 'stale' || fresh === 'nodata')
+      ? h('button', { class: 'wl-retry', 'aria-label': 'Retry ' + k, onClick: (e: Event) => { e.stopPropagation(); void this.c.retryCat!(`${p.ex}:${p.type}`); } }, 'Retry')
+      : null;
+    const row = h('div', { class: 'row' + (k === this.c.st.symbol ? ' sel' : '') + (fresh === 'stale' ? ' stale' : ''), 'data-key': k, title: desc + note, 'aria-label': k + note }, flagged ? h('span', { class: 'wflag' }) : null, h('div', { class: 'wt-s' }, h('b', null, nameOf(p)), h('span', { class: 'wt-x' }, EX_NAME[p.ex])), ...cells, retryBtnT, del);
     this.wire(row, k, inFlag);
     return row;
   }
@@ -390,6 +408,8 @@ export class WatchPage {
       title: 'Add to ' + l.name,
       inWatch: k => l.syms.includes(k),
       keyOfMarket: keyOf,
+      priceOf: k => c.tickers.map.get(k),
+      refreshPrices: cats => c.tickers.refresh(cats),
       onPick: m => {
         if (toggleSym(c.st, l.id, keyOf(m)) === null) {
           toast(`A list holds up to ${MAX_SYMS} symbols`);

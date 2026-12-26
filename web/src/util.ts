@@ -55,8 +55,18 @@ export function setNumFmt(f: NumFmt): void {
   nfCache.clear();
 }
 export const getNumFmt = (): NumFmt => NF;
-/** Kode locale untuk Intl (angka + tanggal). */
+/** Kode locale untuk Intl angka (ikut pref format angka). */
 export const numLocale = (): string => (NF === 'id' ? 'id-ID' : 'en-US');
+/* Bahasa app (bukan format angka) menentukan nama bulan/hari: mode Indonesia
+   selalu "Des"/"Kam" walau format angka dipilih Inggris, dan sebaliknya.
+   Sebelumnya tanggal ikut numfmt sehingga satu sumbu bisa campur Dec/Des. */
+let APP_LANG: NumFmt = 'id';
+export function setAppLang(l: NumFmt): void {
+  APP_LANG = l === 'id' ? 'id' : 'en';
+}
+export const getAppLang = (): NumFmt => APP_LANG;
+/** Kode locale untuk Intl tanggal (ikut bahasa app). */
+export const dateLocale = (): string => (APP_LANG === 'id' ? 'id-ID' : 'en-GB');
 const nf = (dec: number, group: boolean): Intl.NumberFormat => {
   const k = `${NF}|${dec}|${group ? 1 : 0}`;
   let f = nfCache.get(k);

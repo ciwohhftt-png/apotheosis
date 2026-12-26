@@ -2,7 +2,7 @@
 import { ema, rsi, stoch } from './indicators';
 import type { Candle } from './types';
 import { openSheet } from './ui';
-import { h } from './util';
+import { h, numLocale } from './util';
 
 export type Vote = -1 | 0 | 1;
 export interface Row { name: string; value: number; vote: Vote }
@@ -72,15 +72,16 @@ function gauge(title: string, rows: Row[]): HTMLElement {
 function table(title: string, rows: Row[]): HTMLElement {
   const el = h('div', {});
   el.style.cssText = 'margin-top:14px;font-size:13px';
-  const fmt = (v: number) => v.toLocaleString('en-US', { maximumSignificantDigits: 7 });
+  const fmt = (v: number) => v.toLocaleString(numLocale(), { maximumSignificantDigits: 7 });
   el.innerHTML = `<b>${title}</b>` + rows.map(r =>
-    `<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #8883"><span style="flex:1">${r.name}</span><span>${fmt(r.value)}</span><span style="width:52px;text-align:right;color:${color(r.vote)}">${r.vote > 0 ? 'Buy' : r.vote < 0 ? 'Sell' : 'Neutral'}</span></div>`).join('');
+    `<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #8883;box-sizing:border-box;max-width:100%"><span style="flex:1;min-width:0">${r.name}</span><span style="font-variant-numeric:tabular-nums">${fmt(r.value)}</span><span style="flex:none;min-width:52px;text-align:right;color:${color(r.vote)}">${r.vote > 0 ? 'Buy' : r.vote < 0 ? 'Sell' : 'Neutral'}</span></div>`).join('');
   return el;
 }
 
 /** Sheet Technicals; angka diperbarui tiap 3 detik selama terbuka. */
 export function openTechnicals(candles: () => Candle[], title: () => string): void {
   const body = h('div', { class: 'settings tech' });
+  body.style.cssText = 'padding:0 16px 16px;box-sizing:border-box'; // kolom suara tidak terpotong tepi sheet
   const render = () => {
     const { ma, osc } = analyze(candles());
     const head = h('div', {});

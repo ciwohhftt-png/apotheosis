@@ -6,7 +6,7 @@ import type { ThemeName } from './chart';
 import { NEED, logicalToTime, regression, spanText, timeToLogical, volProfile } from './draw';
 import type { DPt, DStyle, DrawKind, Drawing, DrawStore } from './draw';
 import type { Candle, TF } from './types';
-import { fmtNum, fmtPct, fmtPx } from './util';
+import { dateLocale, fmtNum, fmtPct, fmtPx } from './util';
 
 export interface S {
   x: number;
@@ -432,7 +432,7 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
     for (const q of pts) {
       const sp = this.toScreen(q);
       if (!sp) continue;
-      const text = new Date(q.t * 1000).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const text = new Date(q.t * 1000).toLocaleString(dateLocale(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
       const key = `${Math.round(sp.x)}|${text}`;
       if (seen.has(key)) continue;
       seen.add(key);

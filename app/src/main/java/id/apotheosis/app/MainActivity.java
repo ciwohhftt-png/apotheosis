@@ -1,29 +1,45 @@
 package id.apotheosis.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.Display;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.DownloadListener;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
+
+import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -32,6 +48,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -42,10 +59,20 @@ import java.util.Map;
 public class MainActivity extends Activity {
     private static final String START_URL = "https://" + Gateway.HOST + "/";
     private static final int BG_DARK = 0xFF000000;
+    private static final int REQ_FILE_CHOOSER = 1001;
+    private static final int REQ_WRITE_DOWNLOAD = 1002;
+    /** Batas data unduhan lewat bridge (base64 ~48 MB data mentah); backup/screenshot jauh di bawah ini. */
+    private static final int MAX_DOWNLOAD_B64 = 67_108_864;
 
     private FrameLayout root;
     private WebView web;
     private Gateway gateway;
+    private ValueCallback<Uri[]> fileCallback;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customCallback;
+    private byte[] pendingDownload;
+    private String pendingName;
+    private String pendingMime;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,6 +117,10 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(false);
         w.addJavascriptInterface(new Bridge(), "ApoAndroid");
         w.setWebViewClient(new Client());
+        // WebChromeClient: file-chooser restore, fullscreen, izin web, dan dialog JS bawaan
+        // (prompt nama layout) -- tanpa ini ketiganya diam/tidak jalan di WebView.
+        w.setWebChromeClient(new Chrome());
+        w.setDownloadListener(new Downloader());
         root.addView(w, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         web = w;
@@ -97,12 +128,22 @@ public class MainActivity extends Activity {
     }
 
     private void rebuildWebView() {
+        hideCustomView(false);
+        cancelFileChooser();
         if (web != null) {
             root.removeView(web);
             web.destroy();
             web = null;
         }
         createWebView();
+    }
+
+    private void cancelFileChooser() {
+        if (fileCallback != null) {
+            ValueCallback<Uri[]> cb = fileCallback;
+            fileCallback = null;
+            cb.onReceiveValue(null);
+        }
     }
 
     /* --------------------------- siklus hidup --------------------------- */
@@ -127,6 +168,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        hideCustomView(false);
+        cancelFileChooser();
+        pendingDownload = null;
         if (web != null) {
             root.removeView(web);
             web.destroy();
@@ -141,6 +185,10 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (customView != null) { // fullscreen (video): Back keluar fullscreen dulu
+            hideCustomView(true);
+            return;
+        }
         if (backBusy) return; // Back dobel cepat: jangan tutup sheet lalu finish dari callback kedua
         if (web == null) {
             super.onBackPressed();
@@ -227,6 +275,416 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    /* ------------------- hasil activity / izin ------------------- */
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_FILE_CHOOSER) {
+            ValueCallback<Uri[]> cb = fileCallback;
+            fileCallback = null;
+            // parseResult: null bila batal; menangani pilihan tunggal maupun banyak (ClipData).
+            if (cb != null) cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == REQ_WRITE_DOWNLOAD) {
+            byte[] data = pendingDownload;
+            String name = pendingName;
+            String mime = pendingMime;
+            pendingDownload = null;
+            pendingName = null;
+            pendingMime = null;
+            if (data != null && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                writeLegacyDownload(data, name, mime);
+            } else if (data != null) {
+                toast("Izin penyimpanan ditolak, file tidak disimpan.");
+            }
+            return;
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
+    private void toast(final String msg) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /* --------------------------- fullscreen --------------------------- */
+
+    private void showCustomView(View view, WebChromeClient.CustomViewCallback callback) {
+        if (customView != null) {
+            callback.onCustomViewHidden();
+            return;
+        }
+        customView = view;
+        customCallback = callback;
+        if (web != null) web.setVisibility(View.GONE);
+        root.addView(view, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setSystemBarsHidden(true);
+    }
+
+    private void hideCustomView(boolean notify) {
+        if (customView == null) return;
+        root.removeView(customView);
+        customView = null;
+        if (web != null) web.setVisibility(View.VISIBLE);
+        setSystemBarsHidden(false);
+        WebChromeClient.CustomViewCallback cb = customCallback;
+        customCallback = null;
+        if (notify && cb != null) cb.onCustomViewHidden();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void setSystemBarsHidden(boolean hide) {
+        Window win = getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = win.getInsetsController();
+            if (c == null) return;
+            if (hide) {
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.systemBars());
+            } else {
+                c.show(WindowInsets.Type.systemBars());
+            }
+        } else {
+            View d = win.getDecorView();
+            int mask = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+            int f = d.getSystemUiVisibility();
+            d.setSystemUiVisibility(hide ? (f | mask) : (f & ~mask));
+        }
+    }
+
+    /* --------------------------- unduhan --------------------------- */
+
+    /**
+     * Klik {@code <a download>} blob:/data: (backup JSON, screenshot, video cadangan) ditangkap di
+     * halaman: DownloadManager tidak bisa mengambil blob:, dan DownloadListener tidak selalu
+     * terpanggil untuk blob. Data dikirim base64 ke Bridge.saveDownload dengan nama file aslinya.
+     * Diinjeksi dari Android (onPageFinished) supaya web tidak perlu diubah.
+     */
+    private static final String DOWNLOAD_HOOK_JS =
+            "(function(){if(window.__apoDlHook)return;window.__apoDlHook=1;"
+            + "document.addEventListener('click',function(e){try{"
+            + "var t=e.target;var a=t&&t.closest?t.closest('a[download]'):null;if(!a)return;"
+            + "var href=a.href||'';if(href.indexOf('blob:')!==0&&href.indexOf('data:')!==0)return;"
+            + "e.preventDefault();var name=a.getAttribute('download')||'';"
+            + "fetch(href).then(function(r){return r.blob()}).then(function(b){"
+            + "if(b.size>50331648){window.ApoAndroid.saveDownload('',name,b.type||'');return;}"
+            + "var fr=new FileReader();"
+            + "fr.onload=function(){var s=String(fr.result||'');var i=s.indexOf(',');"
+            + "window.ApoAndroid.saveDownload(i>=0?s.substring(i+1):'',name,b.type||'');};"
+            + "fr.onerror=function(){window.ApoAndroid.saveDownload('',name,b.type||'');};"
+            + "fr.readAsDataURL(b);})"
+            + ".catch(function(){window.ApoAndroid.saveDownload('',name,'');});"
+            + "}catch(err){}},true);})()";
+
+    private static String extForMime(String mime) {
+        if (mime == null) return null;
+        String m = mime.toLowerCase(Locale.ROOT);
+        int semi = m.indexOf(';');
+        if (semi >= 0) m = m.substring(0, semi).trim();
+        if (m.equals("application/json")) return "json";
+        if (m.equals("image/png")) return "png";
+        if (m.equals("image/jpeg")) return "jpg";
+        if (m.equals("video/mp4")) return "mp4";
+        if (m.equals("text/plain")) return "txt";
+        return null;
+    }
+
+    private static String mimeForExt(String ext) {
+        if (ext == null) return null;
+        String e = ext.toLowerCase(Locale.ROOT);
+        if (e.equals("json")) return "application/json";
+        if (e.equals("png")) return "image/png";
+        if (e.equals("jpg") || e.equals("jpeg")) return "image/jpeg";
+        if (e.equals("mp4")) return "video/mp4";
+        if (e.equals("txt")) return "text/plain";
+        return null;
+    }
+
+    /** Hanya jenis file yang memang dihasilkan app; selain itu ditolak (bukan disimpan diam-diam). */
+    private static String normalizeMime(String mime, String name) {
+        if (mime != null) {
+            String m = mime.toLowerCase(Locale.ROOT);
+            int semi = m.indexOf(';');
+            if (semi >= 0) m = m.substring(0, semi).trim();
+            if (extForMime(m) != null) return m;
+            if (!m.isEmpty() && !m.equals("application/octet-stream")) return null;
+        }
+        if (name != null) {
+            int dot = name.lastIndexOf('.');
+            if (dot >= 0) return mimeForExt(name.substring(dot + 1));
+        }
+        return null;
+    }
+
+    /** Nama file polos yang aman: tanpa folder, tanpa karakter aneh, ekstensi sesuai jenisnya. */
+    private static String safeName(String raw, String mime) {
+        String ext = extForMime(mime);
+        String name = raw == null ? "" : raw.trim();
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        if (slash >= 0) name = name.substring(slash + 1);
+        name = name.replaceAll("[^A-Za-z0-9._-]", "_");
+        while (name.startsWith(".")) name = name.substring(1);
+        int dot = name.lastIndexOf('.');
+        String curExt = dot > 0 ? name.substring(dot + 1) : null;
+        if (mimeForExt(curExt) == null) {
+            String base = dot > 0 ? name.substring(0, dot) : name;
+            if (base.isEmpty()) base = "apotheosis";
+            name = base + "." + (ext == null ? "txt" : ext);
+            dot = name.lastIndexOf('.');
+        }
+        if (name.length() > 120) {
+            String keep = name.substring(dot);
+            name = name.substring(0, 120 - keep.length()) + keep;
+        }
+        return name;
+    }
+
+    /** Simpan byte unduhan ke Downloads/Apotheosis. Boleh dipanggil dari thread mana pun. */
+    private void saveDownloadBytes(final byte[] data, String rawName, String rawMime) {
+        final String mime = normalizeMime(rawMime, rawName);
+        if (mime == null) {
+            toast("Jenis file ini tidak didukung untuk diunduh.");
+            return;
+        }
+        final String name = safeName(rawName, mime);
+        if (Build.VERSION.SDK_INT >= 29) {
+            writeMediaStoreDownload(data, name, mime);
+        } else if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                == PackageManager.PERMISSION_GRANTED) {
+            writeLegacyDownload(data, name, mime);
+        } else {
+            // Android 8-9: folder Downloads publik butuh izin runtime (manifest maxSdk 28).
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    pendingDownload = data;
+                    pendingName = name;
+                    pendingMime = mime;
+                    requestPermissions(new String[] {Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                            REQ_WRITE_DOWNLOAD);
+                }
+            });
+        }
+    }
+
+    /** Android 10+: MediaStore Downloads, tanpa izin penyimpanan. */
+    private void writeMediaStoreDownload(final byte[] data, final String name, final String mime) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, mime);
+                v.put(MediaStore.Downloads.RELATIVE_PATH, "Download/Apotheosis");
+                v.put(MediaStore.Downloads.IS_PENDING, 1);
+                Uri uri = null;
+                try {
+                    uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (uri == null) throw new IOException("insert");
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new IOException("stream");
+                        out.write(data);
+                    }
+                    v.clear();
+                    v.put(MediaStore.Downloads.IS_PENDING, 0);
+                    getContentResolver().update(uri, v, null, null);
+                    toast("Tersimpan di Downloads/Apotheosis/" + name);
+                } catch (IOException | RuntimeException e) {
+                    if (uri != null) getContentResolver().delete(uri, null, null);
+                    toast("Gagal menyimpan " + name + " ke Downloads.");
+                }
+            }
+        }).start();
+    }
+
+    /** Android 8-9 (izin sudah diberikan): file langsung di Downloads/Apotheosis publik. */
+    @SuppressWarnings("deprecation")
+    private void writeLegacyDownload(final byte[] data, final String name, final String mime) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    File dir = new File(
+                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                            "Apotheosis");
+                    if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("mkdir");
+                    File f = new File(dir, name);
+                    int dot = name.lastIndexOf('.');
+                    String base = dot > 0 ? name.substring(0, dot) : name;
+                    String ext = dot > 0 ? name.substring(dot) : "";
+                    for (int i = 1; f.exists(); i++) f = new File(dir, base + " (" + i + ")" + ext);
+                    try (FileOutputStream out = new FileOutputStream(f)) {
+                        out.write(data);
+                    }
+                    MediaScannerConnection.scanFile(MainActivity.this,
+                            new String[] {f.getAbsolutePath()}, new String[] {mime}, null);
+                    toast("Tersimpan di Downloads/Apotheosis/" + f.getName());
+                } catch (IOException | RuntimeException e) {
+                    toast("Gagal menyimpan " + name + " ke Downloads.");
+                }
+            }
+        }).start();
+    }
+
+    /** Fallback bila DownloadListener terpanggil untuk blob: milik origin kita sendiri. */
+    private void fetchBlobToBridge(String url, String name, String mime) {
+        if (web == null) return;
+        String js = "(function(){var name=" + JSONObject.quote(name == null ? "" : name)
+                + ",mime=" + JSONObject.quote(mime == null ? "" : mime) + ";"
+                + "fetch(" + JSONObject.quote(url) + ").then(function(r){return r.blob()}).then(function(b){"
+                + "if(b.size>50331648){window.ApoAndroid.saveDownload('',name,b.type||mime);return;}"
+                + "var fr=new FileReader();"
+                + "fr.onload=function(){var s=String(fr.result||'');var i=s.indexOf(',');"
+                + "window.ApoAndroid.saveDownload(i>=0?s.substring(i+1):'',name,b.type||mime);};"
+                + "fr.onerror=function(){window.ApoAndroid.saveDownload('',name,mime);};"
+                + "fr.readAsDataURL(b);})"
+                + ".catch(function(){window.ApoAndroid.saveDownload('',name,mime);});})()";
+        web.evaluateJavascript(js, null);
+    }
+
+    private void saveDataUrl(final String url, final String mimeType) {
+        int comma = url.indexOf(',');
+        if (comma < 0 || url.length() > MAX_DOWNLOAD_B64 + 1024) {
+            toast("Unduhan gagal atau terlalu besar (maks 48 MB).");
+            return;
+        }
+        final String head = url.substring(5, comma).toLowerCase(Locale.ROOT);
+        final String payload = url.substring(comma + 1);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    byte[] data;
+                    if (head.endsWith(";base64")) {
+                        data = Base64.decode(payload, Base64.DEFAULT);
+                    } else {
+                        data = Uri.decode(payload).getBytes(StandardCharsets.UTF_8);
+                    }
+                    String mime = mimeType;
+                    int semi = head.indexOf(';');
+                    String headMime = semi >= 0 ? head.substring(0, semi) : head;
+                    if (!headMime.isEmpty()) mime = headMime;
+                    saveDownloadBytes(data, null, mime);
+                } catch (IllegalArgumentException e) {
+                    toast("Unduhan gagal dibaca.");
+                }
+            }
+        }).start();
+    }
+
+    private final class Downloader implements DownloadListener {
+        @Override
+        public void onDownloadStart(String url, String userAgent, String contentDisposition,
+                                    String mimeType, long contentLength) {
+            if (url == null) return;
+            String lower = url.toLowerCase(Locale.ROOT);
+            if (lower.startsWith("blob:")) {
+                if (url.startsWith("blob:https://" + Gateway.HOST + "/")) {
+                    fetchBlobToBridge(url, URLUtil.guessFileName(url, contentDisposition, mimeType), mimeType);
+                } else {
+                    toast("Unduhan dari sumber ini tidak didukung.");
+                }
+                return;
+            }
+            if (lower.startsWith("data:")) {
+                saveDataUrl(url, mimeType);
+                return;
+            }
+            Uri u = Uri.parse(url);
+            if (!"https".equalsIgnoreCase(u.getScheme()) || Gateway.isOwn(u.getScheme(), u.getHost())) {
+                // Origin lokal dilayani Gateway (bukan server sungguhan) dan http diblok cleartext.
+                toast("Unduhan dari alamat ini tidak didukung.");
+                return;
+            }
+            String name = safeName(URLUtil.guessFileName(url, contentDisposition, mimeType), mimeType);
+            String mime = normalizeMime(mimeType, name);
+            if (mime == null) {
+                toast("Jenis file ini tidak didukung untuk diunduh.");
+                return;
+            }
+            try {
+                DownloadManager.Request req = new DownloadManager.Request(u);
+                req.setMimeType(mime);
+                req.setTitle(name);
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Apotheosis/" + name);
+                if (userAgent != null && userAgent.length() <= 300
+                        && userAgent.indexOf('\r') < 0 && userAgent.indexOf('\n') < 0) {
+                    req.addRequestHeader("User-Agent", userAgent);
+                }
+                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm == null) throw new IllegalStateException("download manager");
+                dm.enqueue(req);
+                toast("Mengunduh " + name + " ke Downloads/Apotheosis");
+            } catch (RuntimeException e) {
+                toast("Gagal memulai unduhan " + name + ".");
+            }
+        }
+    }
+
+    /* --------------------------- WebChromeClient --------------------------- */
+
+    private final class Chrome extends WebChromeClient {
+        /** Pilih file restore (<input type=file>): pemilih file sistem, hasil dikembalikan ke halaman. */
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                         FileChooserParams params) {
+            cancelFileChooser(); // callback lama wajib dijawab null, kalau tidak input file macet
+            fileCallback = callback;
+            Intent intent;
+            try {
+                intent = params.createIntent();
+            } catch (RuntimeException e) {
+                intent = new Intent(Intent.ACTION_GET_CONTENT)
+                        .setType("*/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE);
+            }
+            try {
+                startActivityForResult(Intent.createChooser(intent, "Pilih file"), REQ_FILE_CHOOSER);
+            } catch (ActivityNotFoundException e) {
+                cancelFileChooser();
+                toast("Tidak ada aplikasi pemilih file di perangkat ini.");
+            }
+            return true;
+        }
+
+        @Override
+        public void onShowCustomView(View view, CustomViewCallback callback) {
+            showCustomView(view, callback);
+        }
+
+        @Override
+        public void onHideCustomView() {
+            hideCustomView(true);
+        }
+
+        /** App tidak memakai kamera/mikrofon/DRM: tolak eksplisit supaya JS tidak menggantung. */
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            request.deny();
+        }
+
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin,
+                                                       GeolocationPermissions.Callback callback) {
+            callback.invoke(origin, false, false);
+        }
+        // onJsAlert/onJsConfirm/onJsPrompt sengaja tidak di-override: dialog bawaan WebView
+        // (mis. prompt nama layout) tampil apa adanya.
+    }
+
     /* --------------------------- WebView --------------------------- */
 
     private final class Client extends WebViewClient {
@@ -242,6 +700,14 @@ public class MainActivity extends Activity {
                 return new WebResourceResponse("application/json", "utf-8", 500, "Internal Error",
                         new HashMap<String, String>(),
                         new ByteArrayInputStream("{\"error\":\"internal\"}".getBytes(StandardCharsets.UTF_8)));
+            }
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            Uri u = Uri.parse(url);
+            if (Gateway.isOwn(u.getScheme(), u.getHost())) {
+                view.evaluateJavascript(DOWNLOAD_HOOK_JS, null);
             }
         }
 
@@ -417,6 +883,30 @@ public class MainActivity extends Activity {
                     applyRecording(on);
                 }
             });
+        }
+
+        /**
+         * Unduhan blob:/data: dari halaman (backup JSON, screenshot/video cadangan) -> Downloads/Apotheosis.
+         * Dipanggil hook unduhan yang diinjeksi Android dan fallback DownloadListener.
+         * base64 kosong = gagal/terlalu besar di sisi JS. false = ditolak.
+         */
+        @JavascriptInterface
+        public boolean saveDownload(final String base64, final String name, final String mime) {
+            if (base64 == null || base64.isEmpty() || base64.length() > MAX_DOWNLOAD_B64) {
+                toast("Unduhan gagal atau terlalu besar (maks 48 MB).");
+                return false;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        saveDownloadBytes(Base64.decode(base64, Base64.DEFAULT), name, mime);
+                    } catch (IllegalArgumentException e) {
+                        toast("Unduhan gagal dibaca.");
+                    }
+                }
+            }).start();
+            return true;
         }
 
         @JavascriptInterface

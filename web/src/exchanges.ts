@@ -325,7 +325,7 @@ const bitget: Exchange = {
       ping: 'ping',
       pingMs: 25000,
       parse(j) {
-        // snapshot pertama berisi trade lama: diabaikan (hanya 'update')
+        // Hanya 'update' yang diteruskan: pesan snapshot (bila bursa mengirimnya) berisi trade lama, bukan trade baru.
         if (!j || j.action !== 'update' || !j.arg || j.arg.channel !== 'trade' || !Array.isArray(j.data)) return null;
         return (j.data as any[])
           .map(d => ({ price: num(d.price), size: num(d.size), time: num(d.ts) }))
@@ -489,8 +489,8 @@ const okx: Exchange = {
         high: num(t.high24h),
         low: num(t.low24h),
         // volCcy24h: spot dalam quote, swap dalam base -> swap dikali harga terakhir.
-        // Simbol 1000x (1000PEPE-USDT-SWAP): satuan volCcy24h (PEPE vs 1000PEPE) belum
-        // terbukti live; faktor koreksi TIDAK ditebak di sini.
+        // Simbol 1000x (mis. 1000PEPE-USDT-SWAP): satuan volCcy24h (PEPE vs 1000PEPE)
+        // belum terbukti live; faktor koreksi TIDAK ditebak di sini.
         vol: type === 'spot' ? volQuoteUsdt(id, num(t.volCcy24h), lasts) : volBaseUsdt(num(t.volCcy24h), last),
       });
     }
@@ -503,7 +503,7 @@ const okx: Exchange = {
 
   ws(m) {
     return {
-      url: 'wss://ws.okx.com:8443/ws/v5/public',
+      url: 'wss://ws.okx.com/ws/v5/public',
       sub: { op: 'subscribe', args: [{ channel: 'trades', instId: okxInst(m) }] },
       ping: 'ping',
       pingMs: 25000,

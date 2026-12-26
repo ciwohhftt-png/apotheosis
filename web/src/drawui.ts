@@ -9,8 +9,8 @@ import { COLORS, SelBar } from './selbar';
 import type { SelTemplate } from './selbar';
 import { cacheGet, cacheSet } from './store';
 import { TFS } from './tf';
-import { askConfirm, askText, ico, openSheet, toast } from './ui';
-import { h } from './util';
+import { askConfirm, askText, dismissToastHint, ico, openSheet, toast, toastAction, toastHint } from './ui';
+import { dateLocale, h } from './util';
 
 /** Alat yang tampil di tray (tiap item Tahap D menambah satu entri).
  * Urutan rail HP mengikuti acuan (docs/ui-spec-hp-acuan.md): garis horizontal,
@@ -63,7 +63,7 @@ export const TOOLS: Array<{ kind: DrawKind; icon: string; label: string; hint: s
   { kind: 'balloon', icon: 'balloon', label: 'Balloon', hint: 'Balloon: tap the anchor, then where the balloon goes, then type' },
   { kind: 'signpost', icon: 'signpost', label: 'Signpost', hint: 'Signpost: tap where it goes, then type' },
   { kind: 'flag', icon: 'flagtool', label: 'Flag', hint: 'Flag: tap where it goes, then type a label (clear it later in settings for a plain flag)' },
-  { kind: 'table', icon: 'table', label: 'Table', hint: 'Table: tap where it goes, then type cells separated by | and rows by ;' },
+  { kind: 'table', icon: 'table', label: 'Table', hint: 'Table: tap where it goes, then type cells separated by a bar and rows by semicolons' },
   { kind: 'sticker', icon: 'sticker', label: 'Sticker', hint: 'Sticker: pick an emoji, then tap where it goes' },
   { kind: 'pricelabel', icon: 'pricelabel', label: 'Price label', hint: 'Price label: tap a price to label it' },
   { kind: 'arrowup', icon: 'arrowup', label: 'Arrow up', hint: 'Arrow up marker: tap where it goes' },
@@ -346,13 +346,13 @@ export class DrawController {
       this.openEmoji(e => {
         this.pendingEmoji = e;
         this.tool = 'sticker';
-        toast(TOOLS.find(t => t.kind === kind)?.hint ?? '');
+        toastHint(TOOLS.find(t => t.kind === kind)?.hint ?? '');
         this.layer.refresh();
         this.sync();
       });
     } else {
       this.tool = kind;
-      toast(TOOLS.find(t => t.kind === kind)?.hint ?? '');
+      toastHint(TOOLS.find(t => t.kind === kind)?.hint ?? '');
     }
     this.layer.refresh();
     this.sync();
@@ -520,7 +520,7 @@ export class DrawController {
       h('button', { class: 'dt', 'aria-label': label, disabled: true, onClick: fn }, ico(icon, 20), h('span', null, text));
     // undo/redo ada di bar bawah HP; Delete/Clear ikut di ujung geser supaya alat gambar dapat tempat
     this.delBtn = act('Delete drawing', 'trash', 'Delete', () => this.del());
-    this.clrBtn = act('Clear all drawings', 'clear', 'Clear', () => this.clearAll());
+    this.clrBtn = act('Clear all drawings', 'clear', 'Clear', () => this.clearAllConfirm());
     strip.append(h('i', { class: 'bsep' }), this.delBtn, this.clrBtn,
       h('button', { class: 'dt', 'aria-label': 'Drawing menu', onClick: () => this.openGroupMenu() }, ico('more', 20), h('span', null, 'Menu')));
     this.magBtn = h('button', { class: 'dt', 'aria-label': 'Magnet', 'aria-pressed': 'false', onClick: () => { if (this.flySuppress) { this.flySuppress = false; return; } this.setMagnet(!this.magnet, true); } }, ico('magnet', 20), h('span', null, 'Magnet'));
@@ -551,6 +551,7 @@ export class DrawController {
     if (!this.tray) return; // observer bisa jalan sebelum konstruktor selesai
     const d = this.selected();
     if (!d || d.hide || this.tool || this.locked || this.hideAll || this.hidden()) return this.selbar.hide();
+    dismissToastHint(); // QA-16: gambar jadi/terpilih, hint alat tutup
     const s = styleOf(d.kind, d.style);
     this.selbar.show({ color: s.color, tcolor: s.tcolor, opacity: s.opacity, width: s.w, dash: d.style?.dash ?? 0, fill: s.fill !== undefined, lock: !!d.lock, stylable: STYLABLE.has(d.kind), line: !['text', 'sticker', 'note', 'pricelabel', 'anchoredtext', 'anchorednote', 'callout', 'balloon', 'signpost', 'flag', 'table', 'arrowup', 'arrowdown'].includes(d.kind), fillable: FILLABLE.has(d.kind), tps: isPos(d.kind) ? (d.tps ?? TP_DEF) : 0 });
     const P = this.layer.screenPts(d.pts);
@@ -627,13 +628,27 @@ export class DrawController {
     toast(on ? 'All drawings locked' : 'All drawings unlocked');
   }
 
-  /** Hapus semua gambar dengan konfirmasi. */
-  clearAllConfirm(): void {
-    if (!this.store.items.length) return;
-    askConfirm('Remove drawings', `Remove all ${this.store.items.length} drawings on this symbol?`, 'Remove all', () => this.clearAll());
+  /**
+   * Hapus semua gambar WAJIB konfirmasi dulu (Tahap A KRITIS: satu salah tap di
+   * rail tidak boleh menghapus seluruh analisa). `after` = aksi tambahan yang
+   * ikut dikonfirmasi (mis. hapus indikator sekalian dari menu laptop).
+   * Sesudah terhapus tetap bisa di-undo: toast Urungkan + tombol Undo toolbar.
+   */
+  clearAllConfirm(after?: () => void): void {
+    const n = this.store.items.length;
+    if (!n && !after) return;
+    const id = document.documentElement.lang === 'id';
+    askConfirm(
+      id ? 'Hapus semua gambar' : 'Remove all drawings',
+      id
+        ? `Hapus ${n} gambar di simbol ini?${after ? ' Indikator juga akan dihapus.' : ''} Masih bisa diurungkan dengan tombol Urungkan.`
+        : `Remove ${n} drawing${n === 1 ? '' : 's'} on this symbol?${after ? ' Indicators will also be removed.' : ''} You can still undo this.`,
+      id ? 'Hapus semua' : 'Remove all',
+      () => { this.clearAll(); after?.(); },
+    );
   }
 
-  /** Menu kunci/sembunyi/hapus berkelompok terhitung (spec: remove tanpa konfirmasi, bisa undo). */
+  /** Menu kunci/sembunyi/hapus berkelompok terhitung (hapus semua: konfirmasi + bisa undo). */
   openGroupMenu(): void {
     const sel = this.selected();
     const n = this.store.items.length;
@@ -651,7 +666,7 @@ export class DrawController {
       ['unlock', `Unlock all drawings (${nLock})`, !nLock, () => this.lockAllDrawings(false)],
       [this.hideAll ? 'eye' : 'eyeoff', this.hideAll ? `Show all drawings (${n})` : `Hide all drawings (${n})`, !n && !this.hideAll, () => this.setHide(!this.hideAll, true)],
       ['trash', 'Delete selected drawing', !sel, () => this.del()],
-      ['clear', `Remove all drawings (${n})`, !n, () => this.clearAll()],
+      ['clear', `Remove all drawings (${n})`, !n, () => this.clearAllConfirm()],
     ];
     void nHide;
     const sheet = openSheet('Drawings', h('div', { class: 'dmenu' },
@@ -762,7 +777,7 @@ export class DrawController {
         if (Number.isFinite(v) && v > 0) apply(() => { d.pts[i] = { t: d.pts[i].t, p: v }; });
         else inp.value = String(d.pts[i].p);
       });
-      const when = new Date(p.t * 1000).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const when = new Date(p.t * 1000).toLocaleString(dateLocale(), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       return row(labels?.[i] ? `Point ${labels[i]}` : `Point ${i + 1}`, inp, h('span', { class: 'dset-when' }, when));
     }));
 
@@ -979,13 +994,14 @@ export class DrawController {
     if (this.store.redo()) this.after();
   }
 
-  /** Hapus semua gambar simbol aktif (bisa di-undo, tanpa konfirmasi). */
+  /** Hapus semua gambar simbol aktif. Pemanggil UI wajib lewat clearAllConfirm(); di sini undo disiapkan (checkpoint store) + toast Urungkan. */
   clearAll(): void {
     if (this.hidden()) return;
     this.drop();
     if (this.store.clear()) {
       this.after();
-      toast('All drawings removed');
+      const id = document.documentElement.lang === 'id';
+      toastAction(id ? 'Semua gambar dihapus' : 'All drawings removed', id ? 'Urungkan' : 'Undo', () => this.undo(true), 8000);
     }
   }
 

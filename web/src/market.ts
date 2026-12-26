@@ -1,6 +1,6 @@
 import { EXCHANGES } from './exchanges';
 import { cacheGet, cacheSet } from './store';
-import { keyOf } from './types';
+import { keyOf, parseKey } from './types';
 import type { ExId, Market, MType, Ticker } from './types';
 
 const CK = 'apo.markets.v1';
@@ -19,8 +19,19 @@ export class Markets {
 
   /** true bila daftar tersedia (dari cache atau jaringan). */
   async load(onFail: (ex: ExId, e: unknown) => void): Promise<boolean> {
-    const cached = cacheGet<{ t: number; list: Market[] }>(CK);
-    const hasCache = !!(cached && Array.isArray(cached.list) && cached.list.length);
+    // D-07: cache korup (entri null/bentuk rusak) tidak boleh mematikan
+    // load() -- saring entri yang bentuknya sah, sisanya abaikan dan
+    // ambil dari jaringan. Cache yang seluruhnya rusak = tidak ada cache.
+    const raw = cacheGet<{ t: unknown; list: unknown }>(CK);
+    const EXS: ExId[] = ['bybit', 'bitget', 'binance', 'okx'];
+    const cleanList = (Array.isArray(raw?.list) ? raw.list : []).filter((m): m is Market => {
+      const x = m as Partial<Market> | null;
+      return !!x && EXS.includes(x.ex as ExId) && (x.type === 'spot' || x.type === 'perp') &&
+        typeof x.id === 'string' && !!x.id && typeof x.base === 'string' && typeof x.quote === 'string' &&
+        typeof x.tick === 'number' && isFinite(x.tick) && x.tick > 0;
+    });
+    const cached = cleanList.length ? { t: typeof raw?.t === 'number' && isFinite(raw.t) ? raw.t : 0, list: cleanList } : null;
+    const hasCache = !!cached;
     if (hasCache) this.set(cached!.list);
     if (hasCache && Date.now() - cached!.t < FRESH_MS) return true;
 
@@ -88,6 +99,14 @@ export class TickerStore {
         const [ex, type] = c.split(':') as [ExId, MType];
         try {
           const m = await EXCHANGES[ex].tickers(type);
+          // D-03: ganti isi kategori secara atomik. Simbol yang hilang dari
+          // respons sukses (delisting/halt) dibuang, jadi harga bekunya
+          // tidak tampil seolah live. Refresh GAGAL tidak menyentuh map:
+          // harga lama tetap ada tapi ditandai basi lewat failedAt.
+          for (const k of [...this.map.keys()]) {
+            const pk = parseKey(k);
+            if (pk && pk.ex === ex && pk.type === type) this.map.delete(k);
+          }
           for (const [id, t] of m) if (t.last > 0) this.map.set(keyOf({ ex, type, id }), t);
           this.updatedAt.set(c, Date.now());
           this.failedAt.delete(c);

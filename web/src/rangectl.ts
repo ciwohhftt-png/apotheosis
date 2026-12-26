@@ -8,6 +8,7 @@ import type { Feed, UntilResult } from './feed';
 import { EDGE_BARS, RANGE_MAX_BARS, rangeStart } from './ranges';
 import type { RangeId } from './ranges';
 import { nextStart } from './tf';
+import { fmtNum } from './util';
 
 export interface RangeEnv {
   feed: Feed;
@@ -67,7 +68,7 @@ export class RangeCtl {
         return;
       }
     }
-    if (res === 'cap') this.e.notify(`Loaded ${feed.candles.length.toLocaleString('en-US')} bars (limit). Use a larger timeframe for ${id}.`);
+    if (res === 'cap') this.e.notify(`Loaded ${fmtNum(feed.candles.length, 0)} bars (limit). Use a larger timeframe for ${id}.`);
     else if (res === 'fail') this.e.notify("Couldn't load all older data. Showing what's loaded.");
     this.at = view.showFrom(start);
     this.active = id;

@@ -48,11 +48,18 @@ export function cleanPrefs(v: unknown): Prefs {
      pengguna bebas memilih fs14/right10 lagi dan pilihan itu dihormati.
      pv sengaja tidak di PREF_DEF: hanya pref tersimpan lama yang dimigrasi;
      bawaan segar store.ts sudah right=3/fs11. */
-  if ((v as Record<string, unknown> | null)?.pv !== 2) {
+  if ((v as Record<string, unknown> | null)?.pv !== 2 && (v as Record<string, unknown> | null)?.pv !== 3) {
     if (o.fs === 14) o.fs = 11;
     if (o.right === 10) o.right = 3;
   }
-  o.pv = 2;
+  /* Migrasi pv<3 (audit fitur #7): bawaan lama memaksa ohlc/stChg/lgVol mati
+     bertiga sehingga legend/status line tidak pernah tampil walau pref di
+     panel terlihat ada. Kombinasi bertiga-mati itu dinyalakan sekali;
+     sesudah pv=3, mematikan bertiga adalah pilihan pemakai dan dihormati. */
+  if ((v as Record<string, unknown> | null)?.pv !== 3 && o.ohlc === false && o.stChg === false && o.lgVol === false) {
+    o.ohlc = true; o.stChg = true; o.lgVol = true;
+  }
+  o.pv = 3;
   return o as Prefs;
 }
 

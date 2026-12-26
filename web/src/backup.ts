@@ -118,12 +118,37 @@ export function buildBackup(kv: KV, appVersion: string, now = new Date()): Built
     appVersion: appVersion || 'unknown',
     sections: { state, watchui, draw, alerts },
   };
+  // D-05: data buatan pengguna di luar 4 seksi inti TIDAK ikut file ini.
+  // Disebut eksplisit di ringkasan (dengan jumlah nyata bila ada isinya)
+  // supaya pindah HP tidak kehilangan diam-diam.
+  const extra: Array<[string, string]> = [
+    ['apo.journal.v1', 'catatan jurnal'],
+    ['apo.layouts.v1', 'tata letak tersimpan'],
+    ['apo.charttpl.v1', 'templat grafik'],
+    ['apo.indtpl.v1', 'templat indikator'],
+    ['apo.indfav.v1', 'indikator favorit'],
+    ['apo.multi.v1', 'tata letak multi-grafik'],
+    ['apo.tf.custom.v1', 'interval kustom'],
+    ['apo.paper.v1', 'akun paper'],
+    ['apo.draw.templates', 'templat gaya gambar'],
+    ['apo.replay.v1', 'pilihan replay'],
+  ];
+  const notIncluded = extra.flatMap(([k, label]) => {
+    const v = parseRaw(kv.getItem(k));
+    if (v === null || v === undefined) return [];
+    const n = Array.isArray(v) ? v.length : typeof v === 'object' ? Object.keys(v as object).length : 1;
+    return n > 0 ? [`${label} (${n})`] : [];
+  });
+  if (notIncluded.length) {
+    warnings.push(`TIDAK ikut backup ini: ${notIncluded.join(', ')}. Data itu tetap di perangkat ini dan tidak pindah lewat file ini.`);
+  }
   const symN = state.lists.reduce((n, l) => n + l.syms.length, 0);
   const summary = [
     `Daftar pantau: ${state.lists.length} daftar, ${symN} simbol, ${state.flags.length} berbendera`,
     `Pengaturan: tema, indikator, candle, panel, dan setelan watchlist`,
     `Gambar: ${drawCount(draw)} gambar di ${Object.keys(draw).length} simbol`,
     `Alert: ${alerts.alerts.length} alert, ${alerts.log.length} log${webhookN ? ` (${webhookN} webhook TIDAK ikut)` : ' (tanpa webhook)'}`,
+    'Cakupan: hanya 4 seksi di atas. Jurnal, tata letak/templat tersimpan, multi-grafik, interval kustom, dan paper tidak ikut.',
   ];
   return { file, text: JSON.stringify(file, null, 2), filename: backupFilename(now), summary, warnings };
 }
@@ -155,7 +180,14 @@ const countRawSyms = (j: Record<string, unknown>): number => {
  */
 export function parseBackup(
   text: string,
-  opts: { sizeBytes?: number; now?: number; priceOf?: (key: string) => number | undefined } = {},
+  opts: {
+    sizeBytes?: number;
+    now?: number;
+    priceOf?: (key: string) => number | undefined;
+    /** Keadaan sekarang (localStorage): field state yang absen di file
+     *  dipertahankan dari sini, bukan diganti bawaan diam-diam (D-06). */
+    current?: KV;
+  } = {},
 ): ParseResult {
   const size = opts.sizeBytes ?? new TextEncoder().encode(text).length;
   if (size > BACKUP_MAX_BYTES) return { ok: false, error: `File terlalu besar (${(size / 1048576).toFixed(1)} MB, batas 10 MB).` };
@@ -186,7 +218,17 @@ export function parseBackup(
 
   if (present.includes('state')) {
     const raw = sec.state;
-    const st = cleanState(raw);
+    // D-06: file parsial/buatan tangan tanpa lists/watch tidak boleh
+    // menyisipkan watchlist bawaan 6 simbol menimpa milik pengguna.
+    // Field yang absen dipertahankan dari keadaan sekarang; tanpa
+    // keadaan sekarang, daftar kosong (bukan bawaan) yang dipakai.
+    const curRaw = opts.current ? parseRaw(opts.current.getItem(STATE_KEY)) : null;
+    const cur = isObj(curRaw) ? curRaw : null;
+    const hasLists = Array.isArray(raw.lists) || Array.isArray(raw.watch);
+    const merged: Record<string, unknown> = cur ? { ...cur, ...raw } : { ...raw };
+    if (!hasLists && cur && !Array.isArray(cur.lists) && !Array.isArray(cur.watch)) delete merged.lists;
+    const absent = Object.keys(cur ?? {}).filter(k => !(k in raw));
+    const st = cleanState(merged, hasLists || (cur && (Array.isArray(cur.lists) || Array.isArray(cur.watch))) ? {} : { listsFallback: [] });
     const rawLists = Array.isArray(raw.lists) ? raw.lists.length : Array.isArray(raw.watch) ? 1 : 0;
     const rawSyms = countRawSyms(raw);
     const symN = st.lists.reduce((n, l) => n + l.syms.length, 0);
@@ -196,7 +238,13 @@ export function parseBackup(
     report.push(
       `Pengaturan + daftar pantau: ${st.lists.length} daftar, ${symN} simbol, ${st.flags.length} berbendera masuk` +
         (droppedLists || droppedSyms ? `; dibuang ${droppedLists} daftar / ${droppedSyms} simbol (limit 30 daftar, 300 simbol/daftar, duplikat, atau kunci rusak)` : '') +
-        (unknownFields ? `; ${unknownFields} field tidak dikenal dibuang` : ''),
+        (unknownFields ? `; ${unknownFields} field tidak dikenal dibuang` : '') +
+        (!hasLists
+          ? cur
+            ? '; file tidak berisi daftar pantau: daftar pantau sekarang dipertahankan, tidak diganti bawaan'
+            : '; file tidak berisi daftar pantau: daftar kosong dipakai, bukan watchlist bawaan'
+          : '') +
+        (absent.length && hasLists ? `; ${absent.length} field absen dipertahankan dari keadaan sekarang` : ''),
     );
     writes.state = JSON.stringify(st);
   }

@@ -272,7 +272,7 @@ export function rsi(c: number[], n: number): Vals {
       up += (u - up) / n;
       dn += (w - dn) / n;
     }
-    if (i >= n) out[i] = dn === 0 ? 100 : 100 - 100 / (1 + up / dn);
+    if (i >= n) out[i] = dn === 0 ? (up === 0 ? 50 : 100) : 100 - 100 / (1 + up / dn); // datar total = netral 50, naik tanpa turun = 100 (D-10)
   }
   return out;
 }

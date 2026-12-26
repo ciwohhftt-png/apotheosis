@@ -84,7 +84,7 @@ export const DEFAULTS: State = {
   lists: normLists(null, null, DEFAULT_WATCH),
   list: 'l1',
   flags: [],
-  favTf: ['5m', '15m', '1h', '4h', '12h', '1D', '2D'],
+  favTf: ['15m', '1h', '4h', '1D'], // bawaan ramping (Fitur23): bintang lain ditambah pemakai sendiri
   ind: IND_DEFAULTS,
   magnet: false,
   magnetMode: 'weak',
@@ -96,10 +96,10 @@ export const DEFAULTS: State = {
   cd: true,
   zoom: 100,
   candle: CANDLE_REF,
-  prefs: { ...PREF_DEF, prev: true, ohlc: false, stChg: false, lgVol: false, top: 8, bottom: 8, right: 3 },
+  prefs: { ...PREF_DEF, prev: true, top: 8, bottom: 8, right: 3 }, // OHLC/%/Vol legend nyala bawaan (PREF_DEF); audit fitur #7
   look: 2,
   dbar: null,
-  lgOff: true,
+  lgOff: false, // legend terbuka bawaan: OHLC/%/Vol langsung terlihat (audit fitur #7)
   rp: true,
   rpTab: 'watch',
   rpw: RP_DEF,
@@ -119,24 +119,35 @@ function applyLook(o: State): void {
   o.candle = CANDLE_REF;
   o.vol = false;
   o.grid = true;
-  o.favTf = ['5m', '15m', '1h', '4h', '12h', '1D', '2D'];
+  o.favTf = ['15m', '1h', '4h', '1D'];
   // right tidak ditimpa: cleanPrefs sudah memigrasi bawaan lama right10 -> 3
   // (pv, chartset.ts) dan pilihan custom pengguna harus tetap utuh.
-  o.prefs = { ...o.prefs, prev: true, ohlc: false, stChg: false, lgVol: false, bg: '', text: '', cross: '', gridC: '', gridHC: '', top: 8, bottom: 8 };
+  o.prefs = { ...o.prefs, prev: true, ohlc: true, stChg: true, lgVol: true, bg: '', text: '', cross: '', gridC: '', gridHC: '', top: 8, bottom: 8 };
 }
 
 /** Pesan jujur soal data rusak saat load (ditampilkan main.ts sebagai toast); null = sehat. */
 export let stateNotice: string | null = null;
 
-/** Salin state mentah yang rusak ke kunci karantina baru (tidak menimpa kunci lama).
- *  Salinan identik yang sudah ada dipakai ulang agar boot berulang tidak menumpuk. */
+/** Salin state mentah yang rusak ke karantina. D-12: hanya salinan TERBARU
+ *  yang disimpan — karantina lama dibuang supaya tidak menumpuk makan kuota
+ *  (justru saat kuota penuh karantina paling dibutuhkan). Salinan identik
+ *  yang sudah ada dipakai ulang dan yang lain tetap dibersihkan. */
 function quarantine(raw: string): boolean {
   try {
+    const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('apo.state.corrupt.') && localStorage.getItem(k) === raw) return true;
+      if (k && k.startsWith('apo.state.corrupt.')) keys.push(k);
     }
-    localStorage.setItem('apo.state.corrupt.' + Date.now(), raw);
+    const same = keys.find(k => localStorage.getItem(k) === raw);
+    for (const k of keys) if (k !== same) localStorage.removeItem(k);
+    if (same) return true;
+    try {
+      localStorage.setItem('apo.state.corrupt.' + Date.now(), raw);
+    } catch {
+      // Kuota penuh: karantina lama sudah dibuang di atas, coba sekali lagi.
+      localStorage.setItem('apo.state.corrupt.' + Date.now(), raw);
+    }
     return true;
   } catch {
     return false;
@@ -148,14 +159,14 @@ function quarantine(raw: string): boolean {
  * dibuang, nilai rusak diganti bawaan per field, limit daftar ditegakkan normLists.
  * `j` harus objek (pemanggil memvalidasi); `watch` format lama dimigrasi normLists.
  */
-export function cleanState(j: Record<string, unknown>): State {
+export function cleanState(j: Record<string, unknown>, opts: { listsFallback?: string[] } = {}): State {
   const o: State = { ...DEFAULTS };
   for (const k of Object.keys(DEFAULTS) as Array<keyof State>) {
     if (k in j) (o as unknown as Record<string, unknown>)[k] = j[k];
   }
   {
     // F4: daftar pantau; `watch` format lama (larik kunci) -> satu daftar "Watchlist"
-    o.lists = normLists(j.lists, j.watch, DEFAULT_WATCH);
+    o.lists = normLists(j.lists, j.watch, opts.listsFallback ?? DEFAULT_WATCH);
     o.list = typeof j.list === 'string' ? j.list : o.lists[0].id;
     o.flags = Array.isArray(j.flags) ? j.flags.filter((k: unknown) => typeof k === 'string') : [];
     if (!Array.isArray(o.favTf) || !o.favTf.every(x => typeof x === 'string')) o.favTf = [...DEFAULTS.favTf];
@@ -171,9 +182,17 @@ export function cleanState(j: Record<string, unknown>): State {
     if (!['en', 'id'].includes(o.numfmt)) o.numfmt = 'en';
     if (!['en', 'id'].includes(o.lang)) o.lang = 'en';
     o.cd = o.cd !== false;
+    // D-14: zoom non-angka/tak hingga tidak boleh lolos cleanState (clampZoom di main hanya penahan terakhir).
+    o.zoom = typeof o.zoom === 'number' && isFinite(o.zoom) ? Math.min(300, Math.max(10, o.zoom)) : 100;
     o.ind = cleanInd(j.ind); // state lama: field indikator baru diisi bawaan (mati), setelan lama utuh
     o.candle = cleanCandle(o.candle);
+    const rawPrefs = (j.prefs ?? {}) as Record<string, unknown>;
     o.prefs = cleanPrefs(o.prefs);
+    // Migrasi pv<3 (audit fitur #7): trio OHLC/%/Vol dulu dipaksa mati oleh
+    // bawaan/applyLook, bukan pilihan pemakai; cleanPrefs menyalakannya lagi
+    // dan legend yang terlipat bawaan dibuka sekali. Sesudah pv=3 tersimpan,
+    // pilihan pemakai (termasuk mematikan semuanya) dihormati.
+    if (rawPrefs.pv !== 3 && rawPrefs.ohlc === false && rawPrefs.stChg === false && rawPrefs.lgVol === false) o.lgOff = false;
     if (o.look !== 2) applyLook(o);
     o.lgOff = o.lgOff === true;
     o.rp = o.rp !== false;

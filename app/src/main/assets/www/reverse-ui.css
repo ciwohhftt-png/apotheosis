@@ -456,7 +456,7 @@ html[data-layout=laptop] .legend{left:6px!important;top:8px!important}
   border:1px solid var(--apo-hair);border-radius:20px!important;
   box-shadow:var(--apo-hi),0 12px 32px rgba(0,0,0,.42)}
  html:not([data-layout=laptop]) .selbar .sb{min-width:44px;width:44px;height:44px;flex-basis:44px;border-radius:14px}
- html:not([data-layout=laptop]) .selbar{width:min(396px,calc(100vw - 16px));max-width:calc(100vw - 16px)}
+ html:not([data-layout=laptop]) .selbar{width:min(340px,calc(100vw - 72px));max-width:calc(100vw - 72px)}
  html:not([data-layout=laptop]) .selbar .selrow{flex-wrap:wrap;justify-content:center;overflow:visible;max-width:100%}
  @media (prefers-reduced-motion:reduce){.dfly,.selpop{animation:none}}
 }
@@ -539,3 +539,432 @@ html[data-layout=laptop] .cs-nav button span{font-size:14.5px}
 @media (max-width:600px){
  html:not([data-layout=laptop]) .cs-main .cs-btn{min-height:40px;padding:0 12px;border-radius:12px;font-size:13.5px}
 }
+
+/* Tahap A perbaikan UI 2026-12-26 malam (audit-total-20261226-ui no.3/5/15/18/23/67,
+   CSS saja, JS tidak disentuh; render mock 412x915 + 360x740 + laptop 1440x900,
+   bukti docs/perbaikan-tahap-a-20261226-ui/):
+   - Rail bawaan 44x531 (58vh, bawah y659 menyeberangi pane RSI, zona mati
+     Magnet QA-01) -> 46x430 maks 47vh (bawah y557, di atas pane RSI);
+     alat 44 tetap, Magnet dipin .dfix latar pekat + z di atas daftar alat
+     yang terpotong scroll-nya (fade bawah = penanda masih ada alat),
+     jadi Magnet tidak menimpa alat yang terlihat dan selalu bisa diketuk.
+   - Pil harga canvas LWC bold lebih lebar dari sumbu 60px sehingga sudut
+     kanan terpotong tepi layar: kanvas HP dilebarkan 8px lalu digeser
+     kiri 8px (sumbu tetap 60, tepi kanan sumbu tetap di tepi layar,
+     sudut membulat pil + margin terlihat utuh). Laptop tidak diubah:
+     sumbu 70px pil sudah utuh dan tes f5 mengunci pane+sumbu=slot.
+   - Legend HP isi 363px di kontainer 262 meluber ke rail/sumbu; legend
+     laptop tinggi 28 isi 43 baris EMA terpotong. HP: lebar sampai
+     sebelum rail, nilai membungkus ke baris berikut (tidak ada nilai
+     hilang), latar kaca tipis agar terbaca di atas candle. Laptop:
+     kolom judul -> OHLC -> indikator, tinggi mengikuti isi.
+   - Header HP "BTCUSDT... · BTC Perpetual Contract..." dua-duanya
+     ellipsis: simbol utama tidak boleh menyusut, subjudul 13px yang
+     ellipsis bila sempit (360px simbol tetap utuh).
+   - Watermark logo pihak lain (#tv-attr-logo dari library chart)
+     disembunyikan, diganti merek netral sendiri "A" di posisi sama;
+     atribusi lisensi tetap ada di halaman Tentang. Akar sudah dimatikan
+     di sumber JS (attributionLogo:false chart.ts/multi.ts, 2026-12-26);
+     aturan display:none ini tinggal penjaga bila elemennya muncul lagi. */
+#tv-attr-logo{display:none!important}
+.chart-wrap{overflow:hidden}
+.chart-wrap::before{content:"A";position:absolute;left:10px;bottom:46px;z-index:4;
+ width:24px;height:24px;border-radius:7px;pointer-events:none;opacity:.92;
+ background:linear-gradient(145deg,#2962ff,#7c4dff);color:#fff;
+ font-size:13px;font-weight:700;line-height:24px;text-align:center;
+ box-shadow:0 4px 14px rgba(41,98,255,.28)}
+.legend{--apo-lg-bg:rgba(0,0,0,.62)}
+html[data-chart=light] .legend,html[data-theme=light] .legend{--apo-lg-bg:rgba(255,255,255,.80)}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .chart{width:calc(100% + 8px)!important;transform:translateX(-8px)}
+ html:not([data-layout=laptop]) .drawbar.float{width:46px!important;max-width:46px!important;
+  left:calc(100% - var(--axw,60px) - 48px);max-height:min(430px,47vh)!important;z-index:12!important}
+ html:not([data-layout=laptop]) .drawbar.float .dgrip{width:auto!important}
+ html:not([data-layout=laptop]) .drawbar.float .dtools{
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
+ html:not([data-layout=laptop]) .drawbar.float .dt{width:100%!important}
+ html:not([data-layout=laptop]) .drawbar.float .dfix{position:relative;z-index:2;
+  background:var(--apo-glass-strong,rgba(18,18,20,.92))}
+ html:not([data-layout=laptop]) .tvhead .sym{min-width:0!important}
+ html:not([data-layout=laptop]) .tvname{display:flex!important;flex-direction:row!important;
+  align-items:baseline!important;gap:6px;min-width:0;flex:1 1 auto}
+ html:not([data-layout=laptop]) .tvmain{flex:none!important;overflow:visible!important}
+ html:not([data-layout=laptop]) .tvsub{flex:1 1 auto;min-width:0;font-size:13px!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+ html:not([data-layout=laptop]) .legend:not(.lg-off){width:fit-content!important;
+  max-width:calc(100vw - var(--axw,60px) - 56px)!important;padding:4px 8px 5px;
+  border-radius:12px;background:var(--apo-lg-bg);
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+ html:not([data-layout=laptop]) .legend:not(.lg-off) .lg-ind{width:auto!important;max-width:100%}
+ html:not([data-layout=laptop]) .lg-ind .lg-row{height:auto!important;min-height:23px}
+ html:not([data-layout=laptop]) .lg-ind .lg-main{flex-wrap:wrap!important;
+  column-gap:5px;row-gap:0;overflow:visible!important}
+}
+html[data-layout=laptop] .legend{height:auto!important;max-height:none!important;
+ overflow:visible!important;flex-direction:column!important;align-items:flex-start!important;
+ width:fit-content!important;max-width:calc(100% - var(--axw,70px) - 24px)!important;
+ padding:4px 8px 5px;border-radius:12px;background:var(--apo-lg-bg);
+ -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+html[data-layout=laptop] .legend .lg-title{flex:none!important}
+html[data-layout=laptop] .legend .lg-ind{display:block!important;height:auto!important;
+ max-height:none!important;overflow:visible!important}
+html[data-layout=laptop] .lg-ind .lg-main{flex-wrap:wrap!important;column-gap:5px;overflow:visible!important}
+html[data-layout=laptop] .lt-top .sym{flex:none!important}
+
+/* Tahap A KRITIS 2026-12-26 (audit UI 43 / fitur 5): chip filter cari simbol
+   menyusut jadi 30x28 lingkaran, teks meluber tumpang tindih. Akar: .chips
+   flex + .chip min-width:0 (strata style.css) -> flex-shrink memampatkan
+   semua chip ke lebar sisa. Chip tidak boleh menyusut: lebar ikut teks,
+   barisnya yang bergeser (overflow-x:auto sudah ada). Visual 36px +
+   ::after -4px = target ketuk 44px. */
+.chips .chip{flex:0 0 auto!important;width:auto!important;min-width:44px!important;
+ height:36px!important;min-height:36px!important;padding:0 14px!important;
+ white-space:nowrap!important}
+.chips .chip::after{inset:-4px 0!important}
+.chips .sep{flex:0 0 auto!important}
+
+/* Tahap A QA-01: internal Lightweight Charts memakai zIndex 49/50 (separator
+   pane/crosshair). Tanpa stacking context di .chart, lapisan itu lolos dan
+   menimpa rail gambar (z6) di area pane indikator kedua -> tombol Magnet
+   mati. Kurung chart di z0; rail tetap di atasnya berapa pun panjang rail /
+   jumlah pane. */
+.chart-wrap>.chart{z-index:0}
+.chart-wrap>.drawbar.float{z-index:12}
+
+/* Tahap A KRITIS mode Laptop di HP: pil jalan pulang persisten. Font/padding
+   raksasa dalam px layout 1280 (diskala ~0,32x di HP 412px) supaya tetap
+   terbaca dan bisa diketuk; di laptop sungguhan pil tidak pernah tampil
+   (JS: hanya physicalWidth<900). */
+.laptop-warn-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:56px;z-index:20;
+ display:flex;align-items:center;gap:24px;width:min(1120px,94vw);padding:20px 28px;border-radius:999px;
+ background:rgba(20,20,24,.96);color:#fff;border:2px solid rgba(255,255,255,.35);
+ box-shadow:0 12px 40px rgba(0,0,0,.55);font-size:38px;line-height:1.25}
+.laptop-warn-pill.hide{display:none}
+.laptop-warn-pill .laptop-warn-back{flex:none;padding:22px 34px;border-radius:999px;
+ background:#2962ff;color:#fff;font-size:40px;font-weight:700;line-height:1.2}
+
+/* Tahap A KRITIS boot bursa gagal: banner error + jalan keluar di atas chart
+   kosong (bukan chart hitam polos). Berhenti sebelum rail gambar + sumbu. */
+.feed-banner{position:absolute;left:12px;right:calc(var(--axw,60px) + 58px);top:112px;z-index:15;
+ max-width:520px;padding:16px;border-radius:16px;background:var(--panel,#17181d);color:var(--fg);
+ border:1px solid var(--bd);box-shadow:0 16px 44px rgba(0,0,0,.5)}
+.feed-banner.hide{display:none}
+.feed-banner-t{display:block;font-size:16px;line-height:1.35;margin-bottom:6px}
+.feed-banner-p{margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--mut)}
+.feed-banner-btns{display:flex;flex-wrap:wrap;gap:8px}
+.feed-banner-btn{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--bd);
+ background:transparent;color:var(--fg);font-size:14px;font-weight:600}
+.feed-banner-btn.pri{background:#2962ff;border-color:#2962ff;color:#fff}
+html[data-layout=laptop] .feed-banner{top:64px;right:auto;width:min(520px,60%)}
+
+/* Pasca-QA Tahap A 2026-12-26: badge bursa header hilang di 360px.
+   Terukur sebelum: badge .tvsub-x x270-288, tetapi .tvsub terpotong di
+   x256 (scrollWidth 162 > clientWidth 130) dan tombol kanan mulai x278,
+   jadi badge ketutup; di 412px utuh. Di <=400px: judul/subjudul sedikit
+   lebih kecil + padding/gap rapat, .tvsub jadi flex agar teks kontrak
+   yang ellipsis (span boleh menyusut) sedangkan badge flex:none selalu
+   terlihat utuh -- termasuk <360px, menimpa .tvsub-x{display:none}
+   strata style.css @media(max-width:359px). Simbol panjang: .tvmain
+   ikut ellipsis, badge tidak pernah jadi korban. */
+@media (max-width:400px){
+ html:not([data-layout=laptop]) .tvhead{gap:6px!important}
+ html:not([data-layout=laptop]) .tvhead .sym{gap:5px!important;padding:4px 8px 4px 4px!important}
+ html:not([data-layout=laptop]) .tvhead .sym .avatar{width:18px!important;height:18px!important}
+ html:not([data-layout=laptop]) .tvname{gap:4px!important;min-width:0!important}
+ html:not([data-layout=laptop]) .tvmain{font-size:14px!important;flex:0 1 auto!important;min-width:0!important}
+ html:not([data-layout=laptop]) .tvsub{display:flex!important;align-items:center!important;flex:1 1 auto!important;min-width:0!important;font-size:11.5px!important}
+ html:not([data-layout=laptop]) .tvsub>span:not(.tvsub-x){min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:pre!important}
+ html:not([data-layout=laptop]) .tvsub::before{white-space:pre!important}
+ html:not([data-layout=laptop]) .tvsub-x{display:inline-flex!important;flex:none!important}
+}
+
+/* ===== Tahap C (TINGGI) 2026-12-26 =====
+   1. Legend/status line: strata dock.css menyembunyikan .lg-vol di HP
+      (!important) tanpa peduli pref. Vol tampil bila pref lgVol nyala
+      (kelas .lg-vol-on dari chart.ts) dan legend tidak dilipat. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .legend:not(.lg-off).lg-vol-on .lg-vol{display:block!important;font-size:11px!important;line-height:26px!important;white-space:nowrap!important}
+}
+/* 2. Indikator aktif di sheet: dulu hanya judul biru (audit fitur #10).
+   Baris aktif = latar aksen tipis + pill "Aktif" + aria-pressed di JS. */
+.ind2-row.on{background:rgba(41,98,255,.14)!important;box-shadow:inset 0 0 0 1px rgba(41,98,255,.45)}
+.ind-on-badge::before{content:'✓';font-weight:700}
+.ind-on-badge{flex:none;display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;
+ background:#2962ff;color:#fff;font-size:11px;font-weight:700;line-height:18px;white-space:nowrap}
+/* 3. Watchlist gagal/basi: banner + tombol Coba lagi; baris gagal punya
+   tombol coba lagi sendiri (target >=40px, tidak membuka chart). */
+.wstale{display:flex;align-items:center;gap:10px;white-space:normal}
+.wstale.hide{display:none}
+.wstale-t{flex:1 1 auto;min-width:0}
+.wretry{flex:none;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--bd);
+ background:transparent;color:var(--fg);font-size:13px;font-weight:700}
+.wl-retry{flex:none;min-width:44px;min-height:44px;padding:8px 10px;border-radius:999px;
+ border:1px solid var(--bd);background:transparent;color:var(--acc,#5b8cff);font-size:12.5px;font-weight:700}
+.row .wl-r{flex:none}
+/* Explore: tanda basi per baris + banner (D-04). */
+.ex-stale{flex:none;padding:2px 8px;border-radius:999px;border:1px solid var(--warn,#f5a623);
+ color:var(--warn,#f5a623);font-size:11px;font-weight:700;white-space:nowrap}
+.ex-banner{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:12.5px;font-weight:600;color:var(--warn,#f5a623)}
+/* 5. Alert: footer lengket (catatan jujur + Batal/Pasang) selalu terlihat
+   tanpa scroll sheet (audit fitur #11). .al-body = kontainer scroll. */
+.al-foot{position:sticky;bottom:0;z-index:4;background:var(--panel);padding:10px 0 4px;
+ border-top:1px solid var(--bd);margin-top:auto}
+.al-foot .al-honest{display:block;margin-bottom:8px}
+.al-foot .txt-btns{margin-top:0}
+.al-foot .txt-btns .btn{min-height:44px}
+
+/* ===== Tahap C Desain/UI 2026-12-26 malam (audit-total no.6/11/40/66/68/69/75,
+   CSS modular saja; bukti docs/perbaikan-tahap-c-20261226-ui/).
+   Satu bahasa visual, token skala tunggal:
+   radius kontrol 8 / kartu-legend-popover 12 / rail-menu-dialog-laptop 16 /
+   sheet HP 24 (atas saja); font judul 15,5 HP-14 laptop, isi 14, toolbar
+   laptop 13, sekunder 13, keterangan 11-12. Warna tetap fleksibel user:
+   yang disamakan adalah bahasa permukaan mengikuti tema chart aktif. */
+
+/* --- Tema laptop koheren (no.66): chart terang (ref landscape / light)
+   = chrome + panel + dialog terang yang sama; chart gelap sudah satu
+   bahasa gelap. Sebelumnya ref: chart putih, chrome hitam pekat, dialog
+   putih radius24 = terasa dua aplikasi. Token sama persis palet light
+   laptop style.css; hard-code hitam strata lama ditimpa di bawah. */
+html[data-layout=laptop][data-chart=light]{
+ --bg:#fff;--panel:#fff;--bd:#e6e8ee;--fg:#131722;--mut:#6a6d78;
+ --gutter:#ebebeb;--pill:#ebebeb;--chip:#ebebeb;--hover:#f0f3fa;--sel:#f0f3fa;
+ --sep:#e6e8ee;color-scheme:light}
+html[data-layout=laptop][data-chart=light] .lt-top,
+html[data-layout=laptop][data-chart=light] .lt-left,
+html[data-layout=laptop][data-chart=light] .lt-right,
+html[data-layout=laptop][data-chart=light] .lt-rail,
+html[data-layout=laptop][data-chart=light] .lt-bottom{background:var(--bg);color:var(--fg)}
+html[data-layout=laptop][data-chart=light] .lb,
+html[data-layout=laptop][data-chart=light] .rb,
+html[data-layout=laptop][data-chart=light] .wt-title,
+html[data-layout=laptop][data-chart=light] .wt-s b,
+html[data-layout=laptop][data-chart=light] .wt-l,
+html[data-layout=laptop][data-chart=light] .lt-clock{color:var(--fg)}
+html[data-layout=laptop][data-chart=light] .lt-tfs button,
+html[data-layout=laptop][data-chart=light] .lt-bottom .rg,
+html[data-layout=laptop][data-chart=light] .wt-col,
+html[data-layout=laptop][data-chart=light] .wgroup{color:var(--mut)}
+html[data-layout=laptop][data-chart=light] .lt-tfs button.on,
+html[data-layout=laptop][data-chart=light] .lt-tfs button[aria-pressed=true],
+html[data-layout=laptop][data-chart=light] .lt-bottom .rg.on,
+html[data-layout=laptop][data-chart=light] .lt-top .sym{background:var(--pill);color:var(--fg)}
+html[data-layout=laptop][data-chart=light] .selrow,
+html[data-layout=laptop][data-chart=light] .selpal{background:#fff;border-color:var(--bd)}
+html[data-layout=laptop][data-chart=light] .sb{color:var(--fg)}
+html[data-layout=laptop][data-chart=light] .sb:hover,
+html[data-layout=laptop][data-chart=light] .sb.on{background:var(--sel);color:var(--fg)}
+html[data-layout=laptop][data-chart=light] .wt-cols{border-bottom-color:var(--bd)}
+/* Dialog laptop satu radius 16 + font isi 14 di semua tema (sebelumnya
+   indikator radius24, pengaturan 16). */
+html[data-layout=laptop] .sheet{border-radius:16px!important;font-size:14px}
+html[data-layout=laptop] .menu,html[data-layout=laptop] .pop,
+html[data-layout=laptop] .lt-fly{border-radius:12px}
+html[data-layout=laptop] .legend{border-radius:12px;font-size:13px}
+html[data-layout=laptop] .lg-act{width:24px;height:24px;border-radius:8px}
+html[data-layout=laptop] .lg-act::after{inset:-7px -1px}
+
+/* --- Toolbar laptop tidak meluber (no.68): terukur isi 1490 di 1440,
+   Screenshot+Bagikan di luar layar. Mampatkan padding/jarak di <=1500
+   (fitur tidak disembunyikan di laptop mouse); sentuh kasar di bawah
+   mengembalikan target besar + menyembunyikan label teks sekunder. */
+@media (max-width:1500px){
+ html[data-layout=laptop] .lt-top{gap:0!important;padding-left:4px;padding-right:4px}
+ html[data-layout=laptop] .lt-top .lb{padding:0 5px;gap:4px}
+ html[data-layout=laptop] .lt-top .lb.lb-i{width:26px;min-width:26px}
+ html[data-layout=laptop] .lt-top .lb.lb-s{width:16px;min-width:16px}
+ html[data-layout=laptop] .lt-top .sym{padding:0 10px!important}
+ html[data-layout=laptop] .lt-tfs{gap:1px}
+ html[data-layout=laptop] .lt-tfs button{min-width:29px!important;padding:0 4px!important}
+ html[data-layout=laptop] .lt-seg{gap:1px}
+ html[data-layout=laptop] .lt-seg button{padding:0 5px!important}
+ html[data-layout=laptop] .lt-top .lt-sep{margin:0 1px!important}
+}
+
+/* --- Landscape HP / laptop sentuh pendek (no.75): panel kanan 325 dari
+   viewport virtual 1280 makan chart + toolbar meluber 1340>1280.
+   Panel 260=RP_MIN (kolom Vol mati sendiri <300, simbol tidak ellipsis parah),
+   rail kiri 48, label teks sekunder toolbar jadi ikon saja (aria-label
+   + title tetap), target layout >=36-40. Catatan jujur: skala virtual
+   1280 dari JS membuat target fisik ~0,72x layout; akar di JS. */
+@media (pointer:coarse) and (max-height:700px){
+ html[data-layout=laptop] .lt-right{width:260px!important;min-width:260px!important;max-width:260px!important}
+ html[data-layout=laptop] .lt-left{width:48px}
+ html[data-layout=laptop] .rb{width:40px;height:40px;border-radius:8px}
+ html[data-layout=laptop] .lt-top .lb{min-width:36px;height:36px}
+ html[data-layout=laptop] .lt-top .lb.lb-i{width:36px;min-width:36px}
+ html[data-layout=laptop] .lt-tfs button{min-width:34px!important;height:36px}
+ html[data-layout=laptop] .lt-top [aria-label="Peringatan"]>span,
+ html[data-layout=laptop] .lt-top [aria-label="Alert harga"]>span,
+ html[data-layout=laptop] .lt-top [aria-label="Putar Ulang Bar"]>span,
+ html[data-layout=laptop] .lt-top [aria-label="Replay"]>span,
+ html[data-layout=laptop] .lt-top [aria-label="Tata letak utama"]>span,
+ html[data-layout=laptop] .lt-top [aria-label="Main layout"]>span{display:none}
+ html[data-layout=laptop] .wt-b{width:36px;height:36px}
+ html[data-layout=laptop] .lt-bottom .rg{height:32px!important;min-height:32px!important;padding:0 8px}
+ html[data-layout=laptop] .lt-bottom .scales .sc{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}
+}
+
+/* --- HP: target sentuh permukaan utama >=44 (no.11), radius/font token.
+   Visual acuan dipertahankan; area efektif diperluas ::after di tempat
+   visual memang kecil (header/legend), ukuran asli di toolbar/nav/rail. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .tvhead .sym{position:relative}
+ html:not([data-layout=laptop]) .tvhead .sym::after{content:"";position:absolute;inset:-6px 0}
+ html:not([data-layout=laptop]) .tvr .boxbtn{border-radius:8px!important}
+ html:not([data-layout=laptop]) .lg-tg{border-radius:8px!important}
+ html:not([data-layout=laptop]) .lg-tg::after{content:"";position:absolute;inset:-8px -5px}
+ /* Aksi legend 22x22 rapat (mata/gear/sampah/more) -> 26x26 pitch 28,
+    efektif 28x44; 30x30 dicoba dan legend memanjang menelan awal
+    seret chart (N2 gagal), 26 mempertahankan pitch baris acuan 23; 44x44 x4 terbukti mendorong nilai wrap 3 baris dan
+    pitch 44 antar aksi tidak muat di legend 296px, jadi ini batas CSS
+    jujur tanpa menyembunyikan fungsi (akar: kurangi aksi di JS). */
+ html:not([data-layout=laptop]) .lg-ind .lg-act{width:26px;height:26px;margin:0 1px;border-radius:8px}
+ html:not([data-layout=laptop]) .lg-ind .lg-act::after{inset:-9px -1px}
+ html:not([data-layout=laptop]) .lg-ind .lg-row{min-height:23px}
+ html:not([data-layout=laptop]) .legend:not(.lg-off){border-radius:12px}
+ /* Grip rail 44x20 -> visual 44x28, efektif 44x44. */
+ html:not([data-layout=laptop]) .drawbar.float .dgrip{position:relative;height:28px!important}
+ html:not([data-layout=laptop]) .drawbar.float .dgrip::after{content:"";position:absolute;inset:-8px 0}
+ /* Toolbar bawah: alat 38x44 -> 44x44 asli. Strip simbol + roda TF
+    dirampingkan secukupnya; di <=400 tombol Layar penuh disembunyikan
+    karena duplikat persis tombol header (no.38) sehingga 6 alat x44 +
+    strip + TF muat 360 tanpa potong/tumpuk. */
+ html:not([data-layout=laptop]) .btm{gap:0;padding-left:2px;padding-right:2px}
+ html:not([data-layout=laptop]) .btm .strip{flex:0 1 54px;min-width:48px}
+ html:not([data-layout=laptop]) .btm .tfw{flex:0 1 30px;min-width:28px}
+ html:not([data-layout=laptop]) .btm .tool{flex:1 1 44px;min-width:44px;max-width:52px;border-radius:12px!important}
+ html:not([data-layout=laptop]) .btm .bsep{margin:0 1px}
+ /* Nav Profil aktif: ikon disembunyikan strata lama sehingga tersisa
+    pill label melayang (no.40); tampilkan ikon seperti item lain. */
+ html:not([data-layout=laptop]) .nav[data-p=menu] .ico{display:flex!important}
+ html:not([data-layout=laptop]) .nav.on::before{border-radius:12px}
+ html:not([data-layout=laptop]) .nav>span{font-size:11px;line-height:13px}
+ /* Sheet/menu: font isi 14, baris menu >=44, radius token. */
+ html:not([data-layout=laptop]) .sheet{font-size:14px}
+ html:not([data-layout=laptop]) .menu .fi,html:not([data-layout=laptop]) .pop .fi{min-height:44px;border-radius:8px}
+ html:not([data-layout=laptop]) .selbar{border-radius:16px!important}
+}
+@media (max-width:400px){
+ /* Kelas .fs-btm dari JS = penanda utama (bebas bahasa); selektor
+    aria-label dipertahankan untuk kedua bahasa: id "Layar penuh",
+    en "Toggle fullscreen" (label tombol bawah; "Fullscreen" = header). */
+ html:not([data-layout=laptop]) .btm .tool.fs-btm,
+ html:not([data-layout=laptop]) .btm .tool[aria-label="Layar penuh"],
+ html:not([data-layout=laptop]) .btm .tool[aria-label="Toggle fullscreen"],
+ html:not([data-layout=laptop]) .btm .tool[aria-label="Fullscreen"]{display:none!important}
+ html:not([data-layout=laptop]) .btm .strip{flex-basis:52px;min-width:46px}
+ html:not([data-layout=laptop]) .btm .tfw{flex-basis:28px;min-width:26px}
+ html:not([data-layout=laptop]) .btm .chip-s{font-size:12.5px}
+ /* Label nav "Daftar Pantau" terpotong tepi di 360 (no.40). */
+ html:not([data-layout=laptop]) .nav{padding-left:0;padding-right:0;letter-spacing:-.3px}
+ html:not([data-layout=laptop]) .nav>span{font-size:9.5px;max-width:100%}
+}
+/* Tahap C koreksi render after: avatar Profil adalah ::before yang sama
+   dengan pill aktif nav, jadi saat aktif avatar hilang tertimpa pill.
+   Kembalikan avatar + cincin aktif; ikon svg tetap sembunyi (avatar
+   menggantikannya). OHLC legend membungkus (nowrap lama meluber 274>244
+   di 360 saat OHLC/Vol menyala). Landscape: kelas .show-vol JS berdasar
+   lebar state 325, panel CSS 260 harus memaksa grid 3 kolom + Vol mati
+   agar Perub% tidak terpotong tombol hapus sentuh. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .nav[data-p=menu].on::before{content:"V";position:static;
+  display:flex;align-items:center;justify-content:center;width:26px;height:26px;
+  transform:none;border-radius:50%;background:#2962ff;color:#fff;font-weight:700;
+  font-size:13px;box-shadow:0 0 0 2px var(--bg),0 0 0 4px color-mix(in srgb,var(--fg) 55%,transparent)}
+ html:not([data-layout=laptop]) .nav[data-p=menu] .ico{display:none!important}
+ html:not([data-layout=laptop]) .legend:not(.lg-off).lg-ohlc-on .lg-ohlc,
+ html:not([data-layout=laptop]) .legend:not(.lg-off) .lg-vol{
+  flex-wrap:wrap!important;white-space:normal!important;max-width:100%;
+  font-size:11.5px!important;line-height:20px!important;row-gap:0}
+}
+@media (max-width:400px){
+ html:not([data-layout=laptop]) .btm .strip{flex-basis:54px}
+ html:not([data-layout=laptop]) .btm .chip-s{font-size:12px;letter-spacing:-.5px}
+}
+@media (pointer:coarse) and (max-height:700px){
+ html[data-layout=laptop] #pg-watch.tbl.show-vol .wt-cols,
+ html[data-layout=laptop] #pg-watch.tbl.show-vol .row{
+  grid-template-columns:minmax(0,1fr) 64px 54px;padding-right:42px}
+ html[data-layout=laptop] #pg-watch.show-vol .wt-col[data-col=vol],
+ html[data-layout=laptop] #pg-watch.show-vol .wt-v{display:none!important}
+}
+@media (max-width:400px){
+ html:not([data-layout=laptop]) .btm .strip{flex-basis:60px;min-width:56px}
+ html:not([data-layout=laptop]) .btm .tfw{flex-basis:26px;min-width:24px}
+}
+@media (pointer:coarse) and (max-height:700px){
+ html[data-layout=laptop] #pg-watch.tbl .wt-cols,
+ html[data-layout=laptop] #pg-watch.tbl .row{
+  grid-template-columns:minmax(0,1fr) 64px 54px;padding-right:42px}
+}
+@media (pointer:coarse) and (max-height:700px){
+ html[data-layout=laptop] body #pg-watch.tbl .wt-cols,
+ html[data-layout=laptop] body #pg-watch.tbl .row{
+  grid-template-columns:minmax(0,1fr) 64px 54px!important;padding-right:42px!important}
+}
+/* Legend HP: OHLC+% tidak muat satu baris di 412px (nilai BTC panjang) --
+   bungkus ke baris kedua, jangan potong % di tepi/rail. Vol rata kiri. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .legend:not(.lg-off).lg-ohlc-on .lg-ohlc{flex-wrap:wrap!important;max-width:calc(100vw - 132px)!important;height:auto!important;max-height:none!important;line-height:20px!important}
+ html:not([data-layout=laptop]) .legend:not(.lg-off).lg-vol-on .lg-vol{align-self:flex-start!important;text-align:left!important;line-height:20px!important}
+}
+/* Toolbar bawah HP: strata lama .btm .tfw{position:sticky;left:calc(--sw+17px)}
+   (87px) tidak lagi cocok sesudah strip menyusut ke 54-60px di strata
+   reverse: roda TF melompat menutupi tombol pensil (terukur pensil x86,
+   roda x89-119, klik pensil mati). Roda ikut aliran flex saja. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .btm .strip,
+ html:not([data-layout=laptop]) .btm .tfw{position:relative!important;left:auto!important}
+}
+
+/* ================= Tahap E (2026-12-26) ================= */
+/* Fitur25: nilai sekarang di baris Menu (Zona waktu). */
+.set-val{margin-left:auto;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+/* Fitur18: skeleton Jelajahi (baris abu berdenyut, bukan "Memuat…" kosong). */
+.skel{display:flex;align-items:center;gap:12px;padding:10px 4px}
+.skel i{display:block;border-radius:999px;background:color-mix(in srgb,var(--fg) 12%,transparent);animation:apo-skel 1.2s ease-in-out infinite}
+.skel .sk-av{width:30px;height:30px;flex:none}
+.skel .sk-ln{height:12px;flex:1}
+.skel .sk-px{height:12px;width:64px;flex:none}
+@keyframes apo-skel{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.skel i{animation:none}}
+/* Fitur17: kolom harga+perubahan di baris hasil pencarian simbol. */
+.sr-px{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:64px;font-variant-numeric:tabular-nums}
+.sr-px b{font-size:13px;font-weight:600}
+.sr-px small{font-size:11px}
+/* Fitur21: pencarian Lainnya lengket di atas daftar. */
+.more-search-box{position:sticky;top:0;z-index:2;background:var(--panel)}
+.more-head{margin-top:10px}
+/* Fitur23: bintang TF target 40px; titik oranye fav dicabut (duplikat bintang,
+   tanpa penjelasan). Bintang emas saja penandanya. */
+.tf-star{width:40px;height:40px;font-size:18px}
+.tfc.fav::after{content:none}
+.tf-hint{margin:2px 2px 10px}
+.tfc.off{opacity:.38}
+/* Fitur19: selbar satu baris geser horizontal + label kecil; tidak lagi
+   membungkus 2 baris raksasa. Fade tepi kanan = petunjuk bisa digeser. */
+html:not([data-layout=laptop]) .selbar{width:min(340px,calc(100vw - 72px));max-width:calc(100vw - 72px)}
+html:not([data-layout=laptop]) .selbar .selrow{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;max-width:100%;scrollbar-width:none;
+ -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+html:not([data-layout=laptop]) .selbar .selrow::-webkit-scrollbar{display:none}
+html:not([data-layout=laptop]) .selbar .sb{flex:none;flex-direction:column;gap:1px;min-width:48px;height:50px;padding:3px 2px}
+.sb small{font-size:9px;line-height:1.1;color:var(--mut);white-space:nowrap}
+.sb.on small{color:inherit}
+.sb-ic{display:inline-flex;align-items:center;justify-content:center;min-height:20px;font-size:12px}
+html[data-layout=laptop] .sb{min-width:44px;height:46px}
+/* Fitur20: toast hint alat di bawah (di atas toolbar+nav), bukan di atas
+   menutupi legend/candle. Toast penting tetap di atas. */
+.toast.hint{top:auto;bottom:calc(148px + env(safe-area-inset-bottom,0px));font-size:12px;padding:7px 12px}
+html[data-layout=laptop] .toast.hint{bottom:64px}
+/* UI aksi legend 44: mata+more saja (gear/sampah di menu more). Target
+   efektif 44x44 lewat ::after; visual 36x23 menjaga pitch baris legend
+   (44 asli membuat baris membengkak menelan area seret/ketuk chart). */
+html:not([data-layout=laptop]) .lg-ind .lg-act{width:36px;height:23px;margin:0;border-radius:8px}
+html:not([data-layout=laptop]) .lg-ind .lg-act::after{inset:-10.5px -4px}
+html[data-layout=laptop] .lg-act{width:32px;height:28px}
+html[data-layout=laptop] .lg-act::after{inset:-8px -6px}
+/* Selbar di atas rail gambar: tombol hasil geser horizontal tidak boleh
+   tertutup rail (klik mati). */
+html:not([data-layout=laptop]) .selbar{z-index:13}

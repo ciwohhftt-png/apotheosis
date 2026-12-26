@@ -58,8 +58,10 @@ export class SelBar {
   private userTop: number | null = null;
 
   constructor(private a: SelActions) {
-    const btn = (key: string, label: string, fn: () => void, ...kids: Array<Node | string>) => {
-      const b = h('button', { class: 'sb', 'data-sb': key, 'aria-label': label, title: label, onClick: fn }, ...kids) as HTMLButtonElement;
+    // Fitur19: tiap tombol berlabel teks kecil (dulu ikon saja tanpa label).
+    const btn = (key: string, label: string, short: string, fn: () => void, ...kids: Array<Node | string>) => {
+      const b = h('button', { class: 'sb', 'data-sb': key, 'aria-label': label, title: label, onClick: fn },
+        h('span', { class: 'sb-ic' }, ...kids), h('small', null, short)) as HTMLButtonElement;
       this.btns.set(key, b);
       return b;
     };
@@ -67,20 +69,23 @@ export class SelBar {
     this.dragGrip(grip);
     this.swLine = h('span', { class: 'sw' });
     this.swText = h('span', { class: 'sw sw-text' }, 'A');
+    // Fitur19: urutan yang paling sering dipakai di depan; sisanya bisa
+    // digeser horizontal dalam SATU baris (dulu 13 tombol membungkus jadi
+    // 2 baris 290x101 menutupi chart).
     const row = h('div', { class: 'selrow' },
       grip,
-      btn('templates', 'Templates', () => this.togglePop('templates'), ico('grid', 18)),
-      btn('color', 'Color', () => this.togglePop('color'), this.swLine),
-      btn('tcolor', 'Text color', () => this.togglePop('tcolor'), this.swText),
-      btn('width', 'Line width', () => this.togglePop('width')),
-      btn('dash', 'Line style', () => this.togglePop('dash')),
-      btn('fill', 'Fill', () => a.style({ fill: !this.s?.fill }), 'Fill'),
-      btn('tps', 'Take profit levels', () => a.tps()),
-      btn('settings', 'Drawing settings', () => { this.closePop(); a.settings(); }, ico('gear', 18)),
-      btn('alert', 'Add alert', () => { this.closePop(); a.alert(); }, ico('alarm', 18)),
-      btn('lock', 'Lock drawing', () => a.lock()),
-      btn('del', 'Remove selected', () => a.del(), ico('trash', 18)),
-      btn('more', 'More drawing actions', () => { this.closePop(); a.more(); }, ico('more', 18)),
+      btn('color', 'Color', 'Color', () => this.togglePop('color'), this.swLine),
+      btn('width', 'Line width', 'Width', () => this.togglePop('width'), h('span', { class: 'sb-val' }, '1px')),
+      btn('dash', 'Line style', 'Style', () => this.togglePop('dash'), h('span', { class: 'sb-val' })),
+      btn('settings', 'Drawing settings', 'Setup', () => { this.closePop(); a.settings(); }, ico('gear', 18)),
+      btn('alert', 'Add alert', 'Alarm', () => { this.closePop(); a.alert(); }, ico('alarm', 18)),
+      btn('lock', 'Lock drawing', 'Lock', () => a.lock(), ico('unlock', 18)),
+      btn('del', 'Remove selected', 'Remove', () => a.del(), ico('trash', 18)),
+      btn('more', 'More drawing actions', 'More', () => { this.closePop(); a.more(); }, ico('more', 18)),
+      btn('templates', 'Templates', 'Templates', () => this.togglePop('templates'), ico('grid', 18)),
+      btn('tcolor', 'Text color', 'Text', () => this.togglePop('tcolor'), this.swText),
+      btn('fill', 'Fill', 'Fill', () => a.style({ fill: !this.s?.fill }), ico('area', 18)),
+      btn('tps', 'Take profit levels', 'TP', () => a.tps(), h('span', { class: 'sb-val' }, 'TP')),
     );
     this.pop = h('div', { class: 'selpop hide' });
     this.el = h('div', { class: 'selbar hide' }, row, this.pop);
@@ -181,18 +186,19 @@ export class SelBar {
     if (s.lock || !s.stylable) this.closePop();
     b('tps').hidden = !s.tps;
     b('tps').disabled = s.lock;
-    b('tps').textContent = `TP ${s.tps}`;
+    b('tps').querySelector('.sb-val')!.textContent = `TP ${s.tps}`;
     this.swLine.style.background = s.color;
     this.swLine.style.opacity = String(s.opacity);
     this.swText.style.color = s.tcolor;
     this.swText.style.borderColor = s.tcolor;
     b('fill').classList.toggle('on', s.fill);
     b('fill').setAttribute('aria-pressed', String(s.fill));
-    b('width').textContent = `${s.width}px`;
-    b('dash').innerHTML = `<svg width="24" height="4" aria-hidden="true"><path d="M0 2H24" stroke="currentColor" stroke-width="2" stroke-dasharray="${DASH_SVG[s.dash]}"/></svg>`;
+    b('width').querySelector('.sb-val')!.textContent = `${s.width}px`;
+    b('dash').querySelector('.sb-val')!.innerHTML = `<svg width="24" height="4" aria-hidden="true"><path d="M0 2H24" stroke="currentColor" stroke-width="2" stroke-dasharray="${DASH_SVG[s.dash]}"/></svg>`;
     b('dash').setAttribute('aria-label', `Line style: ${DASH_NAME[s.dash]}`);
     const l = s.lock ? 'Unlock drawing' : 'Lock drawing';
-    b('lock').replaceChildren(ico(s.lock ? 'lock' : 'unlock', 18));
+    b('lock').querySelector('.sb-ic')!.replaceChildren(ico(s.lock ? 'lock' : 'unlock', 18));
+    b('lock').querySelector('small')!.textContent = s.lock ? 'Unlock' : 'Lock';
     b('lock').setAttribute('aria-label', l);
     b('lock').title = l;
     b('lock').classList.toggle('on', s.lock);
