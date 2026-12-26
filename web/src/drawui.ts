@@ -6,6 +6,8 @@ import type { Cur, DrawLayer, MagnetMode, S } from './drawview';
 export type { MagnetMode };
 import { TP_DEF, TP_MAX, isPos, stopPrice } from './position';
 import { COLORS, SelBar } from './selbar';
+import type { SelTemplate } from './selbar';
+import { cacheGet, cacheSet } from './store';
 import { TFS } from './tf';
 import { askConfirm, askText, ico, openSheet, toast } from './ui';
 import { h } from './util';
@@ -91,6 +93,17 @@ export const TOOLS: Array<{ kind: DrawKind; icon: string; label: string; hint: s
   { kind: 'volprofile', icon: 'volprofile', label: 'Vol profile', hint: 'Fixed range volume profile: tap two points to set the time range' },
 ];
 
+/** Kelompok alat spec untuk flyout HP (tekan lama tombol rail). */
+export const TOOL_GROUPS: Array<{ label: string; kinds: DrawKind[] }> = [
+  { label: 'Cursors', kinds: ['measure', 'zoom'] },
+  { label: 'Trend lines', kinds: ['trend', 'ray', 'extended', 'arrow', 'trendangle', 'hline', 'hray', 'vline', 'crossline', 'channel', 'flattopbottom', 'disjointchannel', 'regression', 'pitchfork', 'pitchfan', 'path', 'polyline'] },
+  { label: 'Gann and Fibonacci', kinds: ['fib', 'fibext', 'fibchannel', 'fibtimezone', 'fibspeedfan', 'fibcircles', 'fibarcs', 'fibwedge', 'gannbox', 'gannfan'] },
+  { label: 'Patterns', kinds: ['xabcd', 'cypher', 'headshoulders', 'abcd', 'triangle', 'threedrives', 'elliott', 'elliottabc', 'cycliclines', 'timecycles', 'sine'] },
+  { label: 'Forecasting', kinds: ['long', 'short', 'forecast', 'projection', 'anchoredvwap', 'anchoredvolprofile', 'volprofile', 'pricerange', 'daterange', 'datepricerange'] },
+  { label: 'Geometric', kinds: ['brush', 'highlighter', 'rect', 'rotatedrect', 'circle', 'ellipse', 'curve', 'doublecurve'] },
+  { label: 'Annotation', kinds: ['text', 'anchoredtext', 'note', 'anchorednote', 'callout', 'balloon', 'pricelabel', 'signpost', 'flag', 'arrowup', 'arrowdown', 'table', 'sticker'] },
+];
+
 /** Emoji stiker yang bisa dipilih. */
 /** Glif ikon teks untuk tab Icons di picker stiker (dirender sebagai teks berwarna gaya stiker). */
 export const ICON_GLYPHS = ['★', '♥', '▲', '▼', '●', '◆', '■', '✚', '⚑', '☀', '☾', '♞', '♜', '⚖', '⚡', '✈', '⚓', '♻', '☂', '✂', '✎', '⚙', '⌛', '♨'];
@@ -102,6 +115,8 @@ interface Edit {
   d: Drawing;
   idx: number;
   S0: S[];
+  /** Posisi layar handle awal (offset pegangan dipertahankan, termasuk sudut maya/tepi rect). */
+  H0: S[];
   /** Titik data awal (untuk mengunci sumbu: hline hanya harga, vline hanya waktu). */
   P0: DPt[];
 }
@@ -122,16 +137,23 @@ interface Tap {
 }
 
 const MOVE_PX = 4; // seret pendek pun langsung jadi gambar (rasa Pravex), bukan menunggu 10px
-/** Toleransi (px): pegangan titik, badan gambar terpilih, pilih lewat ketukan; geser <= DRAG_PX masih ketukan. */
-const GRAB_PT = 18;
-const GRAB_BODY = 12;
-const PICK_PX = 10;
+/** Toleransi sentuh (px): target sentuh minimum 44px (rasa iPhone/TV) = radius 22 di sekitar
+ *  pegangan; badan garis 16, pilih lewat ketukan 16. Mouse memakai toleransi yang sama
+ *  (lebih pemaaf, tidak mengubah hasil gambar). Geser <= DRAG_PX masih ketukan. */
+const GRAB_PT = 24;
+const GRAB_BODY = 16;
+const PICK_PX = 16;
 const DRAG_PX = 3;
 /** Ketukan = bergeser <= TAP_PX dan dilepas dalam TAP_MS. Dideteksi sendiri: LWC membuang ketukan kedua yang <500 ms dan >= 5 px (mouse) / 30 px (sentuh) dari yang pertama, jadi subscribeClick tidak andal. */
-const TAP_PX = 8;
+const TAP_PX = 10;
 const TAP_MS = 600;
-const LP_MS = 500; // tekan-tahan HP -> menu konteks chart
+const LP_MS = 380; // tekan-tahan HP -> crosshair inspeksi (gambar: menu); TV terasa ~segera, 500ms terasa lambat
 const DT_MS = 350; // ketuk dua kali HP -> zoom masuk di titik ketukan
+/** Inersia pan sentuh sendiri: kecepatan lepas minimum (px/ms) dan konstanta redaman
+ *  eksponensial (ms). LWC kinetik ambangnya 0,2px/ms + redaman 0,997/ms (glide pendek,
+ *  flick pelan berhenti mendadak); rasa iOS/TV: ambang rendah, glide lebih panjang. */
+const INERTIA_MIN_V = 0.08;
+const INERTIA_TAU = 380;
 /** Mouse sintetis yang datang tepat setelah sentuhan diabaikan. */
 const MOUSE_GUARD = 450;
 
@@ -188,6 +210,38 @@ export class DrawController {
   onContext: (cx: number, cy: number, d: Drawing | null) => void = () => {};
   /** Tekan-tahan sentuh di pane harga (HP, tanpa alat aktif): d = gambar di bawah jari (sudah terpilih) atau null, price = harga di titik tekan. */
   onLongPress: (cx: number, cy: number, d: Drawing | null, price: number | null) => void = () => {};
+  /** Add alert dari toolbar objek: harga titik pertama gambar terpilih. */
+  onAlert: (price: number) => void = () => {};
+  /** Crosshair inspeksi tekan-tahan: (x,y) px pane selama jari menempel, null saat dilepas. */
+  onCrosshair: (x: number, y: number | null) => void = () => {};
+  /** Pan vertikal sentuh: main menyediakan penggeser rentang harga (ChartView.beginPricePan). */
+  beginPricePan: () => ((dyPx: number) => void) | null = () => null;
+  /* Gestur sentuh sendiri (pan 1:1 + inersia, pinch 1:1 berpusat titik tengah jari,
+     crosshair tekan-tahan): LWC pinch teredam (rasio jari 2x -> zoom 1,65x terukur)
+     dan pan-nya mulai dari event gerak pertama (dead zone) + kinetik ambang tinggi. */
+  private pinch: { d0: number; mx0: number; from0: number; span0: number; w: number } | null = null;
+  private pan: { x0: number; y0: number; from0: number; span0: number; w: number; moved: boolean; lock: '' | 'h' | 'v'; price: ((dy: number) => void) | null; hist: Array<{ x: number; t: number }> } | null = null;
+  private inspect = false;
+  private swallow = false; // sisa jari sesudah pinch: abaikan sampai semua terangkat (anti lompat)
+  private inertiaRaf = 0;
+  private zoomRaf = 0;
+  /* Event sentuh pan/pinch/inspect TIDAK ditelan: LWC tetap memprosesnya (state
+     sentuh + klik berikutnya bersih), lalu rentang absolut kita menimpa hasil LWC
+     di rAF sebelum paint. Menelan touchmove/touchend terbukti membuat klik
+     ketukan berikutnya hilang (handler akhir-sentuh LWC di document). */
+  private pendingApply: (() => void) | null = null;
+  private applyRaf = 0;
+  private swallowRange: { from: number; to: number } | null = null;
+  private inspectRange: { from: number; to: number } | null = null;
+  private queueApply(fn: () => void): void {
+    this.pendingApply = fn;
+    if (!this.applyRaf) this.applyRaf = requestAnimationFrame(() => {
+      this.applyRaf = 0;
+      const f = this.pendingApply;
+      this.pendingApply = null;
+      f?.();
+    });
+  }
   private lpT = 0;
   private lpAt: { cx: number; cy: number; x: number; y: number } | null = null;
   private lastTapAt: { x: number; y: number; t: number } | null = null;
@@ -259,6 +313,12 @@ export class DrawController {
       clone: () => this.clone(),
       tps: () => this.cycleTps(),
       del: () => this.del(),
+      alert: () => { const d = this.selected(); if (d?.pts[0]) this.onAlert(d.pts[0].p); },
+      more: () => this.openGroupMenu(),
+      templates: () => this.templates(),
+      templateApply: t => this.setStyle({ ...t.style }),
+      templateSave: () => this.saveTemplate(),
+      templateDelete: name => cacheSet('apo.draw.templates', this.templates().filter(t => t.name !== name)),
     });
     el.parentElement?.append(this.selbar.el);
     this.finishBtn = h('button', { class: 'drawfinish hide', onClick: () => this.finishPath() }, ico('check', 18), 'Done');
@@ -382,12 +442,76 @@ export class DrawController {
 
   /* ---------------- tray ---------------- */
 
+  private fly: HTMLElement | null = null;
+  private flySuppress = false;
+
+  /** Tekan lama tombol rail = flyout kelompok; ketukan biasa tetap memilih alat. */
+  private longPress(b: HTMLElement, fn: () => void): void {
+    let timer = 0;
+    let x0 = 0, y0 = 0;
+    b.addEventListener('pointerdown', e => {
+      x0 = e.clientX; y0 = e.clientY;
+      timer = window.setTimeout(() => { this.flySuppress = true; fn(); }, 450);
+    });
+    b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(timer); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => clearTimeout(timer));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  private closeFly(): void { this.fly?.remove(); this.fly = null; }
+
+  /** Panel flyout kaca di kiri rail: lebar 300 (spec 270-330), radius 16, baris 44, judul seksi uppercase. */
+  private openFly(anchor: HTMLElement, title: string, rows: Array<{ icon: string; label: string; on?: boolean; disabled?: boolean; run: () => void }>): void {
+    this.closeFly();
+    const parent = this.el.parentElement;
+    if (!parent) return;
+    const fly = h('div', { class: 'dfly', role: 'menu', 'aria-label': title },
+      h('div', { class: 'dfly-title' }, title),
+      ...rows.map(r => h('button', { class: 'dfly-row' + (r.on ? ' on' : ''), disabled: !!r.disabled, onClick: () => { this.closeFly(); r.run(); } },
+        ico(r.icon, 20), h('span', null, r.label), r.on ? ico('check', 18) : null)));
+    parent.append(fly);
+    const pr = parent.getBoundingClientRect();
+    const ar = anchor.getBoundingClientRect();
+    const w = fly.offsetWidth, hh = fly.offsetHeight;
+    fly.style.left = `${Math.max(8, Math.min(ar.left - pr.left - w - 8, pr.width - w - 8))}px`;
+    fly.style.top = `${Math.max(8, Math.min(ar.top - pr.top, pr.height - hh - 8))}px`;
+    this.fly = fly;
+    const outside = (e: PointerEvent): void => {
+      if (!fly.contains(e.target as Node)) { this.closeFly(); document.removeEventListener('pointerdown', outside, true); }
+    };
+    setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
+  }
+
+  private openToolFly(kind: DrawKind, anchor: HTMLElement): void {
+    const g = TOOL_GROUPS.find(x => x.kinds.includes(kind));
+    if (!g) return;
+    this.openFly(anchor, g.label, g.kinds.map(k => {
+      const t = TOOLS.find(x => x.kind === k)!;
+      return { icon: t.icon, label: t.hint.split(':')[0], on: this.tool === k, run: () => { if (this.tool !== k) this.pick(k); } };
+    }));
+  }
+
+  private openMagnetFly(anchor: HTMLElement): void {
+    const mode = (m: MagnetMode, label: string) => ({
+      icon: 'magnet', label, on: this.magnet && this.magnetMode === m,
+      run: () => { this.setMagnetMode(m, true); this.setMagnet(true, true); },
+    });
+    this.openFly(anchor, 'Magnet', [
+      mode('weak', 'Weak magnet'),
+      mode('strong', 'Strong magnet'),
+      mode('indicators', 'Snap to indicators'),
+      { icon: 'close', label: 'Magnet off', on: !this.magnet, run: () => this.setMagnet(false, true) },
+      { icon: 'pen', label: this.keepTool ? 'Keep drawing: on' : 'Keep drawing: off', on: this.keepTool, run: () => this.setKeepTool(!this.keepTool, true) },
+    ]);
+  }
+
   private build(): HTMLElement {
     const strip = h(
       'div',
       { class: 'dtools' },
       ...TOOLS.map(t => {
-        const b = h('button', { class: 'dt', 'data-k': t.kind, 'aria-label': t.hint, onClick: () => this.pick(t.kind) }, ico(t.icon, 20), h('span', null, t.label));
+        const b = h('button', { class: 'dt', 'data-k': t.kind, 'aria-label': t.hint, onClick: () => { if (this.flySuppress) { this.flySuppress = false; return; } this.pick(t.kind); } }, ico(t.icon, 20), h('span', null, t.label));
+        this.longPress(b, () => this.openToolFly(t.kind, b));
         this.btn.set(t.kind, b);
         return b;
       }),
@@ -399,7 +523,8 @@ export class DrawController {
     this.clrBtn = act('Clear all drawings', 'clear', 'Clear', () => this.clearAll());
     strip.append(h('i', { class: 'bsep' }), this.delBtn, this.clrBtn,
       h('button', { class: 'dt', 'aria-label': 'Drawing menu', onClick: () => this.openGroupMenu() }, ico('more', 20), h('span', null, 'Menu')));
-    this.magBtn = h('button', { class: 'dt', 'aria-label': 'Magnet', 'aria-pressed': 'false', onClick: () => this.setMagnet(!this.magnet, true) }, ico('magnet', 20), h('span', null, 'Magnet'));
+    this.magBtn = h('button', { class: 'dt', 'aria-label': 'Magnet', 'aria-pressed': 'false', onClick: () => { if (this.flySuppress) { this.flySuppress = false; return; } this.setMagnet(!this.magnet, true); } }, ico('magnet', 20), h('span', null, 'Magnet'));
+    this.longPress(this.magBtn, () => this.openMagnetFly(this.magBtn));
     this.grip = h('button', { class: 'dgrip', 'aria-label': 'Move toolbar' }, ico('grip', 18));
     return h('div', { class: 'drawbar hide' }, this.grip, strip, h('div', { class: 'dfix' }, this.magBtn));
   }
@@ -427,19 +552,43 @@ export class DrawController {
     const d = this.selected();
     if (!d || d.hide || this.tool || this.locked || this.hideAll || this.hidden()) return this.selbar.hide();
     const s = styleOf(d.kind, d.style);
-    this.selbar.show({ color: s.color, width: s.w, dash: d.style?.dash ?? 0, fill: s.fill !== undefined, lock: !!d.lock, stylable: STYLABLE.has(d.kind), line: !['text', 'sticker', 'note', 'pricelabel', 'anchoredtext', 'anchorednote', 'callout', 'balloon', 'signpost', 'flag', 'table', 'arrowup', 'arrowdown'].includes(d.kind), fillable: FILLABLE.has(d.kind), tps: isPos(d.kind) ? (d.tps ?? TP_DEF) : 0 });
+    this.selbar.show({ color: s.color, tcolor: s.tcolor, opacity: s.opacity, width: s.w, dash: d.style?.dash ?? 0, fill: s.fill !== undefined, lock: !!d.lock, stylable: STYLABLE.has(d.kind), line: !['text', 'sticker', 'note', 'pricelabel', 'anchoredtext', 'anchorednote', 'callout', 'balloon', 'signpost', 'flag', 'table', 'arrowup', 'arrowdown'].includes(d.kind), fillable: FILLABLE.has(d.kind), tps: isPos(d.kind) ? (d.tps ?? TP_DEF) : 0 });
     const P = this.layer.screenPts(d.pts);
     const pane = this.layer.pane();
     if (P && pane) this.selbar.place(handlePts(d.kind, P), this.el, pane.h);
   }
 
   /** Ubah gaya gambar terpilih (bisa di-undo). */
+  private styleCoalesce = 0;
   setStyle(patch: DStyle): void {
     const d = this.selected();
     if (!d || d.lock || !STYLABLE.has(d.kind)) return;
-    this.store.checkpoint();
+    // Slider opasitas: satu checkpoint undo per geseran (800ms), bukan per tick.
+    const now = performance.now();
+    const coalesce = Object.keys(patch).length === 1 && 'opacity' in patch && now - this.styleCoalesce < 800;
+    if (!coalesce) this.store.checkpoint();
+    if ('opacity' in patch) this.styleCoalesce = now;
     d.style = { ...d.style, ...patch };
     this.store.commit();
+  }
+
+  /* ---- Templates gaya gambar (tersimpan lokal, tanpa rahasia) ---- */
+  templates(): SelTemplate[] {
+    const v = cacheGet<SelTemplate[]>('apo.draw.templates');
+    return Array.isArray(v) ? v.filter(t => t && typeof t.name === 'string' && t.style && typeof t.style === 'object') : [];
+  }
+
+  saveTemplate(of?: Drawing): void {
+    const d = of ?? this.selected();
+    if (!d) return;
+    const sty = styleOf(d.kind, d.style);
+    askText('Save as template', '', name => {
+      const n = name.trim().slice(0, 40);
+      if (!n) return;
+      const style: DStyle = { color: sty.color, tcolor: sty.tcolor, width: sty.w, dash: d.style?.dash ?? 0, opacity: sty.opacity, fill: d.style?.fill, size: d.style?.size };
+      cacheSet('apo.draw.templates', [...this.templates().filter(t => t.name !== n), { name: n, style }].slice(-20));
+      toast(`Template "${n}" saved`);
+    }, () => {}, { placeholder: 'Template name', max: 40 });
   }
 
   /** Kunci / buka kunci gambar terpilih (bisa di-undo). */
@@ -484,9 +633,12 @@ export class DrawController {
     askConfirm('Remove drawings', `Remove all ${this.store.items.length} drawings on this symbol?`, 'Remove all', () => this.clearAll());
   }
 
-  /** Menu kunci/hapus berkelompok dari tray. */
+  /** Menu kunci/sembunyi/hapus berkelompok terhitung (spec: remove tanpa konfirmasi, bisa undo). */
   openGroupMenu(): void {
     const sel = this.selected();
+    const n = this.store.items.length;
+    const nLock = this.store.items.filter(d => d.lock).length;
+    const nHide = this.store.items.filter(d => d.hide).length;
     const items: Array<[string, string, boolean, () => void]> = [
       ['gear', 'Drawing settings', !sel, () => this.openSettings()],
       ['tofront', 'Bring to front', !sel, () => this.bringToFront()],
@@ -494,11 +646,14 @@ export class DrawController {
       ['copy', 'Duplicate', !sel, () => this.duplicate()],
       ['eyeoff', 'Hide selected drawing', !sel, () => this.hideSelected()],
       [sel?.lock ? 'unlock' : 'lock', sel?.lock ? 'Unlock selected drawing' : 'Lock selected drawing', !sel, () => this.toggleLockSel()],
-      ['lock', 'Lock all drawings', !this.store.items.length, () => this.lockAllDrawings(true)],
-      ['unlock', 'Unlock all drawings', !this.store.items.some(d => d.lock), () => this.lockAllDrawings(false)],
+      ['pen', this.keepTool ? 'Keep drawing: on' : 'Keep drawing: off', false, () => this.setKeepTool(!this.keepTool, true)],
+      ['lock', `Lock all drawings (${n})`, !n || nLock === n, () => this.lockAllDrawings(true)],
+      ['unlock', `Unlock all drawings (${nLock})`, !nLock, () => this.lockAllDrawings(false)],
+      [this.hideAll ? 'eye' : 'eyeoff', this.hideAll ? `Show all drawings (${n})` : `Hide all drawings (${n})`, !n && !this.hideAll, () => this.setHide(!this.hideAll, true)],
       ['trash', 'Delete selected drawing', !sel, () => this.del()],
-      ['clear', 'Remove all drawings', !this.store.items.length, () => this.clearAllConfirm()],
+      ['clear', `Remove all drawings (${n})`, !n, () => this.clearAll()],
     ];
+    void nHide;
     const sheet = openSheet('Drawings', h('div', { class: 'dmenu' },
       ...items.map(([icon, label, disabled, fn]) =>
         h('button', { class: 'dmenu-b', disabled, onClick: () => { sheet.close(); fn(); } }, ico(icon, 18), label))));
@@ -508,10 +663,24 @@ export class DrawController {
    * Dialog pengaturan gambar terpilih: tab Style / Text / Coordinates / Visibility.
    * Perubahan langsung diterapkan; satu checkpoint undo untuk seluruh sesi dialog.
    */
+  private dsetTab = 0;
   openSettings(id?: string): void {
     const d = id ? this.store.items.find(i => i.id === id) : this.selected();
     if (!d) return;
     const locked = !!d.lock;
+    // Pratinjau langsung; Cancel/X/backdrop mengembalikan snapshot persis (spec).
+    const snap = JSON.stringify({ style: d.style, txt: d.txt, pts: d.pts, vis: d.vis });
+    let decided = false;
+    const revert = (): void => {
+      if (decided) return;
+      decided = true;
+      const o = JSON.parse(snap) as Partial<Drawing>;
+      if (o.style) d.style = o.style; else delete d.style;
+      if (o.txt !== undefined) d.txt = o.txt; else delete d.txt;
+      d.pts = o.pts ?? d.pts;
+      if (o.vis) d.vis = o.vis; else delete d.vis;
+      this.store.commit();
+    };
     let checked = false;
     const apply = (fn: () => void): void => {
       if (locked || !this.store.items.includes(d)) return;
@@ -547,6 +716,14 @@ export class DrawController {
       row('Line width', seg(['1', '2', '3', '4'], sty.w - 1, i => setSt({ width: i + 1 }), !STYLABLE.has(d.kind))),
       row('Line style', seg(['Solid', 'Dashed', 'Dotted'], d.style?.dash ?? 0, i => setSt({ dash: i }), !STYLABLE.has(d.kind))),
       ...(FILLABLE.has(d.kind) ? [row('Fill', h('label', { class: 'dset-check' }, fillIn, 'Fill background'))] : []),
+      ...(['trend', 'ray'].includes(d.kind) ? [row('Extend', seg(['None', 'Left', 'Right', 'Both'],
+        d.style?.extendL && d.style?.extendR ? 3 : d.style?.extendL ? 1 : d.style?.extendR ? 2 : 0,
+        i => setSt({ extendL: i === 1 || i === 3, extendR: i === 2 || i === 3 })))] : []),
+      ...(['trend', 'hline', 'ray'].includes(d.kind) ? [row('Price label', (() => {
+        const cb = h('input', { type: 'checkbox', checked: !!d.style?.priceLabel, disabled: locked, 'aria-label': 'Price label' }) as HTMLInputElement;
+        cb.addEventListener('change', () => setSt({ priceLabel: cb.checked }));
+        return h('label', { class: 'dset-check' }, cb, 'Show price label');
+      })())] : []),
       ...(locked ? [h('p', { class: 'dset-note' }, 'This drawing is locked. Unlock it to change its settings.')] : []),
     );
 
@@ -567,7 +744,13 @@ export class DrawController {
       const ta = h('textarea', { class: 'dset-text', rows: ['note', 'anchorednote', 'callout', 'balloon', 'table'].includes(d.kind) ? '3' : '1', maxlength: '200', disabled: locked, 'aria-label': 'Text', placeholder: d.kind === 'pricelabel' || d.kind === 'flag' ? 'Optional label' : d.kind === 'table' ? 'A|B;C|D' : 'Type text' }) as HTMLTextAreaElement;
       ta.value = d.txt ?? '';
       ta.addEventListener('change', () => apply(() => { const v = ta.value.trim(); if (v) d.txt = v; else delete d.txt; }));
-      textTab = h('div', { class: 'dset-tab' }, row('Text', ta), row('Text size', sizeIn, sizeVal));
+      const mkCheck = (label: string, cur: boolean, fn: (on: boolean) => void) => {
+        const cb = h('input', { type: 'checkbox', checked: cur, disabled: locked, 'aria-label': label }) as HTMLInputElement;
+        cb.addEventListener('change', () => fn(cb.checked));
+        return h('label', { class: 'dset-check' }, cb, label);
+      };
+      textTab = h('div', { class: 'dset-tab' }, row('Text', ta), row('Text size', sizeIn, sizeVal),
+        row('Format', mkCheck('Bold', sty.bold, on => setSt({ bold: on })), mkCheck('Italic', sty.italic, on => setSt({ italic: on })), mkCheck('Background', sty.tbg, on => setSt({ tbg: on }))));
     }
 
     /* Coordinates */
@@ -611,15 +794,22 @@ export class DrawController {
 
     const tabs: Array<[string, HTMLElement]> = [['Style', styleTab], ['Text', textTab], ['Coordinates', coordTab], ['Visibility', visTab]];
     const body = h('div', { class: 'dset' });
+    const start = Math.min(this.dsetTab, tabs.length - 1);
     const bar = h('div', { class: 'dset-tabs', role: 'tablist' }, ...tabs.map(([name, panel], i) =>
-      h('button', { class: 'dset-tab-b' + (i === 0 ? ' on' : ''), role: 'tab', onClick: () => {
+      h('button', { class: 'dset-tab-b' + (i === start ? ' on' : ''), role: 'tab', onClick: () => {
+        this.dsetTab = i;
         bar.querySelectorAll('.dset-tab-b').forEach((x, j) => x.classList.toggle('on', j === i));
         tabs.forEach(([, p], j) => { p.style.display = j === i ? '' : 'none'; });
       } }, name)));
-    tabs.forEach(([, p], i) => { p.style.display = i === 0 ? '' : 'none'; });
-    body.append(bar, ...tabs.map(([, p]) => p));
+    tabs.forEach(([, p], i) => { p.style.display = i === start ? '' : 'none'; });
+    const foot = h('div', { class: 'dset-foot' },
+      h('button', { class: 'btn', 'aria-label': 'Save as template', disabled: locked, onClick: () => this.saveTemplate(d) }, 'Template'),
+      h('span', { class: 'dset-foot-sp' }),
+      h('button', { class: 'btn', 'aria-label': 'Cancel', onClick: () => { revert(); sheet.close(); } }, 'Cancel'),
+      h('button', { class: 'btn pri', 'aria-label': 'Ok', onClick: () => { decided = true; sheet.close(); } }, 'Ok'));
+    body.append(bar, ...tabs.map(([, p]) => p), foot);
     const name = TOOLS.find(t => t.kind === d.kind)?.label ?? d.kind;
-    openSheet(`${name} settings`, body, { tall: true });
+    const sheet = openSheet(`${name} settings`, body, { tall: true, onClose: () => revert() });
   }
 
   /* ---- Object Tree: aksi per gambar (tanpa syarat tray terbuka) ---- */
@@ -867,9 +1057,10 @@ export class DrawController {
     const q = { x, y };
     const free = (i: Drawing): boolean => !i.lock && !i.hide;
     let d = this.store.items.find(i => i.id === L.sel && free(i) && (L.hitPoint(i, q, GRAB_PT) >= 0 || L.dist(i, q) <= GRAB_BODY));
-    // seperti TradingView: garis / tepi gambar yang belum dipilih bisa langsung diseret (isi bangun tetap menggeser chart)
+    // seperti TradingView: garis / tepi gambar yang belum dipilih bisa langsung diseret (isi bangun tetap menggeser chart).
+    // Toleransi belum-terpilih lebih kecil (10px): pan yang mulai dekat garis tetap pan, bukan menyeret garis.
     if (!d) {
-      d = [...this.store.items].reverse().find(i => i.kind !== 'text' && free(i) && L.dist(i, q, false) <= GRAB_BODY);
+      d = [...this.store.items].reverse().find(i => i.kind !== 'text' && free(i) && L.dist(i, q, false) <= 10);
       if (d) {
         L.sel = d.id;
         L.refresh();
@@ -882,7 +1073,7 @@ export class DrawController {
     if (idx < 0 && L.dist(d, q) > GRAB_BODY) return false;
     const S0 = L.screenPts(d.pts);
     if (!S0) return false;
-    this.g = { x0: x, y0: y, moved: false, first: false, edit: { d, idx, S0, P0: d.pts.map(p => ({ ...p })) } };
+    this.g = { x0: x, y0: y, moved: false, first: false, edit: { d, idx, S0, H0: handlePts(d.kind, S0), P0: d.pts.map(p => ({ ...p })) } };
     return true;
   }
 
@@ -894,6 +1085,12 @@ export class DrawController {
       if (Math.hypot(x - g.x0, y - g.y0) <= DRAG_PX) return;
       g.moved = true;
       this.store.checkpoint();
+    }
+    // Pegangan ditangkap dari jarak sampai 24px (target sentuh 44): titik tidak boleh
+    // lompat ke jari/kursor — offset pegangan awal dipertahankan selama seret.
+    if (e.idx >= 0 && e.idx < e.H0.length) {
+      x = e.H0[e.idx].x + (x - g.x0);
+      y = e.H0[e.idx].y + (y - g.y0);
     }
     let cx = Math.max(0, Math.min(p.w, x));
     let cy = Math.max(0, Math.min(p.h, y));
@@ -911,11 +1108,17 @@ export class DrawController {
         e.d.pts = [a, { t: b.t, p: long ? Math.min(pt.p, a.p - min) : Math.max(pt.p, a.p + min) }];
       } else e.d.pts = [a, { t: Math.max(pt.t, a.t), p: b.p }];
     } else if (e.idx >= NEED[e.d.kind]) {
-      // sudut maya persegi: idx 2 = (x titik 1, y titik 2), idx 3 = (x titik 2, y titik 1)
+      // rect: idx 2,3 sudut maya; 4 atas/5 bawah = harga saja; 6 kiri/7 kanan = waktu saja
       const pt = this.spt(cx, cy, e.d.kind);
       if (!pt) return;
       const [a, b] = e.P0;
-      e.d.pts = e.idx === 2 ? [{ t: pt.t, p: a.p }, { t: b.t, p: pt.p }] : [{ t: a.t, p: pt.p }, { t: pt.t, p: b.p }];
+      const topIsA = a.p >= b.p, leftIsA = a.t <= b.t;
+      if (e.idx === 2) e.d.pts = [{ t: pt.t, p: a.p }, { t: b.t, p: pt.p }];
+      else if (e.idx === 3) e.d.pts = [{ t: a.t, p: pt.p }, { t: pt.t, p: b.p }];
+      else if (e.idx === 4) e.d.pts = topIsA ? [{ t: a.t, p: pt.p }, b] : [a, { t: b.t, p: pt.p }];
+      else if (e.idx === 5) e.d.pts = topIsA ? [a, { t: b.t, p: pt.p }] : [{ t: a.t, p: pt.p }, b];
+      else if (e.idx === 6) e.d.pts = leftIsA ? [{ t: pt.t, p: a.p }, b] : [a, { t: pt.t, p: b.p }];
+      else e.d.pts = leftIsA ? [a, { t: pt.t, p: b.p }] : [{ t: pt.t, p: a.p }, b];
     } else if (e.idx >= 0) {
       const pt = this.spt(cx, cy, e.d.kind);
       if (!pt) return;
@@ -1141,7 +1344,8 @@ export class DrawController {
     this.pickAt(tp.x, tp.y);
   }
 
-  /** Zoom masuk ~1,8x rentang waktu, titik logical di x tetap di tempatnya. */
+  /** Zoom masuk ~1,8x rentang waktu, titik logical di x tetap di tempatnya.
+   *  Dianimasikan 220ms ease-out (spring hemat rasa iPhone); pan/pinch tetap instan ikut jari. */
   private zoomAt(x: number): void {
     const ts = this.chart.timeScale();
     const r = ts.getVisibleLogicalRange();
@@ -1150,7 +1354,44 @@ export class DrawController {
     const c = r.from + (x / p.w) * (r.to - r.from);
     const half = ((r.to - r.from) / 2) * 0.55;
     if (half < 4) return; // sudah sangat dekat
-    ts.setVisibleLogicalRange({ from: c - half, to: c + half });
+    const from0 = r.from, span0 = r.to - r.from, from1 = c - half, span1 = half * 2;
+    this.stopAnim();
+    const t0 = performance.now(), dur = 220;
+    const step = (now: number): void => {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      const from = from0 + (from1 - from0) * e;
+      ts.setVisibleLogicalRange({ from, to: from + span0 + (span1 - span0) * e });
+      this.zoomRaf = k < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.zoomRaf = requestAnimationFrame(step);
+  }
+
+  private stopAnim(): void {
+    if (this.inertiaRaf) cancelAnimationFrame(this.inertiaRaf);
+    if (this.zoomRaf) cancelAnimationFrame(this.zoomRaf);
+    this.inertiaRaf = 0;
+    this.zoomRaf = 0;
+  }
+
+  /** Glide sesudah flick: kecepatan px/ms diteruskan, redaman eksponensial tau INERTIA_TAU.
+   *  Rentang digeser incremental dari posisi terakhir (bukan dari awal gestur). */
+  private startInertia(v0: number, span: number, w: number, fromStart: number): void {
+    const ts = this.chart.timeScale();
+    let v = Math.max(-3.5, Math.min(3.5, v0));
+    let from = fromStart;
+    let last = performance.now();
+    const step = (now: number): void => {
+      const dt = Math.min(50, now - last);
+      last = now;
+      if (Math.abs(v) < 0.02) { this.inertiaRaf = 0; return; }
+      from += (-v * dt / w) * span;
+      // setVisibleLogicalRange juga menghentikan animasi kinetik LWC sendiri
+      ts.setVisibleLogicalRange({ from, to: from + span });
+      v *= Math.exp(-dt / INERTIA_TAU);
+      this.inertiaRaf = requestAnimationFrame(step);
+    };
+    this.inertiaRaf = requestAnimationFrame(step);
   }
 
   private cancelLongPress(): void {
@@ -1169,6 +1410,12 @@ export class DrawController {
       this.lpT = 0;
       this.lpAt = null;
       if (!at || this.tool || this.busy) return;
+      // Seret yang sudah bergerak bukan tekan-tahan: pegangan/badan gambar mulai
+      // bergerak di >DRAG_PX (3px) dan pan juga, sedangkan batal-LP di onTm baru di
+      // >12px — seret pelan/presisi (atau langkah sentuh lambat di bawah beban)
+      // bisa melewati LP_MS di celah 3-12px itu. Tanpa penjaga ini menu membuka
+      // di tengah seret dan backdrop-nya menelan sentuhan berikutnya.
+      if (this.g?.moved || this.pan?.moved) return;
       this.tap = null;
       this.lastTapAt = null;
       if (this.g && !this.g.moved) this.abort(); // pegangan gambar yang belum digeser: batalkan seret, buka menu
@@ -1183,7 +1430,17 @@ export class DrawController {
       }
       const pt = this.pt(at.x, at.y);
       try { navigator.vibrate?.(12); } catch { /* abaikan */ }
-      this.onLongPress(at.cx, at.cy, hit, pt ? pt.p : null);
+      if (hit) {
+        this.onLongPress(at.cx, at.cy, hit, pt ? pt.p : null);
+      } else {
+        // Area kosong: crosshair inspeksi seperti TV HP — seret untuk memeriksa bar,
+        // lepas untuk hilang. Menu chart tetap ada di Lainnya (termasuk Reset tampilan).
+        this.pan = null;
+        this.inspect = true;
+        const r = this.chart.timeScale().getVisibleLogicalRange();
+        this.inspectRange = r ? { from: r.from, to: r.to } : null;
+        this.onCrosshair(at.x, at.y);
+      }
     }, LP_MS);
   }
 
@@ -1201,18 +1458,41 @@ export class DrawController {
   private onTs = (e: TouchEvent): void => {
     this.lastTouch = performance.now();
     this.tap = null;
+    this.stopAnim(); // sentuhan baru menghentikan glide/zoom animasi seketika (ikut jari)
     if (e.touches.length > 1) {
       this.cancelLongPress();
       this.lastTapAt = null;
       this.abort();
-      return; // 2 jari: lolos ke LWC
+      this.pan = null;
+      if (this.inspect) { this.inspect = false; this.onCrosshair(0, null); }
+      const [a, b] = [e.touches[0], e.touches[1]];
+      const qa = this.local(a.clientX, a.clientY), qb = this.local(b.clientX, b.clientY);
+      const mx = (qa.x + qb.x) / 2, my = (qa.y + qb.y) / 2;
+      const ts = this.chart.timeScale();
+      const r = ts.getVisibleLogicalRange();
+      const p = this.layer.pane();
+      if (r && p && p.w > 0 && this.inPane(mx, my)) {
+        this.pinch = { d0: Math.max(10, Math.hypot(qb.x - qa.x, qb.y - qa.y)), mx0: mx, from0: r.from, span0: r.to - r.from, w: p.w };
+      }
+      return; // pinch di sumbu harga/waktu: lolos ke LWC (skala sumbu)
     }
+    if (this.swallow) return;
     const t = e.touches[0];
     if (!t) return;
     const q = this.local(t.clientX, t.clientY);
     this.armLongPress(t.clientX, t.clientY, q.x, q.y);
     if (!this.begin(q.x, q.y)) {
       this.tap = { x: q.x, y: q.y, t: performance.now() };
+      // Kandidat pan sendiri: tanpa alat, tidak memegang gambar, di pane harga.
+      // touchstart + ketukan tetap lolos ke LWC (klik replay pilih bar harus hidup);
+      // pan mengambil alih sejak gerak melewati ambang dan menimpa rentang absolut
+      // tiap gerak, jadi geseran awal LWC tidak terasa.
+      const ts = this.chart.timeScale();
+      const r = ts.getVisibleLogicalRange();
+      const p = this.layer.pane();
+      if (!this.tool && !this.busy && r && p && p.w > 0 && this.inPane(q.x, q.y)) {
+        this.pan = { x0: q.x, y0: q.y, from0: r.from, span0: r.to - r.from, w: p.w, moved: false, lock: '', price: null, hist: [{ x: q.x, t: performance.now() }] };
+      }
       return;
     }
     e.stopPropagation();
@@ -1222,8 +1502,63 @@ export class DrawController {
   private onTm = (e: TouchEvent): void => {
     this.lastTouch = performance.now();
     const t = e.touches[0];
-    if (this.lpAt && (e.touches.length > 1 || !t || Math.hypot(t.clientX - this.lpAt.cx, t.clientY - this.lpAt.cy) > 12)) this.cancelLongPress();
+    // Batal tekan-tahan begitu gestur terbukti seret/pan (moved, >DRAG_PX), bukan
+    // menunggu >12px: seret pelan di celah itu tidak boleh berubah jadi menu.
+    if (this.lpAt && (e.touches.length > 1 || !t || this.g?.moved || this.pan?.moved || Math.hypot(t.clientX - this.lpAt.cx, t.clientY - this.lpAt.cy) > 12)) this.cancelLongPress();
     if (this.tap && (e.touches.length > 1 || !t || this.far(t.clientX, t.clientY, this.tap))) this.tap = null;
+    if (this.pinch && e.touches.length >= 2) {
+      const qa = this.local(e.touches[0].clientX, e.touches[0].clientY);
+      const qb = this.local(e.touches[1].clientX, e.touches[1].clientY);
+      const d = Math.max(10, Math.hypot(qb.x - qa.x, qb.y - qa.y));
+      const mx = (qa.x + qb.x) / 2;
+      const P = this.pinch;
+      // 1:1 kontinu: rentang menyusut persis rasio jarak jari, titik logical di titik
+      // tengah jari tetap di bawah titik tengah (termasuk titik tengah ikut bergeser = pan).
+      const span = Math.min(P.w / 0.3, Math.max(P.w / 50, P.span0 * (P.d0 / d)));
+      const anchor = P.from0 + (P.mx0 / P.w) * P.span0;
+      const from = anchor - (mx / P.w) * span;
+      this.queueApply(() => this.chart.timeScale().setVisibleLogicalRange({ from, to: from + span }));
+      return;
+    }
+    if (this.swallow) {
+      const r = this.swallowRange;
+      if (r) this.queueApply(() => this.chart.timeScale().setVisibleLogicalRange(r));
+      return;
+    }
+    if (this.inspect && t) {
+      const q = this.local(t.clientX, t.clientY);
+      const p = this.layer.pane();
+      if (p) {
+        const cx = Math.max(0, Math.min(p.w, q.x)), cy = Math.max(0, Math.min(p.h, q.y));
+        const r = this.inspectRange;
+        this.queueApply(() => {
+          if (r) this.chart.timeScale().setVisibleLogicalRange(r); // chart tidak ikut pan saat inspeksi
+          this.onCrosshair(cx, cy);
+        });
+      }
+      return;
+    }
+    if (this.pan && t) {
+      const q = this.local(t.clientX, t.clientY);
+      const P = this.pan;
+      const dx = q.x - P.x0, dy = q.y - P.y0;
+      if (!P.moved && Math.hypot(dx, dy) <= DRAG_PX) return;
+      P.moved = true;
+      if (!P.lock && Math.hypot(dx, dy) > 10) P.lock = Math.abs(dy) > Math.abs(dx) * 1.4 ? 'v' : 'h';
+      const now = performance.now();
+      P.hist.push({ x: q.x, t: now });
+      while (P.hist.length > 2 && now - P.hist[0].t > 120) P.hist.shift();
+      // 1:1 dari titik sentuh awal (tanpa dead zone event gerak pertama LWC)
+      const shift = (-dx / P.w) * P.span0;
+      const from = P.from0 + shift;
+      if (P.lock === 'v' && !P.price) P.price = this.beginPricePan();
+      const price = P.lock === 'v' ? P.price : null;
+      this.queueApply(() => {
+        this.chart.timeScale().setVisibleLogicalRange({ from, to: from + P.span0 });
+        price?.(dy);
+      });
+      return;
+    }
     if (!this.g) return;
     if (t) {
       const q = this.local(t.clientX, t.clientY);
@@ -1237,20 +1572,55 @@ export class DrawController {
     this.lastTouch = performance.now();
     this.cancelLongPress();
     const t = e.changedTouches[0];
+    if (this.pinch) {
+      if (e.touches.length < 2) {
+        this.pinch = null;
+        this.swallow = e.touches.length > 0;
+        const r = this.chart.timeScale().getVisibleLogicalRange();
+        this.swallowRange = r ? { from: r.from, to: r.to } : null;
+      }
+      return;
+    }
+    if (this.swallow) {
+      if (e.touches.length === 0) { this.swallow = false; this.swallowRange = null; }
+      return;
+    }
+    if (this.inspect) {
+      this.inspect = false;
+      this.inspectRange = null;
+      this.onCrosshair(0, null);
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+    if (this.pan) {
+      const P = this.pan;
+      this.pan = null;
+      this.endTap(t ? t.clientX : NaN, t ? t.clientY : NaN);
+      if (P.moved && P.lock !== 'v' && P.hist.length >= 2) {
+        const a = P.hist[0], b = P.hist[P.hist.length - 1];
+        const v = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+        const fromStart = P.from0 + (-(b.x - P.x0) / P.w) * P.span0;
+        if (Math.abs(v) > INERTIA_MIN_V) this.startInertia(v, P.span0, P.w, fromStart);
+      }
+      return;
+    }
     this.endTap(t ? t.clientX : NaN, t ? t.clientY : NaN);
     if (!this.g) return;
     if (t) {
       const q = this.local(t.clientX, t.clientY);
       this.end(q.x, q.y);
     } else this.abort();
-    e.stopPropagation();
-    if (e.cancelable) e.preventDefault();
+    if (e.cancelable) e.preventDefault(); // touchend tetap lolos (state LWC bersih, klik berikutnya hidup)
   };
 
   private onTc = (e: TouchEvent): void => {
     this.lastTouch = performance.now();
     this.cancelLongPress();
     this.tap = null;
+    this.pinch = null;
+    this.pan = null;
+    this.swallow = false;
+    if (this.inspect) { this.inspect = false; this.onCrosshair(0, null); }
     if (!this.g) return;
     this.abort();
     e.stopPropagation();
@@ -1258,6 +1628,7 @@ export class DrawController {
 
   private onMd = (e: MouseEvent): void => {
     if (e.button !== 0 || performance.now() - this.lastTouch < MOUSE_GUARD) return;
+    this.stopAnim();
     const q = this.local(e.clientX, e.clientY);
     this.tap = null;
     if (this.panKey) {

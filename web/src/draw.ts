@@ -25,6 +25,17 @@ export interface DStyle {
   opacity?: number;
   /** Ukuran huruf px (text/note/sticker/pricelabel); kosong = bawaan alat. */
   size?: number;
+  /** Warna teks terpisah dari warna garis; kosong = ikut color. */
+  tcolor?: string;
+  bold?: boolean;
+  italic?: boolean;
+  /** Latar teks (kotak translusen di belakang huruf). */
+  tbg?: boolean;
+  /** Perpanjang garis tren ke kiri/kanan (trend/ray). */
+  extendL?: boolean;
+  extendR?: boolean;
+  /** Label harga di ujung garis (trend/hline/ray). */
+  priceLabel?: boolean;
 }
 
 export interface Drawing {

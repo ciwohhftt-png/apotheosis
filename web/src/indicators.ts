@@ -14,6 +14,16 @@ export interface IndCfg {
   vwap: boolean;
   rsi: boolean;
   rsiLen: number;
+  /** RSI ala spec: source, smoothing MA (SMA/EMA/RMA/WMA) + panjang, BB stddev di atas MA. */
+  rsiSrc?: string;
+  rsiMaType?: string;
+  rsiMaLen?: number;
+  rsiBbMult?: number;
+  rsiShowMa?: boolean;
+  rsiShowBb?: boolean;
+  rsiBands?: boolean;
+  rsiFill?: boolean;
+  rsiMaCol?: string;
   stoch: boolean;
   k: number;
   smooth: number;
@@ -95,6 +105,15 @@ export function cleanInd(raw: unknown): IndCfg {
     bb: bool(r.bb, d.bb), bbLen: num(r.bbLen, d.bbLen, 2, 1000), bbMult: num(r.bbMult, d.bbMult, 0.1, 10, false),
     vwap: bool(r.vwap, d.vwap),
     rsi: bool(r.rsi, d.rsi), rsiLen: num(r.rsiLen, d.rsiLen, 1, 1000),
+    rsiSrc: ['close', 'open', 'high', 'low', 'hl2', 'hlc3', 'ohlc4'].includes(r.rsiSrc as string) ? (r.rsiSrc as string) : 'close',
+    rsiMaType: ['SMA', 'EMA', 'RMA', 'WMA'].includes(r.rsiMaType as string) ? (r.rsiMaType as string) : 'SMA',
+    rsiMaLen: num(r.rsiMaLen, 14, 1, 1000),
+    rsiBbMult: num(r.rsiBbMult, 2, 0.1, 10, false),
+    rsiShowMa: r.rsiShowMa !== false,
+    rsiShowBb: r.rsiShowBb !== false,
+    rsiBands: r.rsiBands !== false,
+    rsiFill: r.rsiFill !== false,
+    rsiMaCol: typeof r.rsiMaCol === 'string' && /^#[0-9a-f]{6}$/i.test(r.rsiMaCol) ? r.rsiMaCol : undefined,
     stoch: bool(r.stoch, d.stoch), k: num(r.k, d.k, 1, 1000), smooth: num(r.smooth, d.smooth, 1, 1000), d: num(r.d, d.d, 1, 1000),
     macd: bool(r.macd, d.macd), macdFast: num(r.macdFast, d.macdFast, 1, 500), macdSlow: num(r.macdSlow, d.macdSlow, 1, 500), macdSignal: num(r.macdSignal, d.macdSignal, 1, 500),
     atr: bool(r.atr, d.atr), atrLen: num(r.atrLen, d.atrLen, 1, 1000),
@@ -256,6 +275,75 @@ export function rsi(c: number[], n: number): Vals {
     if (i >= n) out[i] = dn === 0 ? 100 : 100 - 100 / (1 + up / dn);
   }
   return out;
+}
+
+/** Seri sumber indikator: close/open/high/low/hl2/hlc3/ohlc4 (nyata dari candle). */
+export function srcVals(cs: Candle[], src: string | undefined): number[] {
+  switch (src) {
+    case 'open': return cs.map(c => c.open);
+    case 'high': return cs.map(c => c.high);
+    case 'low': return cs.map(c => c.low);
+    case 'hl2': return cs.map(c => (c.high + c.low) / 2);
+    case 'hlc3': return cs.map(c => (c.high + c.low + c.close) / 3);
+    case 'ohlc4': return cs.map(c => (c.open + c.high + c.low + c.close) / 4);
+    default: return cs.map(c => c.close);
+  }
+}
+
+/** MA atas seri bernilai sebagian (RSI smoothing): SMA/EMA/RMA/WMA, tampil sesudah n nilai. */
+export function maVals(v: Vals, n: number, type: string): Vals {
+  const out: Vals = [];
+  if (type === 'EMA' || type === 'RMA') {
+    const a = type === 'EMA' ? 2 / (n + 1) : 1 / n;
+    let e = 0;
+    let seen = 0;
+    v.forEach((x, i) => {
+      if (x === undefined) return;
+      e = seen ? e + a * (x - e) : x;
+      seen++;
+      if (seen >= n) out[i] = e;
+    });
+    return out;
+  }
+  for (let i = 0; i < v.length; i++) {
+    if (i < n - 1) continue;
+    let s = 0;
+    let wsum = 0;
+    let ok = true;
+    for (let j = 0; j < n; j++) {
+      const x = v[i - j];
+      if (x === undefined) { ok = false; break; }
+      const w = type === 'WMA' ? n - j : 1;
+      s += x * w;
+      wsum += w;
+    }
+    if (ok) out[i] = s / wsum;
+  }
+  return out;
+}
+
+/** Bollinger di atas seri sebagian (RSI): basis = MA yang diberikan, pita ± mult × sd populasi jendela n. */
+export function bbVals(v: Vals, basis: Vals, n: number, mult: number): [Vals, Vals] {
+  const up: Vals = [];
+  const lo: Vals = [];
+  for (let i = n - 1; i < v.length; i++) {
+    if (basis[i] === undefined) continue;
+    let s = 0;
+    let sq = 0;
+    let ok = true;
+    for (let j = 0; j < n; j++) {
+      const x = v[i - j];
+      if (x === undefined) { ok = false; break; }
+      s += x;
+      sq += x * x;
+    }
+    if (!ok) continue;
+    const m = s / n;
+    const sd = Math.sqrt(Math.max(0, sq / n - m * m));
+    up[i] = basis[i]! + mult * sd;
+    lo[i] = basis[i]! - mult * sd;
+  }
+  return [up, lo];
 }
 
 function smaVals(v: Vals, n: number): Vals {

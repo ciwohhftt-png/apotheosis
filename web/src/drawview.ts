@@ -121,11 +121,11 @@ export const PATTERN_LABELS: Partial<Record<DrawKind, string[]>> = {
 };
 export const DASHES: number[][] = [[], [8, 6], [2, 5]];
 
-export function styleOf(kind: DrawKind, st?: DStyle): { color: string; w: number; dash: number[]; fill?: string; opacity: number; size?: number } {
+export function styleOf(kind: DrawKind, st?: DStyle): { color: string; w: number; dash: number[]; fill?: string; opacity: number; size?: number; tcolor: string; bold: boolean; italic: boolean; tbg: boolean } {
   const base = STYLE[kind];
   const color = st?.color ?? base.color;
   const fill = base.fill && st?.fill !== false ? (st?.color ? rgba(color, 0.12) : base.fill) : undefined;
-  return { color, w: st?.width ?? base.w, dash: DASHES[st?.dash ?? 0], fill, opacity: st?.opacity ?? 1, size: st?.size };
+  return { color, w: st?.width ?? base.w, dash: DASHES[st?.dash ?? 0], fill, opacity: st?.opacity ?? 1, size: st?.size, tcolor: st?.tcolor ?? color, bold: st?.bold !== false, italic: !!st?.italic, tbg: !!st?.tbg };
 }
 
 type Ctx = CanvasRenderingContext2D;
@@ -138,13 +138,14 @@ const line = (c: Ctx, a: S, b: S): void => {
   c.stroke();
 };
 
-const dot = (c: Ctx, q: S, color: string, bg: string): void => {
+/* Handle spec: lingkaran putih border biru diameter 10px (kode sendiri). */
+const dot = (c: Ctx, q: S): void => {
   c.beginPath();
   c.arc(q.x, q.y, 5, 0, Math.PI * 2);
-  c.fillStyle = bg;
+  c.fillStyle = '#FFFFFF';
   c.fill();
-  c.lineWidth = 2;
-  c.strokeStyle = color;
+  c.lineWidth = 1.6;
+  c.strokeStyle = '#2962FF';
   c.stroke();
 };
 
@@ -288,12 +289,18 @@ export function cycleXs(P: S[], w: number): number[] {
 }
 export type MagnetMode = 'weak' | 'strong' | 'indicators';
 
-/** Posisi pegangan (px): rect punya 4 sudut (indeks 0,1 = titik asli, 2,3 = sudut maya); alat lain = titiknya. */
+/** Posisi pegangan (px): rect 8 handle (0,1 asli, 2,3 sudut maya, 4-7 tengah tepi); alat lain = titiknya. */
 export function handlePts(kind: DrawKind, P: S[]): S[] {
   // posisi: 0 = entry (kiri), 1 = SL (kiri), 2 = lebar (kanan, setinggi entry)
   if (isPos(kind) && P.length > 1) return [P[0], { x: P[0].x, y: P[1].y }, { x: P[1].x, y: P[0].y }];
   if (kind === 'brush' || kind === 'highlighter') return []; // hanya digeser utuh
-  return kind === 'rect' && P.length > 1 ? [P[0], P[1], { x: P[0].x, y: P[1].y }, { x: P[1].x, y: P[0].y }] : P;
+  if (kind === 'rect' && P.length > 1) {
+    const [a, b] = P;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    // 8 handle: 0,1 titik asli; 2,3 sudut maya; 4 atas, 5 bawah, 6 kiri, 7 kanan (tengah tepi)
+    return [a, b, { x: a.x, y: b.y }, { x: b.x, y: a.y }, { x: mx, y: Math.min(a.y, b.y) }, { x: mx, y: Math.max(a.y, b.y) }, { x: Math.min(a.x, b.x), y: my }, { x: Math.max(a.x, b.x), y: my }];
+  }
+  return P;
 }
 
 /** Level fib retracement: rasio (0 = titik 2, 1 = titik 1) dan warna garis. */
@@ -408,6 +415,31 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
   }
   priceAxisViews(): readonly ISeriesPrimitiveAxisView[] {
     return this.tagViews;
+  }
+
+  /** Pil tanggal di sumbu waktu: titik gambar terpilih / sedang dibuat (+ garis vertikal). */
+  timeAxisViews(): readonly ISeriesPrimitiveAxisView[] {
+    if (this.hideAll || this.env.key() !== this.store.key) return [];
+    const pts: DPt[] = [];
+    const sel = this.sel ? this.store.items.find(d => d.id === this.sel) : null;
+    if (sel && this.visibleOn(sel) && sel.kind !== 'hline' && sel.kind !== 'hray') pts.push(...sel.pts);
+    if (this.cur && this.cur.kind !== 'hline' && this.cur.kind !== 'hray') {
+      pts.push(...this.cur.pts);
+      if (this.cur.float) pts.push(this.cur.float);
+    }
+    const seen = new Set<string>();
+    const out: ISeriesPrimitiveAxisView[] = [];
+    for (const q of pts) {
+      const sp = this.toScreen(q);
+      if (!sp) continue;
+      const text = new Date(q.t * 1000).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const key = `${Math.round(sp.x)}|${text}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const tc = tagColors(this.env.theme());
+      out.push({ coordinate: () => sp.x, text: () => text, textColor: () => tc.fg, backColor: () => tc.bg, visible: () => true });
+    }
+    return out;
   }
 
   tick(): number {
@@ -913,6 +945,20 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
   }
 
   /** Pita level fib: isi tipis antar level, garis + label "rasio (harga)" di kiri. */
+  /** Pil label harga kecil di ujung garis (radius 4, teks putih). */
+  private priceTag(ctx: Ctx, txt: string, color: string, at: S): void {
+    ctx.save();
+    ctx.font = '600 11px system-ui, Roboto, sans-serif';
+    const w = ctx.measureText(txt).width + 10;
+    ctx.fillStyle = color;
+    rrect(ctx, at.x, at.y - 9, w, 18, 4);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, at.x + 5, at.y + 0.5);
+    ctx.restore();
+  }
+
   private fibDraw(ctx: Ctx, L: Lv[], x0: number, w: number): void {
     const bg = this.env.theme() === 'dark' ? '#000000' : '#FFFFFF';
     for (let i = 1; i < L.length; i++) {
@@ -1125,7 +1171,12 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
     const last = P[P.length - 1];
     switch (kind) {
       case 'trend':
-        if (P.length > 1) line(ctx, P[0], P[1]);
+        if (P.length > 1) {
+          const a = d.style?.extendL ? rayEnd(P[1], P[0], size) : P[0];
+          const b = d.style?.extendR ? rayEnd(P[0], P[1], size) : P[1];
+          line(ctx, a, b);
+          if (d.style?.priceLabel) this.priceTag(ctx, fmtPx(pts[1].p, this.env.dec()), sty.color, P[1]);
+        }
         break;
       case 'extended':
         if (P.length > 1) line(ctx, rayEnd(P[1], P[0], size), rayEnd(P[0], P[1], size));
@@ -1143,6 +1194,7 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
         break;
       case 'hline':
         line(ctx, { x: 0, y: last.y }, { x: size.width, y: last.y });
+        if (d.style?.priceLabel) this.priceTag(ctx, fmtPx(pts[pts.length - 1].p, this.env.dec()), sty.color, { x: 4, y: last.y });
         break;
       case 'vline':
         line(ctx, { x: last.x, y: 0 }, { x: last.x, y: size.height });
@@ -1240,12 +1292,18 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
       case 'text': {
         const t = d.txt ?? (ghost ? 'Text' : '');
         if (!t) break;
-        ctx.font = `600 ${sty.size ?? 14}px system-ui, Roboto, sans-serif`;
+        ctx.font = `${sty.italic ? 'italic ' : ''}${sty.bold ? 600 : 400} ${sty.size ?? 14}px system-ui, Roboto, sans-serif`;
         ctx.textBaseline = 'middle';
+        if (sty.tbg) {
+          const w = ctx.measureText(t).width;
+          ctx.fillStyle = rgba(sty.tcolor.startsWith('#') ? sty.tcolor : '#2962FF', 0.18);
+          rrect(ctx, last.x + 3, last.y - (sty.size ?? 14) / 2 - 4, w + 10, (sty.size ?? 14) + 8, 5);
+          ctx.fill();
+        }
         ctx.lineWidth = 3;
         ctx.strokeStyle = this.env.theme() === 'dark' ? '#000000' : '#FFFFFF';
-        ctx.strokeText(t, last.x + 8, last.y);
-        ctx.fillStyle = sty.color;
+        if (!sty.tbg) ctx.strokeText(t, last.x + 8, last.y);
+        ctx.fillStyle = sty.tcolor;
         ctx.fillText(t, last.x + 8, last.y);
         break;
       }
@@ -1787,7 +1845,7 @@ export class DrawLayer implements ISeriesPrimitive<Time> {
     if (handles) {
       ctx.setLineDash([]);
       const bg = this.env.theme() === 'dark' ? '#000000' : '#FFFFFF';
-      for (const q of NEED[kind] === 1 ? [last] : handlePts(kind, P)) dot(ctx, q, sty.color, bg);
+      for (const q of NEED[kind] === 1 ? [last] : handlePts(kind, P)) dot(ctx, q);
     }
   }
 }

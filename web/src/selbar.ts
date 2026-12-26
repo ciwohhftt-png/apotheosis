@@ -1,4 +1,6 @@
-/** Toolbar melayang untuk gambar terpilih (F9): warna, isi, tebal, jenis garis, kunci, clone, hapus. Hanya tampilan; logika di drawui.ts. */
+/** Toolbar melayang gambar terpilih (Tahap 5): gagang, Templates, warna garis/teks
+ *  (popover grid swatch + opasitas), ketebalan 1-4, gaya garis, isian, Settings,
+ *  Add alert, Lock, Remove, More. Hanya tampilan; logika di drawui.ts. */
 import type { DStyle } from './draw';
 import { ico } from './ui';
 import { h } from './util';
@@ -14,18 +16,19 @@ const DASH_SVG = ['', '7 4', '2 4'];
 
 export interface SelState {
   color: string;
+  tcolor: string;
+  opacity: number;
   width: number;
   dash: number;
   fill: boolean;
   lock: boolean;
-  /** Warna bisa diubah. */
   stylable: boolean;
-  /** Tebal + jenis garis bisa diubah. */
   line: boolean;
   fillable: boolean;
-  /** Jumlah TP posisi; 0 = bukan posisi. */
   tps: number;
 }
+
+export interface SelTemplate { name: string; style: DStyle }
 
 export interface SelActions {
   settings(): void;
@@ -34,87 +37,186 @@ export interface SelActions {
   clone(): void;
   tps(): void;
   del(): void;
+  alert(): void;
+  more(): void;
+  templates(): SelTemplate[];
+  templateApply(t: SelTemplate): void;
+  templateSave(): void;
+  templateDelete(name: string): void;
 }
+
+type PopKind = 'color' | 'tcolor' | 'width' | 'dash' | 'templates' | null;
 
 export class SelBar {
   readonly el: HTMLElement;
   private s: SelState | null = null;
-  private pal: HTMLElement;
-  private color: HTMLButtonElement;
-  private sw: HTMLElement;
-  private fill: HTMLButtonElement;
-  private width: HTMLButtonElement;
-  private dash: HTMLButtonElement;
-  private lock: HTMLButtonElement;
-  private tp: HTMLButtonElement;
+  private pop: HTMLElement;
+  private popKind: PopKind = null;
+  private btns = new Map<string, HTMLButtonElement>();
+  private swLine: HTMLElement;
+  private swText: HTMLElement;
+  private userTop: number | null = null;
 
-  constructor(a: SelActions) {
-    const btn = (label: string, fn: () => void, ...kids: Array<Node | string>) => h('button', { class: 'sb', 'aria-label': label, title: label, onClick: fn }, ...kids);
-    this.sw = h('span', { class: 'sw' });
-    this.color = btn('Color', () => this.pal.classList.toggle('hide'), this.sw);
-    this.fill = btn('Fill', () => a.style({ fill: !this.s?.fill }), 'Fill');
-    this.width = btn('Line width', () => a.style({ width: ((this.s?.width ?? 1) % 4) + 1 }));
-    this.dash = btn('Line style', () => a.style({ dash: ((this.s?.dash ?? 0) + 1) % 3 }));
-    this.lock = btn('Lock drawing', () => a.lock());
-    this.tp = btn('Take profit levels', () => a.tps());
-    this.pal = h(
-      'div',
-      { class: 'selpal hide' },
-      ...COLORS.map(([hex, name]) => {
-        const c = h('span', { class: 'sw' });
-        c.style.background = hex;
-        return btn(name, () => {
-          this.pal.classList.add('hide');
-          a.style({ color: hex });
-        }, c);
-      }),
+  constructor(private a: SelActions) {
+    const btn = (key: string, label: string, fn: () => void, ...kids: Array<Node | string>) => {
+      const b = h('button', { class: 'sb', 'data-sb': key, 'aria-label': label, title: label, onClick: fn }, ...kids) as HTMLButtonElement;
+      this.btns.set(key, b);
+      return b;
+    };
+    const grip = h('button', { class: 'sb sb-grip', 'aria-label': 'Move toolbar', title: 'Move toolbar' }, ico('grip', 18)) as HTMLButtonElement;
+    this.dragGrip(grip);
+    this.swLine = h('span', { class: 'sw' });
+    this.swText = h('span', { class: 'sw sw-text' }, 'A');
+    const row = h('div', { class: 'selrow' },
+      grip,
+      btn('templates', 'Templates', () => this.togglePop('templates'), ico('grid', 18)),
+      btn('color', 'Color', () => this.togglePop('color'), this.swLine),
+      btn('tcolor', 'Text color', () => this.togglePop('tcolor'), this.swText),
+      btn('width', 'Line width', () => this.togglePop('width')),
+      btn('dash', 'Line style', () => this.togglePop('dash')),
+      btn('fill', 'Fill', () => a.style({ fill: !this.s?.fill }), 'Fill'),
+      btn('tps', 'Take profit levels', () => a.tps()),
+      btn('settings', 'Drawing settings', () => { this.closePop(); a.settings(); }, ico('gear', 18)),
+      btn('alert', 'Add alert', () => { this.closePop(); a.alert(); }, ico('alarm', 18)),
+      btn('lock', 'Lock drawing', () => a.lock()),
+      btn('del', 'Remove selected', () => a.del(), ico('trash', 18)),
+      btn('more', 'More drawing actions', () => { this.closePop(); a.more(); }, ico('more', 18)),
     );
-    const row = h('div', { class: 'selrow' }, btn('Drawing settings', () => a.settings(), ico('gear', 18)), this.color, this.fill, this.width, this.dash, this.tp, this.lock, btn('Clone drawing', () => a.clone(), ico('copy', 18)), btn('Remove selected', () => a.del(), ico('trash', 18)));
-    this.el = h('div', { class: 'selbar hide' }, row, this.pal);
+    this.pop = h('div', { class: 'selpop hide' });
+    this.el = h('div', { class: 'selbar hide' }, row, this.pop);
+  }
+
+  private dragGrip(grip: HTMLButtonElement): void {
+    grip.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const y0 = e.clientY;
+      const top0 = this.el.offsetTop;
+      grip.setPointerCapture(e.pointerId);
+      const mv = (ev: PointerEvent): void => {
+        this.userTop = Math.max(0, top0 + ev.clientY - y0);
+        this.el.style.top = `${this.userTop}px`;
+      };
+      const up = (): void => {
+        grip.removeEventListener('pointermove', mv);
+        grip.removeEventListener('pointerup', up);
+      };
+      grip.addEventListener('pointermove', mv);
+      grip.addEventListener('pointerup', up);
+    });
+  }
+
+  private closePop(): void {
+    this.popKind = null;
+    this.pop.classList.add('hide');
+    this.pop.replaceChildren();
+  }
+
+  private togglePop(kind: Exclude<PopKind, null>): void {
+    if (this.popKind === kind) return this.closePop();
+    this.popKind = kind;
+    this.pop.classList.remove('hide');
+    this.pop.replaceChildren(...this.popBody(kind));
+  }
+
+  private colorGrid(cur: string, apply: (hex: string) => void): HTMLElement {
+    return h('div', { class: 'selpal' }, ...COLORS.map(([hex, name]) => {
+      const c = h('span', { class: 'sw' + (hex === cur ? ' on' : '') });
+      c.style.background = hex;
+      return h('button', { class: 'sb-sw', 'aria-label': name, title: name, onClick: () => { apply(hex); this.closePop(); } }, c);
+    }));
+  }
+
+  private popBody(kind: Exclude<PopKind, null>): Node[] {
+    const s = this.s;
+    if (!s) return [];
+    if (kind === 'color' || kind === 'tcolor') {
+      const isLine = kind === 'color';
+      const val = h('span', { class: 'selpop-val' }, `${Math.round(s.opacity * 100)}%`);
+      const slider = h('input', { class: 'selpop-range', type: 'range', min: '5', max: '100', step: '5', value: String(Math.round(s.opacity * 100)), 'aria-label': 'Opacity' }) as HTMLInputElement;
+      slider.addEventListener('input', () => {
+        val.textContent = `${slider.value}%`;
+        this.a.style({ opacity: Number(slider.value) / 100 });
+      });
+      const checker = h('div', { class: 'selpop-checker' }, slider);
+      checker.style.setProperty('--c', isLine ? s.color : s.tcolor);
+      return [
+        h('div', { class: 'selpop-title' }, isLine ? 'Line color' : 'Text color'),
+        this.colorGrid(isLine ? s.color : s.tcolor, hex => this.a.style(isLine ? { color: hex } : { tcolor: hex })),
+        h('div', { class: 'selpop-op' }, h('span', null, 'Opacity'), checker, val),
+      ];
+    }
+    if (kind === 'width') {
+      return [h('div', { class: 'selpop-title' }, 'Line width'),
+        h('div', { class: 'selpop-list' }, ...[1, 2, 3, 4].map(w =>
+          h('button', { class: 'selpop-row' + (w === s.width ? ' on' : ''), 'aria-label': `${w}px`, onClick: () => { this.a.style({ width: w }); this.closePop(); } },
+            h('span', { class: 'selpop-line', style: `height:${w}px` }), `${w}px`)))];
+    }
+    if (kind === 'dash') {
+      return [h('div', { class: 'selpop-title' }, 'Line style'),
+        h('div', { class: 'selpop-list' }, ...DASH_NAME.map((name, i) =>
+          h('button', { class: 'selpop-row' + (i === s.dash ? ' on' : ''), 'aria-label': name, onClick: () => { this.a.style({ dash: i }); this.closePop(); } },
+            h('span', { class: 'selpop-dash', html: `<svg width="44" height="4" aria-hidden="true"><path d="M0 2H44" stroke="currentColor" stroke-width="2" stroke-dasharray="${DASH_SVG[i]}"/></svg>` }), name)))];
+    }
+    const tpls = this.a.templates();
+    return [h('div', { class: 'selpop-title' }, 'Templates'),
+      h('div', { class: 'selpop-list' },
+        ...(tpls.length ? tpls.map(t => h('div', { class: 'selpop-tpl' },
+          h('button', { class: 'selpop-row', 'aria-label': `Apply template ${t.name}`, onClick: () => { this.a.templateApply(t); this.closePop(); } },
+            h('span', { class: 'sw', style: `background:${t.style.color ?? '#2962FF'}` }), t.name),
+          h('button', { class: 'selpop-del', 'aria-label': `Delete template ${t.name}`, onClick: () => { this.a.templateDelete(t.name); this.pop.replaceChildren(...this.popBody('templates')); } }, ico('trash', 16)),
+        )) : [h('p', { class: 'selpop-note' }, 'No templates yet. Save the current style as one.')]),
+        h('button', { class: 'selpop-row selpop-save', 'aria-label': 'Save as template', onClick: () => { this.closePop(); this.a.templateSave(); } }, ico('plus', 16), 'Save current style'),
+      )];
   }
 
   show(s: SelState): void {
     this.s = s;
     this.el.classList.remove('hide');
-    this.color.hidden = !s.stylable;
-    this.fill.hidden = !s.fillable;
-    this.width.hidden = this.dash.hidden = !s.stylable || !s.line;
-    for (const b of [this.color, this.fill, this.width, this.dash]) b.disabled = s.lock;
-    if (s.lock || !s.stylable) this.pal.classList.add('hide');
-    this.tp.hidden = !s.tps;
-    this.tp.disabled = s.lock;
-    this.tp.textContent = `TP ${s.tps}`;
-    this.sw.style.background = s.color;
-    this.fill.classList.toggle('on', s.fill);
-    this.fill.setAttribute('aria-pressed', String(s.fill));
-    this.width.textContent = `${s.width}px`;
-    this.dash.innerHTML = `<svg width="24" height="4" aria-hidden="true"><path d="M0 2H24" stroke="currentColor" stroke-width="2" stroke-dasharray="${DASH_SVG[s.dash]}"/></svg>`;
-    this.dash.setAttribute('aria-label', `Line style: ${DASH_NAME[s.dash]}`);
+    const b = (k: string) => this.btns.get(k)!;
+    b('color').hidden = !s.stylable;
+    b('tcolor').hidden = !s.stylable;
+    b('fill').hidden = !s.fillable;
+    b('width').hidden = b('dash').hidden = !s.stylable || !s.line;
+    for (const k of ['templates', 'color', 'tcolor', 'fill', 'width', 'dash']) b(k).disabled = s.lock;
+    if (s.lock || !s.stylable) this.closePop();
+    b('tps').hidden = !s.tps;
+    b('tps').disabled = s.lock;
+    b('tps').textContent = `TP ${s.tps}`;
+    this.swLine.style.background = s.color;
+    this.swLine.style.opacity = String(s.opacity);
+    this.swText.style.color = s.tcolor;
+    this.swText.style.borderColor = s.tcolor;
+    b('fill').classList.toggle('on', s.fill);
+    b('fill').setAttribute('aria-pressed', String(s.fill));
+    b('width').textContent = `${s.width}px`;
+    b('dash').innerHTML = `<svg width="24" height="4" aria-hidden="true"><path d="M0 2H24" stroke="currentColor" stroke-width="2" stroke-dasharray="${DASH_SVG[s.dash]}"/></svg>`;
+    b('dash').setAttribute('aria-label', `Line style: ${DASH_NAME[s.dash]}`);
     const l = s.lock ? 'Unlock drawing' : 'Lock drawing';
-    this.lock.replaceChildren(ico(s.lock ? 'lock' : 'unlock', 18));
-    this.lock.setAttribute('aria-label', l);
-    this.lock.title = l;
-    this.lock.classList.toggle('on', s.lock);
+    b('lock').replaceChildren(ico(s.lock ? 'lock' : 'unlock', 18));
+    b('lock').setAttribute('aria-label', l);
+    b('lock').title = l;
+    b('lock').classList.toggle('on', s.lock);
   }
 
-  /**
-   * Gambar hanya ada di pane harga, jadi toolbar ditaruh DI BAWAHNYA (di atas pane indikator) supaya tidak menutupi apa pun.
-   * Tanpa ruang di bawah (indikator mati): atas atau bawah pane, pilih yang menutupi lebih sedikit pegangan.
-   */
   place(pts: Array<{ x: number; y: number }>, chart: HTMLElement, paneH: number): void {
+    if (this.userTop !== null) { this.el.style.top = `${this.userTop}px`; return; }
     const el = this.el;
-    const barH = el.querySelector<HTMLElement>('.selrow')!.offsetHeight;
-    const below = chart.clientHeight - paneH >= barH + 34;
-    const low = Math.max(0, paneH - barH - 8);
-    const hits = (top: number): number => pts.filter(p => p.y > top - 20 && p.y < top + barH + 20).length;
-    const top = below ? paneH + 6 : hits(low) <= hits(52) ? low : 52;
+    const barH = el.offsetHeight || 56;
+    // Dekat objek (spec toolbar melayang): di bawah handle terbawah, atau di
+    // atas handle teratas bila tidak muat; tidak menimpa header/legend.
+    const ys = pts.map(p => p.y);
+    const belowTop = (ys.length ? Math.max(...ys) : paneH / 2) + 14;
+    const aboveTop = (ys.length ? Math.min(...ys) : paneH / 2) - barH - 14;
+    let top = belowTop + barH <= paneH - 4 ? belowTop : aboveTop >= 56 ? aboveTop : Math.max(56, paneH - barH - 8);
+    top = Math.max(56, Math.min(top, Math.max(56, paneH - barH - 4)));
     el.classList.toggle('low', top > paneH / 2);
     el.style.top = `${chart.offsetTop + top}px`;
   }
 
   hide(): void {
     this.s = null;
+    this.userTop = null;
     this.el.classList.add('hide');
-    this.pal.classList.add('hide');
+    this.closePop();
   }
 }

@@ -218,3 +218,324 @@ html[data-layout=laptop] .legend{left:6px!important;top:8px!important}
  html[data-layout=laptop] .lt-top .lb{gap:4px!important}
  html[data-layout=laptop] .lt-top .sym{padding:0 10px!important}
 }
+/* Tema iPhone/iOS estetik 2026-12-26 malam (perintah Leo sesudah uji APK
+   1.6.0 di HP asli: masih jauh dari acuan; model suasana saja, kode/aset
+   sendiri, warna candle fleksibel tidak dikunci). Terukur before mock
+   412x915 seed EMA+RSI (docs/render-internal-20261226-iphone/):
+   - Rail .drawbar.float bg rgb(0,0,0) opak blur none radius10 border
+     #262626: menyatu hitam plot, acuan panel arang melayang; ikon .dt
+     abu rgb(148,148,148), acuan garis putih tipis.
+   - .btm blur(18px) tetapi bg rgb(0,0,0) opak dan nav.bottom opak
+     blur none: kaca strata dock tidak pernah terlihat. Alat bawah
+     38,4x44 radius16; header .boxbtn 34x34 radius7 + .lg-tg 34x28
+     radius6 (area sentuh efektif 44 via ::after strata lama, visual
+     kotak tajam bukan radius kontinu iOS).
+   - Sheet Lainnya bg rgb(15,15,15) opak blur none radius24 semua sudut
+     h823,5 menempel bawah dengan sudut bawah membulat melayang, tanpa
+     grabber; seg h50 radius12.
+   Perbaikan permukaan saja (layout/ukuran chrome tidak berubah):
+   material kaca translusen + blur/saturate + hairline + highlight
+   dalam + bayangan lembut, radius besar konsisten (rail16, tombol
+   8, sheet24 atas saja + grabber, seg14/thumb11, pill nav10), ikon rail terang,
+   pill aktif nav, tipografi rapat tabular, transisi spring. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]){
+  --apo-glass:rgba(32,32,36,.62);--apo-glass-strong:rgba(28,28,32,.78);
+  --apo-hair:rgba(255,255,255,.13);--apo-hi:inset 0 1px 0 rgba(255,255,255,.09);
+  --apo-spring:cubic-bezier(.32,.72,.24,1)}
+ html[data-theme=light]:not([data-layout=laptop]){
+  --apo-glass:rgba(248,248,250,.66);--apo-glass-strong:rgba(250,250,252,.82);
+  --apo-hair:rgba(19,23,34,.10);--apo-hi:inset 0 1px 0 rgba(255,255,255,.65)}
+ /* Rail gambar: panel kaca arang melayang di atas plot hitam acuan. */
+ html:not([data-layout=laptop]) .drawbar.float{
+  background:var(--apo-glass)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+  border:1px solid var(--apo-hair)!important;border-radius:16px!important;
+  box-shadow:var(--apo-hi),0 12px 32px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.28)}
+ html:not([data-layout=laptop]) .drawbar.float .dgrip{border-bottom-color:var(--apo-hair)!important}
+ html:not([data-layout=laptop]) .drawbar.float .dfix{border-top-color:var(--apo-hair)!important}
+ html:not([data-layout=laptop]) .drawbar.float .dt{color:color-mix(in srgb,var(--fg) 88%,transparent);border-radius:12px}
+ html:not([data-layout=laptop]) .drawbar.float .dt.on,
+ html:not([data-layout=laptop]) .drawbar.float .dt[aria-pressed=true]{
+  background:color-mix(in srgb,var(--fg) 16%,transparent);color:var(--fg);
+  box-shadow:inset 0 0 0 1px var(--apo-hair)}
+ /* Header + tombol lipat legend: kaca radius kontinu, visual acuan tetap. */
+ html:not([data-layout=laptop]) .tvr .boxbtn,
+ html:not([data-layout=laptop]) .lg-tg{
+  background:var(--apo-glass)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
+  border-color:var(--apo-hair)!important;box-shadow:var(--apo-hi),0 4px 14px rgba(0,0,0,.30)}
+ html:not([data-layout=laptop]) .tvr .boxbtn{border-radius:8px!important}
+ html:not([data-layout=laptop]) .lg-tg{border-radius:8px!important}
+ html:not([data-layout=laptop]) .tvmain{letter-spacing:-.3px}
+ html:not([data-layout=laptop]) .tvsub{letter-spacing:-.2px}
+ html:not([data-layout=laptop]) .tvhead .sym .avatar{box-shadow:inset 0 0 0 1px var(--apo-hair)}
+ /* Legend: angka tabular rapat, terbaca di atas candle tanpa kartu. */
+ html:not([data-layout=laptop]) .legend{font-variant-numeric:tabular-nums;letter-spacing:-.1px}
+ html:not([data-layout=laptop]) .lg-ind{text-shadow:0 1px 6px var(--bg),0 0 2px var(--bg)}
+ html:not([data-layout=laptop]) .lg-ind .lg-act{opacity:.8!important}
+ /* Toolbar bawah + nav: material kaca sungguhan (translusen, blur
+    terlihat), hairline atas, bayangan naik lembut. */
+ html:not([data-layout=laptop]) .btm,
+ html:not([data-layout=laptop]) nav.bottom{
+  background:var(--apo-glass-strong)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);
+  border-top:1px solid var(--apo-hair)!important;
+  box-shadow:0 -8px 28px rgba(0,0,0,.34)}
+ html:not([data-layout=laptop]) .btm .tool{border-radius:12px!important}
+ html:not([data-layout=laptop]) .btm .strip,
+ html:not([data-layout=laptop]) .btm .tfw{background:transparent!important;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+ /* Nav aktif: pill kaca di belakang ikon (tab bar iOS), label rapat. */
+ html:not([data-layout=laptop]) .nav{position:relative;letter-spacing:-.1px}
+ html:not([data-layout=laptop]) .nav.on::before{content:"";position:absolute;
+  top:3px;left:50%;width:46px;height:29px;transform:translateX(-50%);
+  border-radius:10px;background:color-mix(in srgb,var(--acc) 17%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 24%,transparent);
+  transition:opacity .22s var(--apo-spring);pointer-events:none}
+ html:not([data-layout=laptop]) .nav .ico,
+ html:not([data-layout=laptop]) .nav>span{position:relative;z-index:1}
+ /* Sheet/menu: lembar kaca iOS radius28 atas saja + grabber, redup
+    latar berblur tipis; baris + segmented control grouped. */
+ html:not([data-layout=laptop]) .backdrop.on{
+  -webkit-backdrop-filter:blur(3px) saturate(1.2);backdrop-filter:blur(3px) saturate(1.2)}
+ html:not([data-layout=laptop]) .sheet:not(:has(.ff-sheet)){
+  position:relative;background:var(--apo-glass-strong)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(1.7)!important;
+  backdrop-filter:blur(28px) saturate(1.7)!important;
+  border:1px solid var(--apo-hair)!important;border-bottom:0!important;
+  border-radius:24px 24px 0 0!important;
+  box-shadow:var(--apo-hi),0 -16px 48px rgba(0,0,0,.48);
+  transition:transform .30s var(--apo-spring),opacity .20s ease}
+ html:not([data-layout=laptop]) .sheet:not(:has(.ff-sheet))::before{content:"";
+  position:absolute;top:7px;left:50%;width:38px;height:5px;z-index:3;
+  transform:translateX(-50%);border-radius:999px;pointer-events:none;
+  background:color-mix(in srgb,var(--fg) 28%,transparent)}
+ html:not([data-layout=laptop]) .sheet .more-row,
+ html:not([data-layout=laptop]) .sheet .set-row{letter-spacing:-.2px;
+  border-bottom-color:color-mix(in srgb,var(--fg) 8%,transparent)}
+ html:not([data-layout=laptop]) .sheet .seg{
+  background:color-mix(in srgb,var(--fg) 8%,transparent);
+  border:0;border-radius:14px;padding:3px}
+ html:not([data-layout=laptop]) .sheet .seg button{border-radius:11px;
+  transition:background-color .22s var(--apo-spring),color .22s ease,transform .16s var(--apo-spring)}
+ html:not([data-layout=laptop]) .sheet .seg button.on{
+  background:color-mix(in srgb,var(--fg) 15%,transparent);
+  box-shadow:var(--apo-hi),0 3px 10px rgba(0,0,0,.28)}
+ /* Permukaan melayang lain sekeluarga kaca yang sama. */
+ html:not([data-layout=laptop]) .jump,
+ html:not([data-layout=laptop]) .toast{
+  background:var(--apo-glass-strong)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+  border-color:var(--apo-hair)!important;
+  box-shadow:var(--apo-hi),0 10px 28px rgba(0,0,0,.38)}
+ /* Flyout/menu alat: kaca radius16, baris 38 (spec inspeksi 18:02). */
+ html:not([data-layout=laptop]) .menu,html:not([data-layout=laptop]) .pop{
+  background:var(--apo-glass-strong)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);
+  border:1px solid var(--apo-hair)!important;border-radius:16px!important;
+  box-shadow:var(--apo-hi),0 16px 44px rgba(0,0,0,.44)}
+ html:not([data-layout=laptop]) .menu .fi,html:not([data-layout=laptop]) .pop .fi{
+  min-height:38px;border-radius:10px}
+ html:not([data-layout=laptop]) .btm{font-size:13px}
+ /* Watchlist: angka tabular + chip kaca, tinggi baris tidak berubah. */
+ html:not([data-layout=laptop]) #pg-watch{font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+ html:not([data-layout=laptop]) .wtab,
+ html:not([data-layout=laptop]) .wchip{box-shadow:inset 0 0 0 1px var(--apo-hair)}
+ /* Sentuh spring halus; hormati reduced-motion strata lama. */
+ html:not([data-layout=laptop]) .btm .tool,
+ html:not([data-layout=laptop]) .nav,
+ html:not([data-layout=laptop]) .drawbar.float .dt{
+  transition:transform .18s var(--apo-spring),background-color .18s ease,color .18s ease,opacity .18s ease}
+ html:not([data-layout=laptop]) .btm .tool:active,
+ html:not([data-layout=laptop]) .drawbar.float .dt:active{transform:scale(.92)}
+ @media (prefers-reduced-motion:reduce){
+  html:not([data-layout=laptop]) .sheet:not(:has(.ff-sheet)),
+  html:not([data-layout=laptop]) .btm .tool,
+  html:not([data-layout=laptop]) .nav,
+  html:not([data-layout=laptop]) .drawbar.float .dt{transition:none!important}
+  html:not([data-layout=laptop]) .btm .tool:active,
+  html:not([data-layout=laptop]) .drawbar.float .dt:active{transform:none}}
+}
+/* Tahap 2->3 sandingan potongan 2026-12-26 18:12 WIB
+   (docs/perbandingan-visual-20261226/, mock 412x915 vs screenshot Leo
+   720x1600 dinormalkan x412/720): diff permukaan utama terbesar =
+   chrome kaca abu rgba(28,28,32,.78) terbaca pita abu di atas plot
+   hitam acuan (panel acuan #131313, chrome hitam menyatu), judul
+   15,5/600 vs acuan ~16/400-500 (ukuran dipertahankan: 16/15
+   terbukti ellipsis BTCUSDT... di 412px, bobot saja 600->500), legend 13px baris 26-27 + aksi
+   x194-264 vs acuan ~14px pitch 23 + mata sesudah nama, nav aktif
+   biru #2962ff vs acuan putih pill abu, chip simbol/TF 13,5 vs
+   acuan ~14,5. Perbaikan permukaan utama saja (tahap 3): material
+   lebih gelap tetap kaca blur, tipografi/pitch legend rapat, aksi
+   legend 30px lebih kiri (kolom tetap, regresi N2 tidak kembali:
+   baris tetap selebar legend), nav aktif putih, chip 14,5.
+   Rail/dialog/toolbar objek = tahap 5-6, tidak disentuh. */
+@media (max-width:600px){
+ html:not([data-layout=laptop]){
+  --apo-glass:rgba(24,24,27,.58);--apo-glass-strong:rgba(18,18,20,.82)}
+ html:not([data-layout=laptop]) .tvmain{font-weight:500;letter-spacing:-.2px}
+ html:not([data-layout=laptop]) .tvsub{color:color-mix(in srgb,var(--fg) 88%,transparent)!important;letter-spacing:-.2px}
+ html:not([data-layout=laptop]) .tvr .boxbtn{border-radius:7px!important}
+ html:not([data-layout=laptop]) .tvr .boxbtn .ico svg{width:18px!important;height:18px!important}
+ html:not([data-layout=laptop]) .lg-tg{border-radius:7px!important}
+ html:not([data-layout=laptop]) .legend:not(.lg-off) .lg-ind{font-size:14px!important;line-height:23px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-row{line-height:23px!important;padding-right:118px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-row>span{line-height:23px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-act{top:1px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-act[data-ind-act=eye]{right:90px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-act[data-ind-act=gear]{right:66px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-act[data-ind-act=trash]{right:42px!important}
+ html:not([data-layout=laptop]) .btm .chip-s{font-size:14.5px;letter-spacing:-.2px}
+ html:not([data-layout=laptop]) .btm .tool.on{color:var(--fg)}
+ html:not([data-layout=laptop]) nav.bottom .nav.on{color:var(--fg)!important}
+ html:not([data-layout=laptop]) .nav.on::before{
+  background:color-mix(in srgb,var(--fg) 14%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 18%,transparent)}
+}
+
+/* Tahap 5 alat gambar + objek 2026-12-26: flyout kelompok (tekan lama
+   rail) 300px radius16 baris44 judul uppercase, toolbar objek lengkap
+   kaca iPhone + popover warna grid swatch/opasitas checkerboard,
+   footer dialog Template/Cancel/Ok. Target sentuh >=44 HP. */
+.dfly{position:absolute;z-index:40;width:min(300px,calc(100vw - 72px));max-height:min(70vh,560px);overflow-y:auto;
+ padding:8px;border-radius:16px;color:var(--fg);background:var(--panel);
+ border:1px solid var(--bd);box-shadow:0 16px 44px rgba(0,0,0,.44);
+ animation:apo-fly .22s cubic-bezier(.32,.72,.24,1) both;scrollbar-width:none}
+.dfly::-webkit-scrollbar{display:none}
+@keyframes apo-fly{from{opacity:0;transform:translateX(10px) scale(.98)}to{opacity:1;transform:none}}
+.dfly-title{padding:6px 10px 8px;font-size:11px;font-weight:600;letter-spacing:.08em;
+ text-transform:uppercase;color:color-mix(in srgb,var(--fg) 55%,transparent)}
+.dfly-row{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 10px;
+ border-radius:12px;color:var(--fg);font-size:15px;letter-spacing:-.2px;text-align:left}
+.dfly-row>span{flex:1;min-width:0}
+.dfly-row .ico{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+.dfly-row:active{background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.dfly-row.on{background:color-mix(in srgb,var(--fg) 14%,transparent)}
+.dfly-row:disabled{opacity:.35}
+.selbar .sw-text{display:flex;align-items:center;justify-content:center;width:22px;height:22px;
+ border:1.5px solid;border-radius:6px;font-size:13px;font-weight:700;background:transparent}
+.selpop{width:min(300px,calc(100vw - 24px));padding:10px 12px 12px;border-radius:16px;color:var(--fg);
+ background:var(--panel);border:1px solid var(--bd);
+ box-shadow:0 16px 44px rgba(0,0,0,.44);animation:apo-fly .2s cubic-bezier(.32,.72,.24,1) both}
+.selpop.hide{display:none}
+.selpop-title{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+ color:color-mix(in srgb,var(--fg) 55%,transparent);padding:2px 2px 8px}
+.selpop .selpal{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.selpop .sb-sw{display:flex;align-items:center;justify-content:center;min-width:32px;height:44px;border-radius:10px}
+.selpop .sb-sw .sw{width:26px;height:26px;border-radius:8px;border:1px solid rgba(128,128,128,.45)}
+.selpop .sb-sw .sw.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
+.selpop-op{display:flex;align-items:center;gap:10px;padding-top:10px;font-size:13px}
+.selpop-checker{flex:1;height:24px;border-radius:8px;padding:0 6px;display:flex;align-items:center;
+ background:linear-gradient(90deg,transparent,var(--c)),repeating-conic-gradient(#8a8a8a 0 25%,#c8c8c8 0 50%) 0 0/12px 12px}
+.selpop-range{flex:1;accent-color:#fff}
+.selpop-val{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.selpop-list{display:flex;flex-direction:column}
+.selpop-row{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 10px;
+ border-radius:12px;color:var(--fg);font-size:15px;text-align:left}
+.selpop-row:active,.selpop-row.on{background:color-mix(in srgb,var(--fg) 13%,transparent)}
+.selpop-row .sw{width:22px;height:22px;border-radius:6px;border:1px solid rgba(128,128,128,.45);flex:none}
+.selpop-line{display:block;width:44px;background:currentColor;border-radius:2px}
+.selpop-tpl{display:flex;align-items:center}
+.selpop-tpl .selpop-row{flex:1}
+.selpop-del{min-width:44px;height:44px;color:color-mix(in srgb,var(--fg) 65%,transparent)}
+.selpop-note{font-size:13px;color:color-mix(in srgb,var(--fg) 60%,transparent);padding:4px 10px 8px}
+.dset-foot{display:flex;align-items:center;gap:10px;padding:14px;position:sticky;bottom:0;background:inherit}
+.dset-foot .btn{min-height:44px;padding:0 18px;border-radius:14px}
+.dset-foot-sp{flex:1}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .drawbar.float .dt{position:relative}
+ html:not([data-layout=laptop]) .drawbar.float .dt[data-k]::after{content:"";position:absolute;right:3px;bottom:3px;
+  border:3px solid transparent;border-right-color:color-mix(in srgb,var(--fg) 55%,transparent);
+  border-bottom-color:color-mix(in srgb,var(--fg) 55%,transparent);pointer-events:none}
+ html:not([data-layout=laptop]) .drawbar.float .dt svg{stroke-width:1.7}
+ .dfly,.selpop{background:var(--apo-glass-strong,rgba(18,18,20,.92));
+  -webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);
+  border-color:var(--apo-hair,rgba(255,255,255,.13))}
+ html:not([data-layout=laptop]) .selbar{background:var(--apo-glass-strong)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+  border:1px solid var(--apo-hair);border-radius:20px!important;
+  box-shadow:var(--apo-hi),0 12px 32px rgba(0,0,0,.42)}
+ html:not([data-layout=laptop]) .selbar .sb{min-width:44px;width:44px;height:44px;flex-basis:44px;border-radius:14px}
+ html:not([data-layout=laptop]) .selbar{width:min(396px,calc(100vw - 16px));max-width:calc(100vw - 16px)}
+ html:not([data-layout=laptop]) .selbar .selrow{flex-wrap:wrap;justify-content:center;overflow:visible;max-width:100%}
+ @media (prefers-reduced-motion:reduce){.dfly,.selpop{animation:none}}
+}
+
+.dset-row .dset-pal{flex:none}
+@media (max-width:600px){html:not([data-layout=laptop]) .selbar,html:not([data-layout=laptop]) .selbar .selrow{border-radius:24px!important}}
+@media (max-width:600px){html:not([data-layout=laptop]) .selbar{left:8px;transform:none;width:min(340px,calc(100vw - 72px))}}
+@media (max-width:600px){html:not([data-layout=laptop]) .selbar{animation:none!important}}
+@media (max-width:600px){html:not([data-layout=laptop]) .selbar{width:min(290px,calc(100vw - 122px))}}
+
+/* Tahap 6 pengaturan chart + indikator 2026-12-26 (spec mendalam:
+   pengaturan 750x635 sidebar200 7 tab footer Template/Cancel/Ok;
+   indikator 840x645 cari+kategori klik pasang dialog tetap terbuka;
+   legend 1 baris mata sesudah nama). HP portrait tetap sheet kaca
+   iPhone radius24+grabber target>=44; laptop dialog spec. */
+/* Legend 1 baris: nama + mata/gear/hapus/more + nilai, nowrap ellipsis.
+   Menggantikan strata HP lama (span bertumpuk + aksi absolut kanan). */
+.lg-ind .lg-row{display:flex;flex-wrap:nowrap;align-items:center;width:100%}
+.lg-ind .lg-main{display:flex;align-items:center;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden}
+.lg-ind .lg-main>i,.lg-ind .lg-main>b,.lg-ind .lg-main>.lg-act{flex:none}
+.lg-ind .lg-act{position:relative;display:inline-flex;vertical-align:-5px;width:22px;height:22px;margin:0 1px;align-items:center;justify-content:center;border-radius:6px}
+.lg-ind .lg-act::after{content:"";position:absolute;inset:-7px -2px}
+.lg-ind .lg-row.dim{opacity:.6}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .legend:not(.lg-off) .lg-ind{color:var(--lg-text,#9598a1)!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-row{flex-direction:row!important;padding-right:0!important;line-height:23px!important;height:23px}
+ /* strata lama: span flex:none (main meluber 370px) + right:90/66/42 per
+    tombol (relative menggeser eye ke x-29); selector atribut wajib. */
+ html:not([data-layout=laptop]) .lg-ind .lg-row>span.lg-main{flex:1 1 auto!important;min-width:0!important;line-height:23px!important}
+ html:not([data-layout=laptop]) .lg-ind .lg-act[data-ind-act]{position:relative!important;top:auto!important;right:auto!important;left:auto!important;opacity:.8!important}
+ /* Lebar penuh sampai sebelum sumbu harga: nilai EMA 20/50/200 satu baris
+    tidak terpotong (legend pointer-events none, hanya tombol yang aktif). */
+ html:not([data-layout=laptop]) .legend:not(.lg-off){width:calc(100vw - 78px)!important}
+}
+html[data-layout=laptop] .lg-ind .lg-row{line-height:20px}
+/* Pengaturan chart: sidebar laptop 200 spec, HP ikon+label target 44+. */
+.cs-tplmenu{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent)}
+.cs-tplitem{display:flex;align-items:center;gap:4px}
+.cs-tplrow{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;color:var(--fg);font-size:15px;text-align:left}
+.cs-tplrow.grow{flex:1}
+.cs-tplrow:active{background:color-mix(in srgb,var(--fg) 12%,transparent)}
+.cs-tpldel{min-width:44px;height:44px;border-radius:12px;color:color-mix(in srgb,var(--fg) 65%,transparent);font-size:18px}
+.cs-alert small{display:block;color:color-mix(in srgb,var(--fg) 60%,transparent);font-size:12.5px}
+html[data-layout=laptop] .sheet.tall:has(>.chartset){width:min(750px,94vw);height:min(635px,92vh);border-radius:16px}
+html[data-layout=laptop] .sheet.wide{width:min(840px,94vw)!important;height:min(645px,92vh);border-radius:16px}
+html[data-layout=laptop] .cs-nav{width:200px;flex:0 0 200px;padding:10px 8px}
+html[data-layout=laptop] .cs-nav button{flex-direction:row;justify-content:flex-start;gap:10px;min-height:44px;padding:0 12px;border-radius:10px}
+html[data-layout=laptop] .cs-nav button span{font-size:14.5px}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .cs-nav{flex:0 0 92px;padding:6px 6px}
+ html:not([data-layout=laptop]) .cs-nav button{min-height:54px;padding:6px 2px;border-radius:14px}
+ html:not([data-layout=laptop]) .cs-nav button span{white-space:normal;text-align:center;line-height:1.15}
+ html:not([data-layout=laptop]) .cs-row{min-height:48px}
+ html:not([data-layout=laptop]) .cs-sw{width:36px;height:36px;border-radius:10px}
+ html:not([data-layout=laptop]) .cs-foot .cs-btn{min-height:44px;border-radius:14px;padding:0 18px}
+ html:not([data-layout=laptop]) .cs-in{min-height:44px}
+}
+/* Dialog indikator: baris 44 satu baris ellipsis (strata dock membesarkan
+   font ~18,85 + wrap jadi 44-66px), target bintang/gear/hapus 44. */
+.ind2-row{min-height:44px!important;height:auto!important;padding:2px 4px!important}
+.ind2-main b{font-size:15px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;line-height:1.25!important}
+.ind2-main small{font-size:12.5px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.ind2-gear,.ind-fav{width:44px!important;height:44px!important;flex:0 0 44px!important;border-radius:12px}
+.ind2-cat{min-height:44px;display:flex;align-items:center}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .ind2-nav{width:112px;flex-basis:112px}
+ html:not([data-layout=laptop]) .ind2-main small{display:block}
+ html:not([data-layout=laptop]) .ind2-right .search-box{min-height:44px;border-radius:14px}
+}
+/* Dialog pengaturan indikator Inputs/Style/Visibility: target 44. */
+.ind-set .chip{min-height:44px;padding:0 18px;font-size:14.5px}
+.ind-set .set-row{min-height:48px}
+.ind-set .num,.ind-set .cs-in{min-height:44px}
+.ind-set .pal-b{width:34px;height:34px;border-radius:9px}
+.ind-set .cs-foot .cs-btn{min-height:44px;border-radius:14px;padding:0 18px}
+/* Toast aksi (Undo): badan toast tidak menelan sentuh (hint menggambar di atas chart
+   harus tembus ke canvas), hanya tombol aksinya yang bisa diketuk. */
+.toast{display:flex;align-items:center;gap:14px;pointer-events:none}
+.toast-act{pointer-events:auto;min-height:44px;padding:0 14px;margin:-8px -8px -8px 0;border-radius:12px;color:var(--acc,#5b9cf6);font-weight:600;font-size:14px}
+@media (max-width:600px){
+ html:not([data-layout=laptop]) .cs-main .cs-btn{min-height:40px;padding:0 12px;border-radius:12px;font-size:13.5px}
+}

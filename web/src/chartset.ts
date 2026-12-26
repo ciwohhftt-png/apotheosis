@@ -1,5 +1,5 @@
 /** Panel "Chart settings" bertab ala TradingView. Semua opsi data-driven. */
-import { CANDLE_DEF, CANDLE_FIELDS, PRESETS } from './candle';
+import { CANDLE_FIELDS, PRESETS } from './candle';
 import type { CandleColors } from './candle';
 import { h } from './util';
 
@@ -16,6 +16,8 @@ export const PREF_DEF = {
   // Baris status
   stLogo: true, stInterval: true, stEx: true, stChg: true, lgVol: true,
   indTitle: true, indArgs: true, indVal: true,
+  // Tahap 6: titik status pasar + warna teks baris status ('' = ikut tema)
+  stDot: true, lgText: '',
   // Skala
   scaleName: false, prevDayLine: false, prevDayLbl: false,
   dateFmt: 0, timeFmt: 0, dow: true, scaleSide: 0, invert: false, lockRatio: false,
@@ -63,13 +65,16 @@ const COLORS = [
 ].join(',').split(',');
 
 const svg = (d: string) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6">${d}</svg>`;
+/* 7 tab spec (docs/spec-tradingview-mendalam-20261226.md): Symbol / Status line /
+   Scales and lines / Canvas / Trading / Alerts on drawings / Events. */
 const ICONS: Array<[string, string]> = [
-  ['Simbol', '<path d="M7 3v4m0 10v4M17 5v3m0 8v3M5 7h4v10H5zM15 8h4v8h-4z"/>'],
-  ['Baris status', '<path d="M4 5h16M4 10h16M4 14h11M4 19h11"/>'],
-  ['Skala', '<path d="M6 3v15h15M3 6l3-3 3 3M18 15l3 3-3 3"/>'],
-  ['Kanvas', '<path d="M4 20l1-4L16 5l3 3L8 19z"/>'],
+  ['Symbol', '<path d="M7 3v4m0 10v4M17 5v3m0 8v3M5 7h4v10H5zM15 8h4v8h-4z"/>'],
+  ['Status line', '<path d="M4 5h16M4 10h16M4 14h11M4 19h11"/>'],
+  ['Scales and lines', '<path d="M6 3v15h15M3 6l3-3 3 3M18 15l3 3-3 3"/>'],
+  ['Canvas', '<path d="M4 20l1-4L16 5l3 3L8 19z"/>'],
   ['Trading', '<path d="M4 17l5-6 4 3 7-8M15 6h5v5"/>'],
-  ['Peristiwa', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'],
+  ['Alerts on drawings', '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/>'],
+  ['Events', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'],
 ];
 
 export interface SetEnv {
@@ -80,6 +85,20 @@ export interface SetEnv {
   flags(): { vol: boolean; grid: boolean; cd: boolean; tz: string; scale: string };
   setFlag(k: 'vol' | 'grid' | 'cd' | 'tz' | 'scale', v: any): void;
   done(ok: boolean): void;
+  /** Tab Alerts on drawings: backend alert harga nyata (alerts.ts). */
+  alerts: {
+    list(): Array<{ id: number; key: string; text: string; status: string }>;
+    remove(id: number): void;
+    add(): void;
+  };
+  /** Footer Template: template pengaturan lokal nyata (simpan/terapkan/hapus/bawaan). */
+  templates: {
+    list(): string[];
+    save(): void;
+    apply(i: number): void;
+    remove(i: number): void;
+    defaults(): void;
+  };
 }
 
 export function chartSettingsBody(env: SetEnv): HTMLElement {
@@ -132,109 +151,141 @@ export function chartSettingsBody(env: SetEnv): HTMLElement {
     });
     return h('span', { class: 'cs-pick' }, b, h('div', { class: 'cs-pop' }, h('div', { class: 'cs-grid' }, ...pal), custom, h('small', null, 'Transparansi'), op));
   };
-  const color = (id: string, k: 'bg' | 'gridC' | 'gridHC' | 'cross' | 'text' | 'sep' | 'line') => sw(id, env.prefs()[k], c => put(k, c));
+  const color = (id: string, k: 'bg' | 'gridC' | 'gridHC' | 'cross' | 'text' | 'sep' | 'line' | 'lgText') => sw(id, env.prefs()[k], c => put(k, c));
   const pair = (label: string, k: 'body' | 'border' | 'wick', a: keyof CandleColors, b: keyof CandleColors) =>
     pref(label, k, ...[a, b].map(f => sw(CANDLE_FIELDS.find(x => x[0] === f)![1], env.candle()[f], c => env.setCandle({ ...env.candle(), [f]: c }))));
 
   const note = (t: string) => h('div', { class: 'cs-note' }, t);
+  const scaleMode = () => row('Scale mode', pick('Scale mode', env.flags().scale, [['auto', 'Regular'], ['log', 'Logarithmic'], ['pct', 'Percentage'], ['idx', 'Indexed to 100']], v => env.setFlag('scale', v)));
   const TABS: Array<() => HTMLElement[]> = [
     () => [
-      head('CANDLE'),
-      pref('Warnai bar berdasarkan penutupan sebelumnya', 'prev'),
-      pair('Badan', 'body', 'up', 'dn'),
-      pair('Batas-Batas', 'border', 'bUp', 'bDn'),
-      pair('Sumbu', 'wick', 'wUp', 'wDn'),
-      row('Preset candle', ...PRESETS.map(pr => btn(pr.label, 'cs-btn', () => (env.setCandle({ ...pr.c }), render())))),
-      head('MODIFIKASI DATA'),
-      row('Presisi', pick('Presisi', env.prefs().prec, [[0, 'Bawaan'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n + 1, `${n} desimal`] as [number, string])], v => put('prec', v))),
-      row('Zona waktu', pick('Zona waktu', env.flags().tz, [['local', 'Lokal (HP)'], ['utc', 'UTC']], v => env.setFlag('tz', v))),
+      head('CANDLES'),
+      pref('Color bars based on previous close', 'prev'),
+      pair('Body', 'body', 'up', 'dn'),
+      pair('Borders', 'border', 'bUp', 'bDn'),
+      pair('Wick', 'wick', 'wUp', 'wDn'),
+      row('Candle preset', ...PRESETS.map(pr => btn(pr.label, 'cs-btn', () => (env.setCandle({ ...pr.c }), render())))),
+      head('DATA MODIFICATION'),
+      row('Precision', pick('Precision', env.prefs().prec, [[0, 'Default'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [n + 1, `${n} decimals`] as [number, string])], v => put('prec', v))),
+      row('Timezone', pick('Timezone', env.flags().tz, [['local', 'Local (device)'], ['utc', 'UTC']], v => env.setFlag('tz', v))),
+      row('Date format', pick('Date format', env.prefs().dateFmt, [[0, '12 Jan \'26'], [1, '12 Jan 2026'], [2, '2026-01-12'], [3, '12/01/2026']], v => put('dateFmt', v))),
+      row('Time format', pick('Time format', env.prefs().timeFmt, [[0, '14:30 (24h)'], [1, '14:30:05 (seconds)'], [2, '2:30 PM (12h)']], v => put('timeFmt', v))),
+      head('SCALE'),
+      scaleMode(),
+      pref('Lock price/bar ratio', 'lockRatio'),
     ],
     () => [
-      head('INSTRUMEN'),
+      head('INSTRUMENT'),
       pref('Logo', 'stLogo'),
-      pref('Judul', 'title'),
+      pref('Title (symbol & description)', 'title'),
       pref('Interval', 'stInterval'),
-      pref('Bursa', 'stEx'),
-      pref('Nilai chart (OHLC)', 'ohlc'),
-      pref('Perubahan bar', 'stChg'),
-      pref('Volume di baris status', 'lgVol'),
-      flag('Seri volume di chart', 'vol'),
-      head('INDIKATOR'),
-      pref('Tampilkan indikator', 'indv'),
-      pref('Judul indikator', 'indTitle'),
-      pref('Argumen indikator', 'indArgs'),
-      pref('Nilai indikator', 'indVal'),
-      check('Latar baris status', env.prefs().lgBg > 0, v => put('lgBg', v ? 20 : 0)),
+      pref('Exchange', 'stEx'),
+      pref('Market status', 'stDot'),
+      pref('Chart values (OHLC)', 'ohlc'),
+      pref('Bar change values', 'stChg'),
+      pref('Volume', 'lgVol'),
+      flag('Volume series on chart', 'vol'),
+      head('INDICATORS'),
+      pref('Show indicators', 'indv'),
+      pref('Indicator titles', 'indTitle'),
+      pref('Indicator arguments', 'indArgs'),
+      pref('Indicator values', 'indVal'),
+      head('APPEARANCE'),
+      check('Background', env.prefs().lgBg > 0, v => put('lgBg', v ? 20 : 0)),
+      row('Text color', color('Status line text', 'lgText')),
     ],
     () => [
-      head('SKALA HARGA'),
-      row('Mode skala', pick('Mode skala', env.flags().scale, [['auto', 'Otomatis'], ['log', 'Logaritmik'], ['pct', 'Persen'], ['idx', 'Terindeks ke 100']], v => env.setFlag('scale', v))),
-      row('Penempatan skala', pick('Penempatan skala', env.prefs().scaleSide, [[0, 'Kanan'], [1, 'Kiri']], v => put('scaleSide', v))),
-      pref('Balik skala (invert)', 'invert'),
-      pref('Kunci rasio harga/bar', 'lockRatio'),
-      pref('Label skala harga', 'priceLbl'),
-      head('LABEL HARGA & GARIS'),
-      flag('Hitung mundur ke penutupan bar', 'cd'),
-      pref('Nama simbol di label harga terakhir', 'scaleName'),
-      pref('Garis penutupan hari sebelumnya', 'prevDayLine'),
-      pref('Label penutupan hari sebelumnya', 'prevDayLbl'),
-      pref('Label tumpang tindih tidak diperbolehkan', 'align'),
-      row('Simbol', pick('Simbol', `${+env.prefs().lastLbl}${+env.prefs().lastLine}`, [['11', 'Nilai, garis'], ['10', 'Nilai'], ['01', 'Garis'], ['00', 'Tersembunyi']],
+      head('PRICE SCALE'),
+      scaleMode(),
+      row('Scale placement', pick('Scale placement', env.prefs().scaleSide, [[0, 'Right'], [1, 'Left']], v => put('scaleSide', v))),
+      pref('Invert scale', 'invert'),
+      pref('Lock price/bar ratio', 'lockRatio'),
+      pref('Price scale labels', 'priceLbl'),
+      head('LABELS & LINES'),
+      flag('Countdown to bar close', 'cd'),
+      pref('Symbol name on last price label', 'scaleName'),
+      pref('Previous day close line', 'prevDayLine'),
+      pref('Previous day close label', 'prevDayLbl'),
+      pref('No overlapping labels', 'align'),
+      row('Symbol', pick('Symbol label', `${+env.prefs().lastLbl}${+env.prefs().lastLine}`, [['11', 'Value, line'], ['10', 'Value'], ['01', 'Line'], ['00', 'Hidden']],
         v => env.setPrefs({ ...env.prefs(), lastLbl: v[0] === '1', lastLine: v[1] === '1' }))),
-      head('SKALA WAKTU'),
-      pref('Label skala waktu', 'timeLbl'),
-      row('Format tanggal', pick('Format tanggal', env.prefs().dateFmt, [[0, '12 Jan \'26'], [1, '12 Jan 2026'], [2, '2026-01-12'], [3, '12/01/2026']], v => put('dateFmt', v))),
-      row('Format jam', pick('Format jam', env.prefs().timeFmt, [[0, '14:30 (24 jam)'], [1, '14:30:05 (detik)'], [2, '2:30 PM (12 jam)']], v => put('timeFmt', v))),
-      pref('Hari dalam minggu (label crosshair)', 'dow'),
+      head('TIME SCALE'),
+      pref('Time scale labels', 'timeLbl'),
+      pref('Day of week (crosshair label)', 'dow'),
     ],
     () => [
-      head('LATAR & GRID'),
-      row('Latar', pick('Jenis latar', env.prefs().grad, [[false, 'Solid'], [true, 'Gradasi']], v => put('grad', v)), color('Latar', 'bg')),
-      check('Garis grid vertikal', env.flags().grid && env.prefs().gridV, v => (v && env.setFlag('grid', true), put('gridV', v)), color('Grid vertikal', 'gridC')),
-      check('Garis grid horizontal', env.flags().grid && env.prefs().gridH, v => (v && env.setFlag('grid', true), put('gridH', v)), color('Grid horizontal', 'gridHC')),
-      row('Pemisah panel', color('Pemisah panel', 'sep')),
+      head('BACKGROUND & GRID'),
+      row('Background', pick('Background type', env.prefs().grad, [[false, 'Solid'], [true, 'Gradient']], v => put('grad', v)), color('Background', 'bg')),
+      check('Vertical grid lines', env.flags().grid && env.prefs().gridV, v => (v && env.setFlag('grid', true), put('gridV', v)), color('Vertical grid', 'gridC')),
+      check('Horizontal grid lines', env.flags().grid && env.prefs().gridH, v => (v && env.setFlag('grid', true), put('gridH', v)), color('Horizontal grid', 'gridHC')),
+      row('Pane separators', color('Pane separators', 'sep')),
       head('CROSSHAIR'),
-      row('Garis kursor', color('Garis kursor', 'cross'), pick('Jenis kursor', env.prefs().crossStyle, [[0, 'Penuh'], [1, 'Titik'], [3, 'Putus']], v => put('crossStyle', v))),
-      pref('Crosshair menempel ke bar (magnet)', 'crossSnap'),
-      pref('Label crosshair di sumbu', 'crossLbl'),
-      head('TANDA AIR & TOMBOL'),
-      row('Tanda air', pick('Tanda air', env.prefs().mark, [[false, 'Tersembunyi'], [true, 'Simbol']], v => put('mark', v))),
-      pref('Tanda air menyertakan timeframe', 'markTf'),
-      pref('Tombol navigasi chart', 'navBtns'),
-      pref('Tombol lipat pane indikator', 'paneBtns'),
-      head('SKALA'),
-      row('Teks', color('Teks skala', 'text'), pick('Ukuran teks', env.prefs().fs, [10, 11, 12, 14, 16].map(n => [n, String(n)] as [number, string]), v => put('fs', v))),
-      row('Garis', color('Garis skala', 'line')),
-      head('MARJIN'), num('Teratas', 'top', '%'), num('Dasar', 'bottom', '%'), num('Kanan', 'right', 'bar'),
+      row('Crosshair line', color('Crosshair line', 'cross'), pick('Crosshair style', env.prefs().crossStyle, [[0, 'Solid'], [1, 'Dotted'], [3, 'Dashed']], v => put('crossStyle', v))),
+      pref('Crosshair snaps to bar (magnet)', 'crossSnap'),
+      pref('Crosshair axis labels', 'crossLbl'),
+      head('WATERMARK & BUTTONS'),
+      row('Watermark', pick('Watermark', env.prefs().mark, [[false, 'Hidden'], [true, 'Symbol']], v => put('mark', v))),
+      pref('Watermark includes timeframe', 'markTf'),
+      pref('Chart navigation buttons', 'navBtns'),
+      pref('Indicator pane fold buttons', 'paneBtns'),
+      head('SCALES'),
+      row('Text', color('Scale text', 'text'), pick('Text size', env.prefs().fs, [10, 11, 12, 14, 16].map(n => [n, String(n)] as [number, string]), v => put('fs', v))),
+      row('Line', color('Scale line', 'line')),
+      head('MARGINS'), num('Top', 'top', '%'), num('Bottom', 'bottom', '%'), num('Right', 'right', 'bars'),
     ],
     () => [
-      head('PAPER TRADING (LOKAL)'),
-      note('Hanya simulasi lokal di Replay. Tidak ada order sungguhan dan tidak ada API key.'),
-      pref('Tombol Jual/Beli di Replay', 'paperBtns'),
-      pref('Garis posisi paper di chart', 'paperLine'),
-      pref('Tampilkan PnL paper', 'paperPnl'),
+      head('PAPER TRADING (LOCAL)'),
+      note('Local simulation in Replay only. No real orders and no API key.'),
+      pref('Buy/Sell buttons in Replay', 'paperBtns'),
+      pref('Paper position lines on chart', 'paperLine'),
+      pref('Show paper PnL', 'paperPnl'),
     ],
+    () => {
+      const items = env.alerts.list();
+      return [
+        head('ALERTS ON DRAWINGS'),
+        note('Alerts created from a drawing or price level fire at that fixed price while the app is open. They do not follow a moving trendline yet.'),
+        row('New alert on this symbol', btn('Add alert', 'cs-btn', () => env.alerts.add())),
+        ...(items.length
+          ? items.map(a => h('div', { class: 'cs-row cs-alert' },
+              h('span', null, h('b', null, a.key), h('small', null, `${a.text} · ${a.status}`)),
+              btn('Delete', 'cs-btn', () => (env.alerts.remove(a.id), render()))))
+          : [note('No alerts yet. Add one here, or from a selected drawing (Add alert).')]),
+      ];
+    },
     () => [
-      head('PERISTIWA'),
-      note('Data peristiwa perusahaan/berita tidak tersedia untuk pasar crypto di app ini, jadi tidak ditampilkan. Yang bisa ditandai dari data candle sendiri: pergantian hari/minggu UTC.'),
-      pref('Tandai pergantian hari UTC', 'dayMark'),
-      pref('Tandai awal minggu UTC (Senin)', 'weekMark'),
+      head('EVENTS'),
+      note('Company/news event data is not available for crypto markets in this app, so it is not shown. What can be marked from candle data itself: UTC day/week changes.'),
+      pref('Mark UTC day changes', 'dayMark'),
+      pref('Mark UTC week starts (Monday)', 'weekMark'),
     ],
   ];
   const btn = (t: string, cls: string, onClick: () => void) => h('button', { class: cls, onClick }, t);
+  let tplOpen = false;
   function render(): void {
     const y = root.querySelector('.cs-main')?.scrollTop ?? 0;
     const nav = h('div', { class: 'cs-nav' }, ...ICONS.map(([name, d], i) => {
-      const b = h('button', { class: i === tab ? 'on' : '', 'aria-label': name, onClick: () => ((tab = i), (open = ''), render()) });
+      const b = h('button', { class: i === tab ? 'on' : '', 'aria-label': name, 'data-tab': name, onClick: () => ((tab = i), (open = ''), (tplOpen = false), render()) });
       b.innerHTML = svg(d) + `<span>${name}</span>`;
       return b;
     }));
     const main = h('div', { class: 'cs-main' }, ...TABS[tab]());
+    const tpls = env.templates.list();
+    const tplMenu = tplOpen
+      ? h('div', { class: 'cs-tplmenu' },
+          btn('Save as template', 'cs-tplrow', () => (env.templates.save(), render())),
+          ...tpls.map((name, i) => h('div', { class: 'cs-tplitem' },
+            btn(name, 'cs-tplrow grow', () => ((tplOpen = false), env.templates.apply(i), render())),
+            h('button', { class: 'cs-tpldel', 'aria-label': `Delete template ${name}`, onClick: () => (env.templates.remove(i), render()) }, '×'))),
+          btn('Defaults', 'cs-tplrow', () => ((tplOpen = false), env.templates.defaults(), render())),
+        )
+      : null;
     root.replaceChildren(
       h('div', { class: 'cs-body' }, nav, main),
+      ...(tplMenu ? [tplMenu] : []),
       h('div', { class: 'cs-foot' },
-        btn('Bawaan', 'cs-btn', () => (env.setPrefs({ ...PREF_DEF, pv: 2 }), env.setCandle({ ...CANDLE_DEF }), render())),
-        h('i'), btn('Batal', 'cs-btn', () => env.done(false)), btn('Ok', 'cs-btn ok', () => env.done(true))),
+        btn('Template', 'cs-btn', () => ((tplOpen = !tplOpen), render())),
+        h('i'), btn('Cancel', 'cs-btn', () => env.done(false)), btn('Ok', 'cs-btn ok', () => env.done(true))),
     );
     main.scrollTop = y;
   }

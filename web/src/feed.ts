@@ -33,6 +33,10 @@ export class Feed {
   private olderAfter = 0;
   private lastTickAt = 0;
   private failing = false;
+  /** open() terakhir gagal (bukan poll): pulih lewat retry/online, bukan poll. */
+  private openFailed = false;
+  /** Candle lama (TF sebelumnya, simbol sama) masih tampil menunggu muatan baru: jangan muat-lama/live ke data itu. */
+  private staleData = false;
   private notified = 0;
   private needRefresh = false;
   private flushQueued = false;
@@ -43,35 +47,61 @@ export class Feed {
       if (document.hidden) this.hiddenAt = Date.now();
       else this.onVisible();
     });
+    // Koneksi kembali: coba muat lagi sekarang juga, jangan tunggu timer retry.
+    window.addEventListener('online', () => {
+      if (this.openFailed && this.market && this.tf) void this.open(this.market, this.tf, true);
+    });
   }
 
-  async open(m: Market, tf: TF): Promise<void> {
+  async open(m: Market, tf: TF, retry = false): Promise<void> {
+    // Simbol sama (ganti TF / muat ulang): pertahankan candle lama sampai data baru
+    // benar-benar datang, supaya offline tidak mengosongkan chart. Simbol beda: kosongkan,
+    // jangan tampilkan candle simbol lama di bawah nama simbol baru.
+    const keep = !!(this.market && this.candles.length && this.market.ex === m.ex && this.market.id === m.id && this.market.type === m.type);
     this.stop();
     const gen = ++this.gen;
     this.market = m;
     this.tf = tf;
-    this.candles = [];
-    this.notified = 0;
+    if (!keep) {
+      this.candles = [];
+      this.notified = 0;
+    }
+    this.staleData = keep;
     this.needRefresh = false;
     this.older = 'idle';
     this.olderAfter = 0;
-    this.failing = false;
-    this.onReset([]); // jangan tampilkan candle simbol lama di bawah nama simbol baru
-    this.setStatus('loading');
+    if (!retry) {
+      this.failing = false;
+      this.openFailed = false;
+    }
+    if (!keep) this.onReset([]);
+    // Retry: pesan error/offline yang sedang tampil jangan ditimpa "Loading…" tiap percobaan.
+    // Offline diketahui di muka: tampilkan pesan offline nyata segera, fetch tetap dicoba.
+    if (retry && this.status === 'error') {
+      if (!navigator.onLine) this.setStatus('error', offlineMsg(keep));
+    } else if (!navigator.onLine) {
+      this.setStatus('error', offlineMsg(keep));
+    } else {
+      this.setStatus('loading');
+    }
     try {
       const cs = clean(await EXCHANGES[m.ex].candles(m, tf, {}));
       if (gen !== this.gen) return;
       if (!cs.length) throw new Error('Tidak ada data candle');
       this.candles = cs;
       this.notified = cs.length;
+      this.staleData = false;
+      this.failing = false;
+      this.openFailed = false;
       this.onReset(cs);
       this.startLive(gen);
     } catch (e: any) {
       if (gen !== this.gen) return;
       this.failing = true;
-      this.setStatus('error', String(e?.message || e));
+      this.openFailed = true;
+      this.setStatus('error', navigator.onLine ? `${String(e?.message || e)}${keep ? ' — showing previous data,' : ' —'} retrying automatically` : offlineMsg(keep));
       this.openT = window.setTimeout(() => {
-        if (gen === this.gen) void this.open(m, tf);
+        if (gen === this.gen) void this.open(m, tf, true);
       }, 4000);
     }
   }
@@ -88,7 +118,7 @@ export class Feed {
   async loadOlder(): Promise<void> {
     const m = this.market;
     const tf = this.tf;
-    if (!m || !tf || !this.candles.length) return;
+    if (!m || !tf || !this.candles.length || this.staleData) return; // candle TF lama: jangan sambung halaman TF baru ke situ
     if (this.older !== 'idle' || Date.now() < this.olderAfter) return;
     const gen = this.gen;
     this.older = 'busy';
@@ -310,6 +340,10 @@ export class Feed {
     this.status = s;
     this.onStatus(s, msg);
   }
+}
+
+function offlineMsg(keep: boolean): string {
+  return `offline — no internet connection.${keep ? ' Showing previous data.' : ''} Retrying automatically.`;
 }
 
 /** Urut naik + tanpa duplikat waktu (hasil agregasi/paging tidak boleh menggeser bar yang sudah ada). */

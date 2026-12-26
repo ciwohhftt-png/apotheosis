@@ -1,6 +1,6 @@
 import { ChartView, THEMES } from './chart';
 import { Compare } from './compare';
-import { openAlertDialog, openAlerts, parsePriceInput, renderAlertsPanel } from './alerts';
+import { alertCondText, deleteAlert, listAlerts, openAlertDialog, openAlerts, parsePriceInput, renderAlertsPanel } from './alerts';
 import { openTechnicals } from './technicals';
 import { showGuide } from './guide';
 import { closeMulti, openMulti } from './multi';
@@ -24,16 +24,17 @@ import { IND_META, evalScript, metaOf, paramsOf } from './ind2';
 import { TFS, tfById } from './tf';
 import { keyOf, nameOf, parseKey, EX_NAME } from './types';
 import type { ChartType, Market } from './types';
-import { chartSettingsBody } from './chartset';
+import { PREF_DEF, chartSettingsBody, cleanPrefs } from './chartset';
+import { CANDLE_DEF, cleanCandle } from './candle';
 import { composeShot, saveShot, snap4k } from './shot';
 import { ObjTree } from './objtree';
 import type { TreeCtx } from './objtree';
-import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast } from './ui';
+import { CHART_TYPES, closeTopSheet, ico, openSearch, openSheet, openTfSheet, openTypeSheet, toast, toastAction } from './ui';
 import { autoDecimals, avatar, decimalsOf, fmtNum, fmtPct, h, setNumFmt, clockText } from './util';
 import { WatchPage } from './watchui';
 import { initI18n } from './i18n';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const st = loadState();
 if (!tfById(st.tf)) st.tf = DEFAULTS.tf;
 if (!parseKey(st.symbol)) st.symbol = DEFAULTS.symbol;
@@ -198,7 +199,7 @@ const pgExplore = h('section', { class: 'page', id: 'pg-explore' }, h('header', 
 const journalBody = h('div', { class: 'settings' });
 const pgJournal = h('section', { class: 'page', id: 'pg-journal' }, h('header', { class: 'top' }, h('b', { class: 'title' }, 'Community')), journalBody);
 const navBtn = (id: 'chart' | 'watch' | 'menu' | 'explore' | 'journal', label: string, icon: string) =>
-  h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => showPage(id) }, ico(icon, 24, 2), h('span', label === 'Chart' ? { 'data-noi18n': '' } : null, label));
+  h('button', { class: 'nav' + (id === 'chart' ? ' on' : ''), 'data-p': id, onClick: () => { try { navigator.vibrate?.(8); } catch { /* abaikan */ } showPage(id); } }, ico(icon, 24, 2), h('span', label === 'Chart' ? { 'data-noi18n': '' } : null, label));
 const nav = h('nav', { class: 'bottom' }, navBtn('watch', 'Watchlist', 'tvwatch'), navBtn('chart', 'Chart', 'tvchart'), navBtn('explore', 'Explore', 'search'), navBtn('journal', 'Community', 'note'), navBtn('menu', 'Profile', 'menu'));
 
 app.append(pgChart, pgWatch, pgExplore, pgJournal, pgMenu, nav);
@@ -224,6 +225,13 @@ if (st.tzName) view.setTzName(st.tzName);
 
 const draw = new DrawController(view.drawLayer, view.drawStore, chartEl, view.chart);
 draw.setSymbol(st.symbol);
+/* Gestur sentuh sendiri (drawui): crosshair inspeksi tekan-tahan + pan vertikal harga. */
+draw.onCrosshair = (x, y) => {
+  if (y === null) { view.crossClear(); return; }
+  const pt = view.drawLayer.fromScreen(x, y);
+  if (pt) view.crossAt(pt.t, pt.p);
+};
+draw.beginPricePan = () => view.beginPricePan();
 draw.onMagnet = on => {
   st.magnet = on;
   save();
@@ -233,6 +241,7 @@ draw.setMagnet(!!st.magnet);
 (draw as any).setKeepTool?.(st.keepTool);
 (draw as any).onMagnetMode = (m: typeof st.magnetMode) => { st.magnetMode = m; save(); };
 (draw as any).onKeepTool = (on: boolean) => { st.keepTool = on; save(); };
+draw.onAlert = price => openAlertDialog(keyOf(market), () => feed.candles[feed.candles.length - 1]?.close, price);
 chartWrap.append(draw.tray);
 draw.tray.classList.add('float');
 
@@ -372,10 +381,50 @@ function applyLegend(): void {
   lgN.textContent = String(IND_KEYS.filter(k => st.ind[k]).length + (st.ind.scriptOn ? 1 : 0));
 }
 applyLegend();
+/** Hapus indikator dari legend/dialog: pane hilang, bisa di-undo dari toast. */
+function removeIndUndo(key: IndKey): void {
+  const before = JSON.parse(JSON.stringify(st.ind)) as IndCfg;
+  st.ind = { ...st.ind, [key]: false };
+  save();
+  view.setIndicators(st.ind);
+  applyLegend();
+  toastAction(`Removed ${indName(key)}`, 'Undo', () => {
+    st.ind = before;
+    save();
+    view.setIndicators(st.ind);
+    applyLegend();
+  });
+}
 view.onIndAction = (key, act) => {
   if (act === 'gear') return openIndSettings(key);
-  if (act === 'eye') st.ind = { ...st.ind, hide: { ...st.ind.hide, [key]: !st.ind.hide?.[key] } };
-  else st.ind = { ...st.ind, [key]: false };
+  if (act === 'trash') return removeIndUndo(key);
+  if (act === 'more') {
+    const hidden = !!st.ind.hide?.[key];
+    const pinned = !!st.ind.pin?.[key];
+    const isGenPane = !!metaOf(key)?.pane;
+    let sh: { close: () => void } | null = null;
+    const item = (label: string, icon: string, fn: () => void) =>
+      h('button', { class: 'row', onClick: () => { sh?.close(); fn(); } }, ico(icon, 18), h('div', { class: 'row-main' }, h('b', null, label)));
+    const move = (dir: -1 | 1): void => {
+      const active = IND_META.filter(m => m.pane && st.ind[m.key]).map(m => m.key)
+        .sort((a, b) => (st.ind.order?.indexOf(a) ?? 99) - (st.ind.order?.indexOf(b) ?? 99));
+      const i = active.indexOf(key);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= active.length) return;
+      [active[i], active[j]] = [active[j], active[i]];
+      applyInd({ order: active });
+    };
+    const body = h('div', { class: 'list' },
+      item('Settings', 'gear', () => openIndSettings(key)),
+      item(hidden ? 'Show' : 'Hide', hidden ? 'eye' : 'eyeoff', () => applyInd({ hide: { ...st.ind.hide, [key]: !hidden } })),
+      item(pinned ? 'Unpin from scale' : 'Pin to scale', 'pricelabel', () => applyInd({ pin: { ...st.ind.pin, [key]: !pinned } })),
+      ...(isGenPane ? [item('Move pane up', 'arrowup', () => move(-1)), item('Move pane down', 'arrowdown', () => move(1))] : []),
+      item('Remove', 'trash', () => removeIndUndo(key)),
+    );
+    sh = openSheet(indName(key), body);
+    return;
+  }
+  st.ind = { ...st.ind, hide: { ...st.ind.hide, [key]: !st.ind.hide?.[key] } };
   save();
   view.setIndicators(st.ind);
   applyLegend();
@@ -636,8 +685,48 @@ function openChartSettings(): void {
       Object.assign(st, { [k]: v });
       apply();
     },
+    alerts: {
+      list: () => listAlerts().map(a => ({ id: a.id, key: a.key, text: alertCondText(a), status: a.status })),
+      remove: id => deleteAlert(id),
+      add: () => openAlertDialog(keyOf(market), () => feed.candles[feed.candles.length - 1]?.close),
+    },
+    templates: (() => {
+      interface ChartTpl { name: string; prefs: unknown; candle: unknown; vol: boolean; grid: boolean; cd: boolean; tz: string; scale: string }
+      const load = (): ChartTpl[] => cacheGet<ChartTpl[]>('apo.charttpl.v1') || [];
+      return {
+        list: () => load().map(t => t.name),
+        save: () => {
+          const tpls = load();
+          const name = `Template ${tpls.length + 1}`;
+          cacheSet('apo.charttpl.v1', [...tpls, {
+            name,
+            prefs: JSON.parse(JSON.stringify(st.prefs)) as unknown,
+            candle: JSON.parse(JSON.stringify(st.candle)) as unknown,
+            vol: st.vol, grid: st.grid, cd: st.cd, tz: st.tz, scale: st.scale,
+          }]);
+          toast(`Saved chart template: ${name}`);
+        },
+        apply: (i: number) => {
+          const t = load()[i];
+          if (!t) return;
+          st.prefs = cleanPrefs(t.prefs);
+          st.candle = cleanCandle(t.candle);
+          st.vol = !!t.vol; st.grid = !!t.grid; st.cd = !!t.cd;
+          if (t.tz === 'local' || t.tz === 'utc') st.tz = t.tz;
+          if (['auto', 'log', 'pct', 'idx'].includes(t.scale)) st.scale = t.scale as typeof st.scale;
+          apply();
+          toast(`Applied template: ${t.name}`);
+        },
+        remove: (i: number) => cacheSet('apo.charttpl.v1', load().filter((_, j) => j !== i)),
+        defaults: () => {
+          st.prefs = { ...PREF_DEF, pv: 2 };
+          st.candle = { ...CANDLE_DEF };
+          apply();
+        },
+      };
+    })(),
   });
-  sheet = openSheet('Pengaturan', body, {
+  sheet = openSheet('Settings', body, {
     tall: true,
     onClose: () => {
       if (ok) return;
@@ -842,6 +931,7 @@ function openMore(): void {
       row('Compare', 'plus', () => showCompare()),
       row('Object tree', 'tree', () => openTree()),
       row('Chart settings', 'gear', () => openChartSettings()),
+      row('Reset chart view', 'reset', () => { view.resetView(); view.setScale(st.scale); syncAuto(); }),
       row('Screenshot', 'camera', () => void downloadChart()),
       row('Share', 'share', () => openShare()),
       row('Calculator', 'measure', () => openCalculator()),
@@ -1421,7 +1511,7 @@ function openIndicators(): void {
         on && d.key !== 'vol' ? h('button', { class: 'ind2-gear', 'aria-label': `Settings ${d.name}`, onClick: () => openIndSettings(d.key as IndKey) }, ico('gear', 16)) : h('span', { class: 'ind2-gear' }),
         on ? h('button', { class: 'ind2-gear', 'aria-label': `Remove ${d.name}`, onClick: () => {
           if (d.key === 'vol') { st.vol = false; save(); view.setVolume(false); }
-          else applyInd({ [d.key]: false } as Partial<IndCfg>);
+          else removeIndUndo(d.key);
           render();
         } }, ico('close', 15)) : h('span', { class: 'ind2-gear' }),
       );
@@ -1463,6 +1553,14 @@ function openIndSettings(key: IndKey): void {
       },
     }));
   const info = (label: string, value: string) => h('div', { class: 'set-row ind-param' }, h('span', null, label), h('span', null, value));
+  const pickRow = (label: string, value: string, opts: Array<[string, string]>, patch: (v: string) => Partial<IndCfg>) => {
+    const s = h('select', { class: 'cs-in', 'aria-label': label }, ...opts.map(([v, t]) => h('option', { value: v }, t))) as HTMLSelectElement;
+    s.value = value;
+    s.onchange = () => apply(patch(s.value));
+    return h('div', { class: 'set-row ind-param' }, h('span', null, label), s);
+  };
+  const toggleRow = (label: string, on: boolean, patch: (v: boolean) => Partial<IndCfg>) =>
+    seg(label, [['on', 'On'], ['off', 'Off']] as Array<[string, string]>, on ? 'on' : 'off', v => apply(patch(v === 'on')));
   const inputs = (): HTMLElement[] => {
     const g = st.ind;
     if (meta) {
@@ -1475,7 +1573,14 @@ function openIndSettings(key: IndKey): void {
       case 'sma': return [field('SMA lengths', g.smaLens.join(', '), n => ({ smaLens: n.slice(0, 5) })), info('Source', 'Close price')];
       case 'bb': return [field('BB length', String(g.bbLen), n => ({ bbLen: n[0] })), info('Basis MA type', 'SMA'), info('Source', 'Close price'), field('BB deviation', String(g.bbMult), n => ({ bbMult: n[0] }), true)];
       case 'vwap': return [info('Anchor', 'Daily (UTC)'), info('Source', 'Typical price')];
-      case 'rsi': return [field('RSI length', String(g.rsiLen), n => ({ rsiLen: n[0] })), info('Source', 'Close price'), info('Bands', '70 / 50 / 30')];
+      case 'rsi': return [
+        field('RSI length', String(g.rsiLen), n => ({ rsiLen: n[0] })),
+        pickRow('Source', g.rsiSrc || 'close', [['close', 'Close'], ['open', 'Open'], ['high', 'High'], ['low', 'Low'], ['hl2', 'HL2'], ['hlc3', 'HLC3'], ['ohlc4', 'OHLC4']], v => ({ rsiSrc: v })),
+        pickRow('Smoothing MA type', g.rsiMaType || 'SMA', [['SMA', 'SMA'], ['EMA', 'EMA'], ['RMA', 'RMA'], ['WMA', 'WMA']], v => ({ rsiMaType: v })),
+        field('Smoothing length', String(g.rsiMaLen ?? 14), n => ({ rsiMaLen: n[0] })),
+        field('BB stddev', String(g.rsiBbMult ?? 2), n => ({ rsiBbMult: n[0] }), true),
+        info('Bands', '70 / 50 / 30'),
+      ];
       case 'stoch': return [field('%K length', String(g.k), n => ({ k: n[0] })), field('%K smoothing', String(g.smooth), n => ({ smooth: n[0] })), field('%D smoothing', String(g.d), n => ({ d: n[0] }))];
       case 'macd': return [field('MACD fast length', String(g.macdFast), n => ({ macdFast: n[0] })), field('MACD slow length', String(g.macdSlow), n => ({ macdSlow: n[0] })), field('MACD signal length', String(g.macdSignal), n => ({ macdSignal: n[0] })), info('Source', 'Close price')];
       case 'atr': return [field('ATR length', String(g.atrLen), n => ({ atrLen: n[0] })), info('Smoothing', 'Wilder')];
@@ -1497,6 +1602,17 @@ function openIndSettings(key: IndKey): void {
       h('div', { class: 'set-row ind-param' }, h('span', null, 'Pin to scale'),
         h('div', { class: 'seg' }, ...([['on', 'On'], ['off', 'Off']] as Array<[string, string]>).map(([v, t]) =>
           h('button', { class: (!!st.ind.pin?.[key] ? 'on' : 'off') === v ? 'on' : '', onClick: () => apply({ pin: { ...st.ind.pin, [key]: v === 'on' } }) }, t)))),
+      ...(key === 'rsi' ? [
+        h('div', { class: 'set-row ind-param' }, h('span', null, 'MA color'),
+          h('div', { class: 'pal' }, ...COLORS.map(c => h('button', {
+            class: 'pal-b' + ((st.ind.rsiMaCol || '#FFCA28') === c ? ' on' : ''), style: { background: c }, 'aria-label': `MA color ${c}`,
+            onClick: () => apply({ rsiMaCol: c }),
+          })))),
+        toggleRow('Show smoothing MA', st.ind.rsiShowMa !== false, v => ({ rsiShowMa: v })),
+        toggleRow('Show BB bands', st.ind.rsiShowBb !== false, v => ({ rsiShowBb: v })),
+        toggleRow('Background fill', st.ind.rsiFill !== false, v => ({ rsiFill: v })),
+        toggleRow('Bands 70/50/30', st.ind.rsiBands !== false, v => ({ rsiBands: v })),
+      ] : []),
     ];
   };
   const VIS_GROUPS: Array<[string, string[]]> = [
@@ -1540,7 +1656,7 @@ function openIndSettings(key: IndKey): void {
           const hide = { ...st.ind.hide }; const pin = { ...st.ind.pin };
           delete col[key]; delete wid[key]; delete vis[key]; delete p[key]; delete hide[key]; delete pin[key];
           const legacy: Partial<IndCfg> = key === 'ema' ? { emaLens: [20, 50, 200] } : key === 'sma' ? { smaLens: [20] }
-            : key === 'bb' ? { bbLen: 20, bbMult: 2 } : key === 'rsi' ? { rsiLen: 14 }
+            : key === 'bb' ? { bbLen: 20, bbMult: 2 } : key === 'rsi' ? { rsiLen: 14, rsiSrc: 'close', rsiMaType: 'SMA', rsiMaLen: 14, rsiBbMult: 2, rsiShowMa: true, rsiShowBb: true, rsiBands: true, rsiFill: true, rsiMaCol: undefined }
             : key === 'stoch' ? { k: 14, smooth: 1, d: 3 } : key === 'macd' ? { macdFast: 12, macdSlow: 26, macdSignal: 9 }
             : key === 'atr' ? { atrLen: 14 } : {};
           apply({ col, wid, vis, p, hide, pin, ...legacy });

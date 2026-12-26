@@ -304,7 +304,9 @@ for (const [id, ms] of [['1D', 24 * H1], ['1W', 7 * 24 * H1]]) {
   ok(x.last.time === startOf(Date.now(), id === '1W' ? 7 * 24 * H1 : ms), `D7 ${id} bar terakhir selaras UTC`);
 }
 await page.evaluate(() => __apo.setTf('1M'));
-ok(await waitFor(async () => { const x = await A(); return x.st.tf === '1M' && x.n > 5; }), 'D8 1M termuat');
+// status harus ikut ditunggu (seperti D5): sejak perbaikan offline, candle TF lama
+// dipertahankan selama loading, jadi n>5 saja lolos di data 1W lama (race D9).
+ok(await waitFor(async () => { const x = await A(); return x.st.tf === '1M' && x.status !== 'loading' && x.n > 5; }), 'D8 1M termuat');
 {
   const x = await A();
   const d = new Date(x.last.time);
@@ -3576,9 +3578,13 @@ async function f9Suite() {
     await tap('Color');
     await tap('Red');
     ok((await item()).style?.color === '#F23645', name + ' warna');
+    // Tahap 5 spec toolbar objek: ketebalan 1-4 + gaya = popover pilihan langsung
+    // (docs/spec-tradingview-mendalam-20261226.md), bukan lagi tap-berputar.
     await tap('Line width');
+    await tap('3px');
     ok((await item()).style?.width === 3, name + ' tebal 2 -> 3');
     await tap('Line style: Solid');
+    await tap('Dashed');
     ok((await item()).style?.dash === 1, name + ' putus-putus');
     await tap('Fill');
     ok((await item()).style?.fill === false, name + ' isi mati');
@@ -4148,7 +4154,9 @@ async function f13Suite() {
   await page.goto(mock.url);
   await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 100);
   await page.waitForTimeout(600);
-  ok((await page.evaluate(() => __apo.version)) === '1.6.0', 'versi 1.6.0 (versionCode 23, di atas baseline Leo v1.5.0/22)');
+  // Ekspektasi diperbarui Tahap 8 2026-12-26: bukti tertulis kenaikan versi 1.6.0/23 -> 1.7.0/24
+  // (app/build.gradle versionName '1.7.0'/versionCode 24, web/src/main.ts VERSION='1.7.0', README status v1.7.0).
+  ok((await page.evaluate(() => __apo.version)) === '1.7.0', 'versi 1.7.0 (versionCode 24, di atas v1.6.0/23)');
   await page.evaluate(() => __apo.openIndicators());
   await page.waitForTimeout(300);
   const rows = await page.locator('.ind2-row').count();
@@ -4508,21 +4516,23 @@ async function f15Suite() {
   const span1 = (await info()).span;
   ok(span1 > 0 && span1 < span0 * 0.75, 'double-tap zoom masuk', `${span0.toFixed(1)}->${span1.toFixed(1)}`);
 
-  /* --- Gestur: tekan-tahan membuka menu konteks chart, item nyata --- */
+  /* --- Gestur: tekan-tahan = crosshair inspeksi (spec gestur TradingView langsung
+     2026-12-26 18:04 WIB, docs/gesture-iphone-20261226.md: long-press crosshair,
+     legend/pil ikut real-time; menu konteks lama diganti, Reset pindah ke Lainnya) --- */
   const cdp = await ctx.newCDPSession(page);
-  const longPress = async (x, y) => {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
-    await page.waitForTimeout(750);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await page.waitForTimeout(500);
-  };
-  await longPress(cx, cy);
-  const menuTxt = await page.locator('.sheet').last().innerText().catch(() => '');
-  ok(/Add alert at price/.test(menuTxt) && /Reset chart view/.test(menuTxt) && /Chart settings/.test(menuTxt), 'tekan-tahan membuka menu konteks chart', menuTxt.slice(0, 120));
-  const resetRow = page.locator('.sheet .row', { hasText: 'Reset chart view' }).first();
+  await page.evaluate(() => { window.__chEv = []; __apo.view.chart.subscribeCrosshairMove(p => window.__chEv.push(p.point ? { x: Math.round(p.point.x), y: Math.round(p.point.y) } : null)); });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 1 }] });
+  await page.waitForTimeout(750);
+  const chEv = await page.evaluate(() => window.__chEv.filter(Boolean).slice(-1)[0] || null);
+  ok(chEv && Math.abs(chEv.x - (cx - cb.x)) < 30 && (await info()).backdrops === 0, 'tekan-tahan crosshair inspeksi di jari, tanpa menu', JSON.stringify(chEv));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(500);
+  await tap('.btm button[aria-label="More"]');
+  const resetRow = page.locator('.sheet .more-row', { hasText: 'Reset chart view' }).first();
+  await resetRow.scrollIntoViewIfNeeded();
   await resetRow.tap(); await page.waitForTimeout(700);
   const span2 = (await info()).span;
-  ok(span2 > span1 * 1.3, 'menu Reset chart view bekerja', `${span1.toFixed(1)}->${span2.toFixed(1)}`);
+  ok(span2 > span1 * 1.3, 'Reset chart view di Lainnya bekerja (spec long-press crosshair)', `${span1.toFixed(1)}->${span2.toFixed(1)}`);
   ok((await info()).backdrops === 0, 'sheet menu tertutup sesudah pilih');
 
   /* --- Tekan-tahan yang digeser = pan, BUKAN menu --- */
@@ -4620,7 +4630,10 @@ async function f16Suite() {
   await page.waitForFunction(() => window.__apo?.feed?.candles?.length > 100);
   await page.waitForTimeout(600);
 
-  ok(await page.evaluate(() => __apo.version) === '0.7.0', 'versi 0.7.0');
+  // Ekspektasi diperbarui Tahap 8 2026-12-26: bukti tertulis kenaikan versi 1.6.0/23 -> 1.7.0/24
+  // (app/build.gradle versionName '1.7.0'/versionCode 24, web/src/main.ts VERSION='1.7.0', README status
+  // v1.7.0, cek f13 'versi 1.7.0'); ekspektasi 1.6.0 era sebelumnya basi.
+  ok(await page.evaluate(() => __apo.version) === '1.7.0', 'versi 1.7.0 (bukti app/build.gradle versionName 1.7.0/versionCode 24)');
   ok(await page.evaluate(() => !__apo.st.ind.ema && !__apo.st.ind.rsi && !__apo.st.ind.stoch), 'boot pertama chart bersih tanpa EMA/RSI/Stoch bawaan');
   ok(await page.evaluate(() => !document.body.textContent.includes('Chart Pro')), 'tidak ada menu Chart Pro (satu chart)');
   ok(await page.evaluate(() => !window.__apoOpenChart), 'tidak ada pembuka chart pihak ketiga');

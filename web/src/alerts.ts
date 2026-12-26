@@ -247,6 +247,16 @@ export function onAlertsChanged(cb: () => void): () => void {
 /** Jumlah alert yang masih aktif (untuk badge). */
 export const activeAlertCount = (): number => list.filter(a => a.status === 'active').length;
 
+/** Salinan daftar alert (tab "Alerts on drawings" di pengaturan chart). */
+export const listAlerts = (): PriceAlert[] => [...list];
+
+/** Hapus satu alert dari mana pun; tersimpan + panel lain ikut segar. */
+export function deleteAlert(id: number): void {
+  list = list.filter(x => x.id !== id);
+  save();
+  notifyChanged();
+}
+
 function save(): boolean {
   try {
     localStorage.setItem(KEY_V2, JSON.stringify({ v: 2, alerts: list, log }));

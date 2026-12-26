@@ -187,8 +187,8 @@ export class ChartView {
   data: Candle[] = [];
   private readonly ind: Indicators;
   private lastInd: IndCfg | null = null;
-  /** Tombol mata/pengaturan/hapus di legend indikator. */
-  onIndAction: ((key: IndKey, act: 'eye' | 'gear' | 'trash') => void) | null = null;
+  /** Tombol mata/pengaturan/hapus/more di legend indikator. */
+  onIndAction: ((key: IndKey, act: 'eye' | 'gear' | 'trash' | 'more') => void) | null = null;
   private readonly el: HTMLElement;
   readonly drawStore = new DrawStore();
   /** TF + simbol milik `data` yang sedang tampil: gambar memakai ini supaya tidak meleset saat data baru belum tiba. */
@@ -327,7 +327,7 @@ export class ChartView {
     this.lg.vol.style.display = o.vol ? '' : 'none';
     this.lg.ind.addEventListener('click', e => {
       const b = (e.target as HTMLElement).closest?.('button[data-ind-act]') as HTMLElement | null;
-      if (b && this.onIndAction) this.onIndAction(b.dataset.indKey as IndKey, b.dataset.indAct as 'eye' | 'gear' | 'trash');
+      if (b && this.onIndAction) this.onIndAction(b.dataset.indKey as IndKey, b.dataset.indAct as 'eye' | 'gear' | 'trash' | 'more');
     });
 
     this.buildOverlays(el);
@@ -617,6 +617,10 @@ export class ChartView {
     this.lg.ohlc.parentElement!.classList.toggle('lg-ohlc-on', !!(p.ohlc || p.stChg));
     this.lg.vol.style.display = this.volOn && p.lgVol ? '' : 'none';
     this.lg.ind.style.display = p.indv ? '' : 'none';
+    this.lg.dot.style.display = p.stDot ? '' : 'none';
+    // Warna teks baris status: var untuk strata HP (!important), inline untuk laptop.
+    lg.parentElement!.style.setProperty('--lg-text', p.lgText || '');
+    this.lg.ind.style.color = p.lgText || '';
     lg.parentElement!.style.background = p.lgBg ? `rgba(0,0,0,${p.lgBg / 40})` : '';
     this.applyMark();
     this.syncOverlays();
@@ -850,6 +854,57 @@ export class ChartView {
 
   scrollToEnd(): void {
     this.chart.timeScale().scrollToRealTime();
+  }
+
+  /** Crosshair inspeksi sentuh (tekan-tahan HP): garis vertikal menempel ke bar terdekat
+   *  dari tSec, garis horizontal + pil harga persis di harga jari; legend OHLC ikut bar itu
+   *  seketika (tanpa jeda). Di luar data dijepit ke bar pertama/terakhir. */
+  crossAt(tSec: number, price: number): void {
+    const n = this.data.length;
+    if (!n || !isFinite(price)) return;
+    let i = this.indexOfTime(tSec * 1000);
+    if (i < 0) {
+      // waktu kontinu di antara bar: ambil bar terdekat (bukan loncat ke bar terakhir)
+      i = tSec * 1000 <= this.data[0].time ? 0 : n - 1;
+      if (i === n - 1 && tSec * 1000 < this.data[n - 1].time) {
+        let lo = 0, hi = n - 1;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (this.data[mid].time < tSec * 1000) lo = mid + 1; else hi = mid; }
+        i = lo > 0 && Math.abs(this.data[lo - 1].time - tSec * 1000) < Math.abs(this.data[lo].time - tSec * 1000) ? lo - 1 : lo;
+      }
+    }
+    this.chart.setCrosshairPosition(price, toT(this.data[i].time), this.main);
+    this.showBar(i);
+  }
+
+  /** Lepas crosshair inspeksi: legend kembali ke bar terakhir. */
+  crossClear(): void {
+    this.chart.clearCrosshairPosition();
+    this.showBar(this.data.length - 1);
+  }
+
+  /** Pan vertikal sentuh: geser rentang harga mengikuti jari (konten ikut jari 1:1),
+   *  autoskala mati seperti seret sumbu harga. Mengembalikan penggeser dari titik awal:
+   *  move(dyPx) dengan dy total dari awal gestur. Mode log = geser multiplikatif. */
+  beginPricePan(): ((dyPx: number) => void) | null {
+    const ps = this.chart.priceScale(this.psId());
+    const r = ps.getVisibleRange();
+    const p0 = this.main.coordinateToPrice(0);
+    const p1 = this.main.coordinateToPrice(100);
+    if (!r || p0 === null || p1 === null || !(r.to > r.from)) return null;
+    const log = this.scaleMode === 'log' && p0 > 0 && p1 > 0;
+    const perPx = (p0 - p1) / 100; // harga per px (turun = harga mengecil)
+    const ratioPerPx = log ? Math.pow(p0 / p1, 1 / 100) : 1;
+    let started = false;
+    return (dyPx: number) => {
+      if (!started) { started = true; ps.applyOptions({ autoScale: false }); }
+      if (log) {
+        const f = Math.pow(ratioPerPx, dyPx);
+        ps.setVisibleRange({ from: r.from * f, to: r.to * f });
+      } else {
+        const d = dyPx * perPx;
+        ps.setVisibleRange({ from: r.from + d, to: r.to + d });
+      }
+    };
   }
 
   /** Reset tampilan waktu: zoom bawaan + gulir ke bar terakhir (menu klik kanan laptop). Sumbu harga diatur pemanggil. */
@@ -1088,13 +1143,20 @@ export class ChartView {
   private trimIndLegend(): void {
     const p = this.prefs;
     if (p.indTitle && p.indArgs && p.indVal) return;
-    this.lg.ind.querySelectorAll('i').forEach(el => {
-      const txt = el.textContent ?? '';
-      const sp = txt.indexOf(' ');
-      const title = sp < 0 ? txt : txt.slice(0, sp);
-      const args = sp < 0 ? '' : txt.slice(sp + 1);
-      el.textContent = [p.indTitle ? title : '', p.indArgs ? args : ''].filter(Boolean).join(' ');
-      if (!el.textContent) el.remove();
+    // Per baris: <i> pertama = judul + argumen; <i> berikutnya (EMA 50/200) murni argumen.
+    this.lg.ind.querySelectorAll('.lg-row').forEach(row => {
+      row.querySelectorAll('i').forEach((el, n) => {
+        if (n > 0) {
+          if (!p.indArgs) el.remove();
+          return;
+        }
+        const txt = el.textContent ?? '';
+        const sp = txt.indexOf(' ');
+        const title = sp < 0 ? txt : txt.slice(0, sp);
+        const args = sp < 0 ? '' : txt.slice(sp + 1);
+        el.textContent = [p.indTitle ? title : '', p.indArgs ? args : ''].filter(Boolean).join(' ');
+        if (!el.textContent) el.remove();
+      });
     });
     if (!p.indVal) this.lg.ind.querySelectorAll('b').forEach(el => el.remove());
   }

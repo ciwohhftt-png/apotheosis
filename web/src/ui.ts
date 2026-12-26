@@ -47,6 +47,27 @@ export function toast(msg: string, ms = 2600): void {
   toastT = window.setTimeout(() => el.classList.remove('on'), ms);
 }
 
+/** Toast dengan satu tombol aksi nyata (mis. Undo hapus indikator); klik = jalankan + tutup. */
+export function toastAction(msg: string, label: string, fn: () => void, ms = 6000): void {
+  if (!toastEl) {
+    toastEl = h('div', { class: 'toast' });
+    document.body.append(toastEl);
+  }
+  const el = toastEl;
+  const btn = h('button', {
+    class: 'toast-act',
+    onClick: () => {
+      clearTimeout(toastT);
+      el.classList.remove('on');
+      fn();
+    },
+  }, label);
+  el.replaceChildren(h('span', null, msg), btn);
+  el.classList.add('on');
+  clearTimeout(toastT);
+  toastT = window.setTimeout(() => el.classList.remove('on'), ms);
+}
+
 /* ------------------------------ sheet ------------------------------ */
 
 const stack: Array<() => void> = [];
@@ -70,6 +91,42 @@ export function openSheet(title: string, body: HTMLElement, o: { onClose?: () =>
   back.addEventListener('click', e => {
     if (e.target === back) close();
   });
+  /* Swipe-down dismiss rasa iPhone: seret header sheet ke bawah mengikuti jari;
+     lepas >90px atau flick cepat = tutup, selain itu snap-back 180ms ease-out.
+     Hanya header (isi sheet tetap bisa scroll tanpa konflik). */
+  {
+    const head = sheet.querySelector('.sheet-h') as HTMLElement | null;
+    if (head) {
+      head.style.touchAction = 'none';
+      let sy = 0, dy = 0, t0 = 0, dragging = false;
+      head.addEventListener('pointerdown', e => {
+        if ((e.target as HTMLElement).closest('button')) return;
+        dragging = true; sy = e.clientY; dy = 0; t0 = performance.now();
+        head.setPointerCapture(e.pointerId);
+        sheet.style.transition = 'none';
+      });
+      head.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        dy = Math.max(0, e.clientY - sy);
+        sheet.style.transform = `translateY(${dy}px)`;
+      });
+      const end = (): void => {
+        if (!dragging) return;
+        dragging = false;
+        const v = dy / Math.max(1, performance.now() - t0);
+        sheet.style.transition = 'transform 180ms cubic-bezier(0.32,0.72,0,1)';
+        if (dy > 90 || (dy > 40 && v > 0.5)) {
+          sheet.style.transform = 'translateY(105%)';
+          setTimeout(close, 160);
+        } else {
+          sheet.style.transform = '';
+          setTimeout(() => { sheet.style.transition = ''; }, 200);
+        }
+      };
+      head.addEventListener('pointerup', end);
+      head.addEventListener('pointercancel', end);
+    }
+  }
   back.style.zIndex = String(30 + stack.length);
   back.append(sheet);
   document.body.append(back);
